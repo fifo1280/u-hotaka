@@ -5,7 +5,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildWorld, makeSnow, Bulbs, mergeStatic } from './world.js';
 import { buildStall } from './stall.js';
-import { inRegion, inRink, RINK } from './regions.js';
+import { inRegion, inRink, RINK, lw } from './regions.js';
 import { Character, loadFaces, randomLook, makeHotak, makeDawid, makeFPArms, HOTAK_LOOK } from './characters.js';
 import { Game, RECIPES } from './game.js';
 import { Player } from './player.js';
@@ -118,7 +118,7 @@ async function build(){
   setLoad(80, 'Na trh přicházejí lidé…'); await frame();
   for (let i = 0; i < 44; i++){ const c = new Character(randomLook()); c.shadows(false); c.group.visible = false; scene.add(c.group); peds.push({ c, t: null, pause: 0, claimed: false, clear: 0, placed: false }); }
   app.peds = peds;
-  for (let i = 0; i < 9; i++){ const c = new Character(randomLook()); c.shadows(false); scene.add(c.group); skaters.push({ c, a: Math.random() * 6.28, sp: (.35 + Math.random() * .35) * (i % 2 ? 1 : -1), rx: 3 + Math.random() * 7.5, rz: 1.5 + Math.random() * 3.8, ph: Math.random() * 6 }); }
+  for (let i = 0; i < 9; i++){ const c = new Character(randomLook()); c.shadows(false); scene.add(c.group); skaters.push({ c, a: Math.random() * 6.28, sp: (.35 + Math.random() * .35) * (i % 2 ? 1 : -1), rx: 1.5 + Math.random() * (RINK.w / 2 - 3), rz: 2 + Math.random() * (RINK.d / 2 - 3.5), ph: Math.random() * 6 }); }
   game = app.game = new Game(app); game.setStaff(hotak, dawid, player);
   app.renderOrders = () => game.renderOrders();
   applyGfx(); applyTOD(app.settings.tod);
@@ -127,8 +127,10 @@ async function build(){
 }
 
 // ambient pedestrians (they walk around the stall, never through it)
-const WANDER = [[-12, 4], [-12, 14], [10, 3], [9, 15], [-4, 10], [3, 7], [0, 15], [-14, -8], [13, -8], [6, -9], [-7, -9], [2, 18], [-5, 5.5], [6, 5],
-  [-18, 45], [-10, 50], [8, 45], [10, 65], [-18, 70], [0, 76], [-5, 42], [12, 52], [-20, 60], [5, 80], [-2, 30], [-14, 75], [-8, 52], [6, 70], [-3, 45], [14, 80]];
+const WANDER = [[-12, 4], [-12, 14], [10, 3], [9, 15], [-4, 10], [3, 7], [0, 15], [-14, -8], [13, -8], [6, -9], [-7, -9], [2, 18], [-5, 5.5], [6, 5]];
+// lane (Brüderstraße, crowded like in the photos) + Obermarkt, authored in local coordinates and rotated into the world
+[[-2.5, 24], [-2.5, 28], [-2.5, 31], [-2.5, 34], [-2.5, 26], [-2.5, 30], [-2.5, 36], [-2.5, 32],
+ [-18, 45], [-10, 50], [8, 45], [10, 65], [-18, 70], [0, 76], [-5, 42], [12, 52], [-20, 60], [5, 80], [-14, 75], [-8, 52], [6, 70], [-3, 45], [14, 80], [-12, 68], [-4, 58], [0, 50]].forEach(([x, z]) => { const p = lw(x, z); WANDER.push([p.x, p.z]); });
 const tmpV = new THREE.Vector3(); const SPOT_XZ = [[-1.5, 2.4], [1.5, 2.4]];
 function blocked(x, z, m = .9){
   for (const s of ctx.solids){ if (s.off) continue;

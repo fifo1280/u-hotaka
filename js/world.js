@@ -370,9 +370,9 @@ export function buildWorld(scene, ctx){
   moon.scale.set(40, 40, 1); moon.position.set(-120, 180, -260); moon.visible = false; scene.add(moon); ctx.moonSprite = moon;
 
   // ground: wet cobblestones
-  const cob = T.cobbleTextures(50);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), new THREE.MeshStandardMaterial({ map: cob.map, bumpMap: cob.bump, bumpScale: cob.photo ? 1.6 : 2.5, ...(cob.rough ? { roughnessMap: cob.rough } : {}), roughness: .72, metalness: .12, color: cob.photo ? '#a29a8e' : '#b0a898' }));
-  ground.rotation.x = -Math.PI / 2; ground.position.z = 40; ground.receiveShadow = true; scene.add(ground);
+  const cob = T.cobbleTextures(68);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshStandardMaterial({ map: cob.map, bumpMap: cob.bump, bumpScale: cob.photo ? 1.6 : 2.5, ...(cob.rough ? { roughnessMap: cob.rough } : {}), roughness: .72, metalness: .12, color: cob.photo ? '#a29a8e' : '#b0a898' }));
+  ground.rotation.x = -Math.PI / 2; ground.position.set(-30, 0, 40); ground.receiveShadow = true; scene.add(ground);
   // granite sidewalk band near facades
   const walk = mat('#5c5852', { roughness: .7 });
 
@@ -390,14 +390,14 @@ export function buildWorld(scene, ctx){
   B({ w: 7, h: 14, d: 9, floors: 4, cols: 4, color: '#9fc2b0', trim: '#f0f2ea', windowStyle: 'arch', lit: .45, dormers: 2, seed: 29, shop: true, sign: 'Apotheke' }, 19.5, 7.5, -Math.PI / 2);
   B({ w: 8, h: 12, d: 9, floors: 4, cols: 5, color: '#e9a983', trim: '#fff0e0', windowStyle: 'flat', lit: .55, dormers: 3, seed: 31, shop: true, sign: 'Café' }, 19.5, 15.5, -Math.PI / 2);
   // West side
-  B({ w: 8, h: 13, d: 9, floors: 4, cols: 5, color: '#f0d9a2', trim: '#fff6e0', windowStyle: 'pediment', lit: .5, dormers: 3, seed: 37, shop: true }, -19.5, -6, Math.PI / 2);
-  B({ w: 7.5, h: 15, d: 9, floors: 5, cols: 4, color: '#b9c9dc', trim: '#f4f6f8', windowStyle: 'arch', lit: .5, dormers: 2, seed: 41, shop: true, sign: 'Ratsapotheke' }, -19.5, 2, Math.PI / 2);
+  // (gap here: Brüderstraße starts at the Rathaus stairs and leads west to the Obermarkt)
+  B({ w: 7.5, h: 15, d: 9, floors: 5, cols: 4, color: '#b9c9dc', trim: '#f4f6f8', windowStyle: 'arch', lit: .5, dormers: 2, seed: 41, shop: true, sign: 'Schlesisches Museum' }, -19.5, 2, Math.PI / 2);
   B({ w: 8, h: 12, d: 9, floors: 4, cols: 5, color: '#d98c6a', trim: '#f8e8da', windowStyle: 'flat', lit: .5, dormers: 3, seed: 43, shop: true }, -19.5, 10, Math.PI / 2);
   B({ w: 8, h: 14, d: 9, floors: 4, cols: 5, color: '#efe7c8', trim: '#ffffff', windowStyle: 'pediment', lit: .4, dormers: 2, seed: 47, shop: true }, -19.5, 18, Math.PI / 2);
   // South side (what you see from behind the counter)
   B({ w: 9, h: 15, d: 9, floors: 4, cols: 5, color: '#f0e2b6', trim: '#fff8e6', windowStyle: 'arch', lit: .55, dormers: 3, seed: 51, shop: true, rustic: true, sign: 'Flüsterbogen' }, -11, 24, Math.PI);
   // (gap here: Brüderstraße leads south to the Obermarkt)
-  B({ w: 8, h: 16, d: 9, floors: 5, cols: 5, color: '#e5b0a8', trim: '#fff2ee', windowStyle: 'flat', lit: .5, dormers: 2, seed: 57, shop: true, sign: 'Schlesisches Museum' }, 5.8, 24, Math.PI);
+  B({ w: 8, h: 16, d: 9, floors: 5, cols: 5, color: '#e5b0a8', trim: '#fff2ee', windowStyle: 'flat', lit: .5, dormers: 2, seed: 57, shop: true, sign: 'Schwibbogen' }, 5.8, 24, Math.PI);
   B({ w: 8, h: 12, d: 9, floors: 4, cols: 5, color: '#f2d27a', trim: '#fff7df', windowStyle: 'arch', lit: .6, dormers: 3, seed: 59, shop: true }, 14, 24, Math.PI);
 
   // ---------- Christmas tree (behind the stall, left – like the photo) ----------
@@ -428,7 +428,7 @@ export function buildWorld(scene, ctx){
     { label: 'Pulsnitzer', x: -8.2, z: 18.5, ry: Math.PI, inner: '#f09850' },
     { label: 'Feuerzangenbowle', x: 3.5, z: 18.5, ry: Math.PI, inner: '#e07040', w: 4.4 },
     { label: 'Oberlausitzer Käse', x: 9.6, z: -6.5, ry: -Math.PI / 3, inner: '#f0b868', w: 4 },
-    { label: 'Pyramide & Räuchermann', x: -10, z: -6, ry: Math.PI / 4, inner: '#e8a060', w: 4.4 },
+    { label: 'Pyramide & Räuchermann', x: -6.8, z: -9.6, ry: Math.PI / 4, inner: '#e8a060', w: 4.4 },
   ];
   ctx.huts = huts;
   for (const h of huts){
@@ -509,8 +509,8 @@ function decorate(scene, ctx){
   for (const [x, z, w, d] of strips){ const m = new THREE.Mesh(new THREE.BoxGeometry(w, .09, d), pave); m.position.set(x, .045, z); m.receiveShadow = true; scene.add(m); }
   for (const [x, z, w, d] of [[0, -10.5, 34, .14], [0, 18.0, 34, .14], [-13.6, 3.5, .14, 30], [13.6, 3.5, .14, 30]]){ const m = new THREE.Mesh(new THREE.BoxGeometry(w, .13, d), kerb); m.position.set(x, .065, z); scene.add(m); }
   // --- distant skyline ring (hides the world edge)
-  const sk = new THREE.Mesh(new THREE.CylinderGeometry(78, 78, 46, 48, 1, true), new THREE.MeshBasicMaterial({ map: T.skylineTexture(), color: '#141c33', side: THREE.BackSide, transparent: true, alphaTest: .5, fog: true }));
-  sk.position.y = 22; scene.add(sk); ctx.skyline = sk.material;
+  const sk = new THREE.Mesh(new THREE.CylinderGeometry(170, 170, 70, 64, 1, true), new THREE.MeshBasicMaterial({ map: T.skylineTexture(), color: '#141c33', side: THREE.BackSide, transparent: true, alphaTest: .5, fog: true }));
+  sk.position.set(-35, 34, 10); scene.add(sk); ctx.skyline = sk.material;
   // --- Upper-Lusatian Christmas pyramid
   const py = new THREE.Group(); py.position.set(-1.6, 0, 12.5);
   const wood = new THREE.MeshStandardMaterial({ map: ctx.woodLight, color: '#d8a868', roughness: .7 }), red = mat('#b5121b', { roughness: .6 }), gold = mat('#e6bd58', { metalness: .8, roughness: .3 });

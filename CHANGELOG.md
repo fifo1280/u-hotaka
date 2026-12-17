@@ -4,6 +4,8 @@ Kompletní historie hry. Nejnovější verze nahoře.
 
 ## v5.7 – Větší Görlitz: Obermarkt, kluziště, Corndogs, nákupy u stánků
 
+- **Přestavba podle map a fotek:** Brüderstraße teď začíná u **Rathaustreppe** pod radniční věží (kamenné schody), vede na západ a je lemovaná špičatými stany stánků (Corndogs, Glühwein, kaštany, vafle, Quarkkeulchen) a davem lidí. Na konci je **Obermarkt** s **kluštěm** (bílé mantinely s červeným pruhem, reflektory) a v dálce štíhlá **Reichenbacher Turm** se zelenou kupolí. Kostel stojí na jižní straně náměstí.
+- Opraven vzdálený „skyline“ (modré ploché kulisy uvnitř nového náměstí), podlaha rozšířena.
 - **Úprava podle tvé mapy:** kluziště je na západním konci Obermarktu (na místě parkoviště), **trhy podél Brüderstraße** (Corndogs u muzea na ústí uličky, Glühwein, kaštany, vafle, Quarkkeulchen) a budova u ústí je teď Schlesisches Museum. Uličkou se dá projít volně.
 - **Churros v kornoutku:** kratší žebrované tyčinky se rozevírají z kornoutku (spodní část je uvnitř papíru), ne už jako hromádka vedle něj.
 - **Nové náměstí:** z Untermarktu vede uličkou (Brüderstraße) cesta na **Obermarkt** – dlouhé náměstí s řadami domů, osvětlením, lampami, jedlemi a světelnými řetězy. Hra je několikanásobně větší.
