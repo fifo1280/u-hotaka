@@ -2,6 +2,10 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v5.8.1 – Vynucené načtení nové verze
+
+- Soubory hry se načítají s číslem verze (`?v=5.8.1`), takže prohlížeč už nepoužije starou verzi z mezipaměti. Číslo verze je vidět v hlavním menu pod názvem.
+
 ## v5.8 – Skutečné Görlitz podle tvého modelu (gorlitz.glb)
 
 - **Celé město je teď skutečné:** 441 budov z tvého `gorlitz.glb` (OpenStreetMap půdorysy + výšky) – Untermarkt, Brüderstraße, Obermarkt, Fischmarkt, Reichenbacher Turm, Kaisertrutz, Rathaus s věží, Schönhof, Dreifaltigkeitskirche… Všechny ručně vymyšlené domy, falešná ulička i kulisa „skyline“ jsou pryč.

@@ -30,7 +30,7 @@ export const TOWN = {
 };
 
 export async function loadTown(){
-  const [meta, buf] = await Promise.all([fetch('assets/town.json').then(r => r.json()), fetch('assets/town.bin').then(r => r.arrayBuffer())]);
+  const [meta, buf] = await Promise.all([fetch('assets/town.json?v=5.8.1').then(r => r.json()), fetch('assets/town.bin?v=5.8.1').then(r => r.arrayBuffer())]);
   const n = meta.ntri;
   const pos = new Float32Array(buf, 0, n * 9), bi = new Uint16Array(buf.slice(n * 36, n * 36 + n * 2)), cls = new Uint8Array(buf, n * 38, n), mat = new Uint8Array(buf, n * 39, n);
   TOWN.meta = meta; TOWN.data = { pos, bi, cls, mat, n };
