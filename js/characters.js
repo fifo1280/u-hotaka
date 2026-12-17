@@ -39,6 +39,12 @@ export const LOGOS = { white: 0, tick: 1, tickB: 2, peak: 3, arktis: 4, drip: 5,
 const tileUV = i => { const c = i % TILE, r = Math.floor(i / TILE); return [c / TILE, 1 - (r + 1) / TILE, (c + 1) / TILE, 1 - r / TILE]; };
 const WHITE_UV = (() => { const [u0, v0, u1, v1] = tileUV(0); return [(u0 + u1) / 2, (v0 + v1) / 2]; })();
 
+let BLOB = null;
+function blobMat(){
+  if (!BLOB){ const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(.55, 'rgba(0,0,0,.28)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    BLOB = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); }
+  return BLOB;
+}
 let SHARED_MAT = null;
 export function charMaterial(){
   if (!SHARED_MAT){ ATLAS = ATLAS || makeAtlas(); SHARED_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, map: ATLAS, alphaTest: .5, roughness: .82, metalness: 0 }); }
@@ -394,7 +400,7 @@ function hair(B, L, HC, HR, headDeform){
 
 function hat(B, L, HC, HR, logo){
   const t = L.hat.type; if (!t || t === 'none') return;
-  const c = L.hat.color, c2 = L.hat.color2, head = BI.head, y0 = HC.y;
+  const c = L.hat.color, c2 = L.hat.color2, head = BI.head, y0 = HC.y + .062;   // sits on the forehead, never over the eyes
   const dome = (sx, sy, sz, col, low = .25, jit = .06) => B.add(new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI * (.5 + low)), col, head, TF(V(0, y0 + .012, -.004), [-.12, 0, 0], V(sx, sy, sz)), { jit });
   if (t === 'beanie' || t === 'pompom'){
     dome(HR * 1.12, HR * 1.32, HR * 1.18, c, .12, .1);
@@ -443,6 +449,7 @@ export class Character {
     this.hand = new THREE.Group(); this.hand.position.set(0, -.07, .02); this.b.handR.add(this.hand);
     this.handL = new THREE.Group(); this.handL.position.set(0, -.07, .02); this.b.handL.add(this.handL);
     this.lookTarget = null; this.eatT = 4 + Math.random() * 4;
+    if (!opts.noBlob){ const bl = new THREE.Mesh(G.plane, blobMat()); bl.rotation.x = -Math.PI / 2; bl.position.y = .012; bl.scale.set(.62, .5, 1); bl.renderOrder = 2; bl.userData.blob = true; g.add(bl); this.blob = bl; }
     g.traverse(o => { o.userData.char = this; });
   }
   shadows(on){ this.mesh.castShadow = on; }

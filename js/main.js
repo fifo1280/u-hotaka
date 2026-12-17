@@ -28,7 +28,7 @@ const DEFAULTS = {
 };
 const LS_SET = 'uh_settings2';
 const app = window.app = {
-  settings: (() => { const sv = JSON.parse(localStorage.getItem(LS_SET) || '{}'); if (sv.v !== 8){ delete sv.res; delete sv.crowd; delete sv.bloom; delete sv.quality; if (!sv.aiKey){ delete sv.aiOn; delete sv.aiProvider; } sv.v = 8; } return { ...DEFAULTS, ...sv }; })(),
+  settings: (() => { const sv = JSON.parse(localStorage.getItem(LS_SET) || '{}'); if (sv.v !== 9){ sv.tts = 'puter'; delete sv.res; delete sv.crowd; delete sv.bloom; delete sv.quality; if (!sv.aiKey){ delete sv.aiOn; delete sv.aiProvider; } sv.v = 9; } return { ...DEFAULTS, ...sv }; })(),
   days: DAYS, colliders: [], save: null, view: 'menu', isTouch,
 };
 TTS.settings = app.settings;
@@ -119,6 +119,22 @@ async function build(){
 // ambient pedestrians (they walk around the stall, never through it)
 const WANDER = [[-12, 4], [-12, 14], [10, 3], [9, 15], [-4, 10], [3, 7], [0, 15], [-14, -8], [13, -8], [6, -9], [-7, -9], [2, 18], [-5, 5.5], [6, 5]];
 const tmpV = new THREE.Vector3(); const SPOT_XZ = [[-1.5, 2.4], [1.5, 2.4]];
+function blocked(x, z, m = .9){
+  for (const s of ctx.solids){ if (s.off) continue;
+    if (s.r){ if (Math.hypot(x - s.x, z - s.z) < s.r + m) return true; }
+    else if (s.box){ const [x0, x1, z0, z1] = s.box; if (x > x0 - m && x < x1 + m && z > z0 - m && z < z1 + m) return true; } }
+  return false;
+}
+function pickTarget(p, near){
+  for (let k = 0; k < 14; k++){
+    let x, z;
+    if (near && k < 8){ const a = Math.random() * 6.28, r = 3 + Math.random() * 6; x = p.c.group.position.x + Math.cos(a) * r; z = p.c.group.position.z + Math.sin(a) * r; }
+    else { const w = WANDER[Math.floor(Math.random() * WANDER.length)]; x = w[0] + (Math.random() - .5) * 3; z = w[1] + (Math.random() - .5) * 3; }
+    if (x < -17 || x > 17 || z < -8 || z > 21) continue;
+    if (!blocked(x, z, 1.1) && Math.hypot(x - 0, z - 0) > 2.2) return p.t = new THREE.Vector3(x, 0, z);
+  }
+  return p.t = new THREE.Vector3(0, 0, 10);
+}
 function updatePeds(dt){
   const n = Math.min(peds.length, Math.max(app.settings.crowd, 0));
   peds.forEach((p, i) => {
@@ -127,27 +143,41 @@ function updatePeds(dt){
     if (p.clear > 0){ p.clear -= dt; if (p.clear <= 0){ p.c.holding = false; p.c.isCustomer = false; p.c.hand.clear(); } }
     const g = p.c.group.position;
     if (!p.t){
-      const a = WANDER[Math.floor(Math.random() * WANDER.length)];
-      if (!p.placed){ g.set(a[0] + Math.random() * 2, 0, a[1] + Math.random() * 2); p.placed = true; }
-      p.t = new THREE.Vector3(a[0] + (Math.random() - .5) * 3, 0, a[1] + (Math.random() - .5) * 3); p.pause = 0;
+      if (!p.placed){ const a = WANDER[Math.floor(Math.random() * WANDER.length)]; for (let k = 0; k < 10; k++){ const x = a[0] + Math.random() * 3, z = a[1] + Math.random() * 3; if (!blocked(x, z, .8)){ g.set(x, 0, z); break; } } p.placed = true; }
+      pickTarget(p); p.pause = 0; p.px = g.x; p.pz = g.z; p.pt = 0; p.speed = 0;
     }
-    if (p.pause > 0){ p.pause -= dt; p.c.walk = Math.max(0, p.c.walk - dt * 4); }
+    p.prev ??= new THREE.Vector3(); p.prev.copy(g);
+    let want = 0;
+    if (p.pause > 0){ p.pause -= dt; }
     else {
-      const d = tmpV.copy(p.t).sub(g); d.y = 0;
-      if (d.length() < .3){ const a = WANDER[Math.floor(Math.random() * WANDER.length)]; p.t.set(a[0] + (Math.random() - .5) * 3, 0, a[1] + (Math.random() - .5) * 3); p.pause = Math.random() < .4 ? 2 + Math.random() * 5 : 0; }
+      const d = tmpV.copy(p.t).sub(g); d.y = 0; const dist = d.length();
+      if (dist < .5){ pickTarget(p); p.pause = Math.random() < .45 ? 2 + Math.random() * 5 : 0; p.pt = 0; p.px = g.x; p.pz = g.z; }
       else {
-        const s = d.normalize();
-        for (const col of app.colliders){ if (col.r){ const ox = g.x - col.x, oz = g.z - col.z, l = Math.hypot(ox, oz); if (l < col.r + .4 && l > 0){ s.x += ox / l * 1.5; s.z += oz / l * 1.5; } } else { const [x0, x1, z0, z1] = col.box; if (g.x > x0 - .5 && g.x < x1 + .5 && g.z > z0 - .5 && g.z < z1 + .8) s.z += g.z > 0 ? 1.5 : -1.5; } }
-        for (const c of game?.customers || []){ const cp = c.char.group.position, ox = g.x - cp.x, oz = g.z - cp.z, l = Math.hypot(ox, oz); if (l < 1.3 && l > 0){ s.x += ox / l * 2.2; s.z += oz / l * 2.2; } }
-        for (const sp of SPOT_XZ){ const ox = g.x - sp[0], oz = g.z - sp[1], l = Math.hypot(ox, oz); if (l < 1.2 && l > 0){ s.x += ox / l * 2; s.z += oz / l * 2; } }
-        if (player){ const ox = g.x - player.pos.x, oz = g.z - player.pos.z, l = Math.hypot(ox, oz); if (l < .8 && l > 0){ s.x += ox / l * 2; s.z += oz / l * 2; } }
-        s.y = 0; s.normalize(); g.addScaledVector(s, dt * 1.1); p.c.walk = Math.min(1, p.c.walk + dt * 3);
-        const yaw = Math.atan2(s.x, s.z); let dy = yaw - p.c.group.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); p.c.group.rotation.y += dy * Math.min(1, dt * 6);
+        // stuck watchdog: no real progress in 1.6 s → new target somewhere else
+        p.pt += dt; if (p.pt > 1.6){ if (Math.hypot(g.x - p.px, g.z - p.pz) < .7){ pickTarget(p, true); } p.pt = 0; p.px = g.x; p.pz = g.z; }
+        const s = d.multiplyScalar(1 / dist);
+        for (const col of ctx.solids){ if (col.off) continue;
+          if (col.r){ const ox = g.x - col.x, oz = g.z - col.z, l = Math.hypot(ox, oz); if (l < col.r + 1.1 && l > 0){ const k = (col.r + 1.1 - l) * 1.4; s.x += ox / l * k - oz / l * k * .6; s.z += oz / l * k + ox / l * k * .6; } }   // slide around, don't bounce back
+          else if (col.box){ const [x0, x1, z0, z1] = col.box; const cx = THREE.MathUtils.clamp(g.x, x0, x1), cz = THREE.MathUtils.clamp(g.z, z0, z1), ox = g.x - cx, oz = g.z - cz, l = Math.hypot(ox, oz);
+            if (l < 1 && l > 1e-4){ const k = (1 - l) * 1.6; s.x += ox / l * k; s.z += oz / l * k; } } }
+        for (const c of game?.customers || []){ const cp = c.char.group.position, ox = g.x - cp.x, oz = g.z - cp.z, l = Math.hypot(ox, oz); if (l < 1.2 && l > 0){ s.x += ox / l * 1.6; s.z += oz / l * 1.6; } }
+        for (const sp of SPOT_XZ){ const ox = g.x - sp[0], oz = g.z - sp[1], l = Math.hypot(ox, oz); if (l < 1.1 && l > 0){ s.x += ox / l * 1.6; s.z += oz / l * 1.6; } }
+        if (player){ const ox = g.x - player.pos.x, oz = g.z - player.pos.z, l = Math.hypot(ox, oz); if (l < .9 && l > 0){ s.x += ox / l * 1.6; s.z += oz / l * 1.6; } }
+        s.y = 0; s.normalize(); want = p.spd ??= .9 + Math.random() * .5; g.addScaledVector(s, dt * want);
+        const yaw = Math.atan2(s.x, s.z); let dy = yaw - p.c.group.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); p.c.group.rotation.y += dy * Math.min(1, dt * 7);
       }
     }
-    if (g.distanceToSquared(camera.position) < 900) p.c.update(dt);
+    p.want = want;
   });
   separatePeds(dt);
+  // animate from the REAL displacement (so legs never "run on the spot" while being pushed back)
+  peds.forEach(p => {
+    if (!p.c.group.visible || p.claimed || !p.prev) return;
+    const g = p.c.group.position, v = Math.hypot(g.x - p.prev.x, g.z - p.prev.z) / Math.max(dt, 1e-3);
+    p.speed = (p.speed || 0) + (v - p.speed) * Math.min(1, dt * 6);
+    p.c.walk = THREE.MathUtils.clamp(p.speed / 1.1, 0, 1.3);
+    if (g.distanceToSquared(camera.position) < 900) p.c.update(dt);
+  });
 }
 // hard collision resolve: nobody walks through lamp posts, benches, the pyramid, the stall, or each other
 const crowdPts = [];
@@ -209,8 +239,7 @@ function applyTOD(mode){
   for (const g of ctx.glowSprites) g.s.userData.reg = true;
   scene.traverse(o => { if (o.isSprite && o.material.blending === THREE.AdditiveBlending && !o.userData.reg){ o.userData.nOp ??= o.material.opacity; o.material.opacity = day ? o.userData.nOp * .06 : o.userData.nOp; } });
   for (const g of ctx.glowSprites) g.s.userData.reg = true;
-  if (ctx.sky){ ctx.sky.material.map = day ? ctx.skyDay : ctx.skyNight; ctx.sky.material.needsUpdate = true; }
-  if (ctx.moonSprite) ctx.moonSprite.visible = !day;
+  if (ctx.sky){ const u = ctx.sky.material.uniforms; u.uDay.value = day ? 1 : 0; u.uFog.value.set(T.fog); }
   if (ctx.skyline) ctx.skyline.color.set(T.skyline);
   if (ctx.stallLight) ctx.stallLight.intensity = day ? 4 : 13;
   fpHemi.intensity = T.fpH; fpSun.intensity = T.fpS;
@@ -245,7 +274,7 @@ const joyEl = $('joy'), knob = joyEl.querySelector('i');
 const inGame = () => app.view === 'game' && game?.running;
 // --- pointer lock (desktop first-person look)
 const locked = () => document.pointerLockElement === canvas;
-let wantUnlock = false;
+let wantUnlock = false, lastEsc = -1e9;
 const lockPtr = () => { try { const r = canvas.requestPointerLock?.(); r?.catch?.(() => {}); } catch {} };
 const unlockPtr = () => { if (locked()){ wantUnlock = true; document.exitPointerLock(); } };
 app.uiOpen = () => { unlockPtr(); };
@@ -253,11 +282,12 @@ app.uiClose = () => {};
 app.uiCrank = () => {};
 const syncLockHint = () => $('lockHint')?.classList.toggle('on', !isTouch && inGame() && !locked() && !game.chatWith && $('modal').classList.contains('show') === false && $('pos').classList.contains('hidden') && $('book').classList.contains('hidden'));
 document.addEventListener('pointerlockchange', () => {
-  if (!locked() && inGame() && !wantUnlock && !game.chatWith) pause();
+  if (!locked() && inGame() && !wantUnlock && !game.chatWith){ if (performance.now() - lastEsc < 700) pause(); else app.toast('Klikni do scény = zpět do hry · Esc znovu = pauza'); }
   wantUnlock = false; syncLockHint();
 });
 canvas.addEventListener('pointerdown', e => {
   Audio.init(); Audio.resume();
+  if (e.pointerType !== 'touch' && e.button !== 0){ e.preventDefault(); return; }   // pravé/prostřední tlačítko nic nedělá a neodemyká myš
   const touch = e.pointerType === 'touch';
   if (!touch && inGame()){ if (!locked()){ lockPtr(); return; } e.preventDefault(); game.usePrimary(); return; }
   if (inGame() && touch && joyId == null && e.clientX < innerWidth * .45){
@@ -297,10 +327,13 @@ const endPtr = e => {
 };
 canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
 canvas.addEventListener('wheel', e => { if (app.view === 'photo') cam.orbit.r = THREE.MathUtils.clamp(cam.orbit.r + e.deltaY * .01, 4, 34); else if (inGame()) player.zoom(e.deltaY * .003); }, { passive: true });
-canvas.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('contextmenu', e => e.preventDefault(), true);
+addEventListener('auxclick', e => e.preventDefault(), true);
+canvas.addEventListener('mousedown', e => { if (e.button !== 0) e.preventDefault(); });
 
 const nearestCustomer = () => { if (game.target?.kind === 'cust') return game.target.c; let b = null, bd = 1e9; for (const c of game.customers){ if (c.state !== 'wait') continue; const d = c.char.group.position.distanceTo(player.pos); if (d < bd){ bd = d; b = c; } } return b; };
 addEventListener('keydown', e => {
+  if (e.key === 'Escape') lastEsc = performance.now();
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT'){ if (e.key === 'Escape'){ e.target.blur(); game?.closeChat(); } return; }
   if (app.view === 'photo' && e.key === 'Escape') return exitPhoto?.();
   if (app.view !== 'game') return;
@@ -534,7 +567,7 @@ function loop(){
   requestAnimationFrame(loop);
   const raw = clock.getDelta(), dt = Math.min(.05, raw), t = clock.elapsedTime;
   for (const f of ctx.animated) f(t);
-  bulbs?.update(t);
+  bulbs?.update(t); if (ctx.sky) ctx.sky.material.uniforms.uTime.value = t;
   if (snow) snow.userData.update(dt, t);
   treeLight.intensity = treeBase + Math.sin(t * 3) * 1.5;
   if (game){

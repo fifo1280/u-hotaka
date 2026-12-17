@@ -1,4 +1,5 @@
 // Görlitz – Untermarkt Christmas market environment
+import { makeSky } from './sky.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -312,12 +313,11 @@ export function buildWorld(scene, ctx){
   ctx.glowTex = T.glowSprite();
 
   // sky dome
-  ctx.skyNight = T.skyTexture(false); ctx.skyDay = T.skyTexture(true);
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), new THREE.MeshBasicMaterial({ map: ctx.skyNight, side: THREE.BackSide, fog: false, depthWrite: false }));
+  const sky = makeSky();
   scene.add(sky); ctx.sky = sky;
   // moon
   const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glowSprite('230,235,255'), fog: false, transparent: true, depthWrite: false }));
-  moon.scale.set(40, 40, 1); moon.position.set(-120, 180, -260); scene.add(moon); ctx.moonSprite = moon;
+  moon.scale.set(40, 40, 1); moon.position.set(-120, 180, -260); moon.visible = false; scene.add(moon); ctx.moonSprite = moon;
 
   // ground: wet cobblestones
   const cob = T.cobbleTextures(18);

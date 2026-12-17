@@ -2,6 +2,18 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v5.1 – „Živá obloha, chůze bez zasekávání, lepší hlasy"
+
+### Opravené chyby
+- **Lidé chodili na místě:** chodci se zasekávali o lampy, lavičky a stánky a nohama přitom dál „běželi". Teď mají hlídač zaseknutí (bez pokroku 1,6 s = nový cíl), cíle se vybírají jen mimo překážky a překážky obcházejí do strany místo odrazu zpět. Animace nohou se řídí skutečně uraženou vzdáleností, takže nikdo neběhá na místě. Změřeno: průměrně ~1 m/s, zaseknutí < 1 % času.
+- **Pravé tlačítko myši odemykalo kurzor:** pravé a prostřední tlačítko už nedělají nic (ani nevyvolají menu prohlížeče). Když se myš přesto odemkne, hra už nepřeruší pauzou – zobrazí se tip „Klikni do scény = zpět do hry". Esc a pak Esc znovu = pauza.
+- **Čepice přes oči:** čepice, kulichy, čelenky a beranice seděly příliš nízko a zakrývaly oči. Posunuty na čelo.
+- **Černé hranaté „stíny" pod postavami:** každá postava má měkký kruhový kontaktní stín místo hranatého stínu ze stínové mapy.
+
+### Nové
+- **Nová obloha (shader):** plynulý přechod horizontu s mlhou, slunce s teplým halo, animované driftující mraky (fbm), ve dne modrá s oblaky, v noci hvězdy s blikáním, Mléčná dráha, měsíc s krátery a slabá polární záře. Horizont se barevně slévá s mlhou scény.
+- **Hlasy (TTS):** nový výchozí engine „Puter – OpenAI hlasy zdarma" (gpt-4o-mini-tts): přirozené vícejazyčné hlasy pro němčinu, polštinu, češtinu i angličtinu, s nastavením stylu mluvy. Přihlášení je stejné jako u AI (jednorázové, zdarma). Při nedostupnosti se automaticky vrátí vestavěné hlasy prohlížeče (nebo ElevenLabs s vlastním klíčem).
+
 ## v5 – „Opravy, oživení náměstí a nové textury“
 
 ### Opravené chyby
