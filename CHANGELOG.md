@@ -2,6 +2,20 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v5.2 – „Skutečné textury a zavřený stánek"
+
+### Nové textury (z vašich fotek)
+- **Dlažba náměstí:** fotografie vějířové žulové dlažby s mechem ve spárách (zrcadlené dlaždice, bez švů) + výškový reliéf z ní.
+- **Dřevo:** fotografie dubového dřeva na stánky, pult, stoly, lavičky a pyramidu.
+- **Smrk:** fotografie větví na vánočním stromě i malých smrcích.
+- **Sníh:** fotografie sněhu v závějích na náměstí i v kupkách u fasád.
+- **Omítka:** detail staré omítky (praskliny, opravy) jako překrytí na všech fasádách.
+- Fotky s lidmi jsem nepoužil jako textury (nejde o textury, ale o předlohy).
+
+### Opravy
+- **NPC lezla do stánku:** celá stopa stánku je pro kolemjdoucí pevná překážka (hráč a zákazníci u pultu ji ignorují). Test: 0 chodců uvnitř.
+- **Pravé tlačítko:** teď má funkci – popovídat si s nejbližším zákazníkem, jinak vyhodit věc z ruky.
+
 ## v5.1 – „Živá obloha, chůze bez zasekávání, lepší hlasy"
 
 ### Opravené chyby

@@ -11,6 +11,7 @@ import { Player } from './player.js';
 import { DAYS } from './story.js';
 import { FLAGS, MENU } from './dialogue.js';
 import { TTS } from './tts.js';
+import { loadPhotos as T_loadPhotos } from './textures.js';
 import { Audio } from './audio.js';
 import { Auth } from './auth.js';
 import { preloadLocal, localSupported, puterSignedIn, puterSignIn, loadPuter, setPuterOK } from './ai.js';
@@ -96,6 +97,7 @@ const peds = [];
 async function build(){
   setLoad(10, 'Dláždíme Untermarkt…'); await frame();
   bulbs = ctx.bulbs = new Bulbs(scene, 6000);
+  await T_loadPhotos();
   buildWorld(scene, ctx);
   setLoad(45, 'Stavíme stánek U Hoťáka…'); await frame();
   stall = app.stall = buildStall(scene, ctx);
@@ -183,7 +185,8 @@ function updatePeds(dt){
 const crowdPts = [];
 function separatePeds(dt){
   crowdPts.length = 0;
-  for (const p of peds) if (p.c.group.visible) crowdPts.push(p.c.group.position);
+  const claimedPts = new Set();
+  for (const p of peds) if (p.c.group.visible){ crowdPts.push(p.c.group.position); if (p.claimed) claimedPts.add(p.c.group.position); }
   if (game) for (const c of game.customers) if (!c.ped) crowdPts.push(c.char.group.position);
   if (player && app.view === 'game') crowdPts.push(player.pos);
   for (let i = 0; i < crowdPts.length; i++){
@@ -195,7 +198,7 @@ function separatePeds(dt){
     }
     if (a === player?.pos) continue;
     for (const sol of ctx.solids){
-      if (sol.off) continue;
+      if (sol.off || (sol.npc && claimedPts.has(a))) continue;
       if (sol.r){ const ox = a.x - sol.x, oz = a.z - sol.z, l = Math.hypot(ox, oz), m = sol.r + .32; if (l < m && l > 1e-5){ a.x = sol.x + ox / l * m; a.z = sol.z + oz / l * m; } }
       else if (sol.box){ const [x0, x1, z0, z1] = sol.box, m = .32; if (a.x > x0 - m && a.x < x1 + m && a.z > z0 - m && a.z < z1 + m){ const dl = a.x - (x0 - m), dr = (x1 + m) - a.x, dt_ = a.z - (z0 - m), db = (z1 + m) - a.z, mn = Math.min(dl, dr, dt_, db); if (mn === dl) a.x = x0 - m; else if (mn === dr) a.x = x1 + m; else if (mn === dt_) a.z = z0 - m; else a.z = z1 + m; } }
     }
@@ -287,7 +290,7 @@ document.addEventListener('pointerlockchange', () => {
 });
 canvas.addEventListener('pointerdown', e => {
   Audio.init(); Audio.resume();
-  if (e.pointerType !== 'touch' && e.button !== 0){ e.preventDefault(); return; }   // pravé/prostřední tlačítko nic nedělá a neodemyká myš
+  if (e.pointerType !== 'touch' && e.button !== 0){ e.preventDefault(); if (e.button === 2 && inGame() && locked()){ const c = nearestCustomer(); if (c) game.openChat(c); else if (game.held) game.trash(); else app.toast('Pravé tlačítko: popovídat si se zákazníkem / vyhodit věc z ruky'); } return; }   // pravé tlačítko = popovídat (nebo vyhodit věc z ruky)
   const touch = e.pointerType === 'touch';
   if (!touch && inGame()){ if (!locked()){ lockPtr(); return; } e.preventDefault(); game.usePrimary(); return; }
   if (inGame() && touch && joyId == null && e.clientX < innerWidth * .45){

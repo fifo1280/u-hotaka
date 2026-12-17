@@ -165,6 +165,7 @@ export function buildStall(scene, ctx){
   }
   // world colliders: NPCs see one box, the player sees walls/counters
   ctx.colliders.push({ x: 0, z: 0, box: [-W / 2 - .4, W / 2 + .4, -D / 2 - .3, D / 2 + .5] });
+  ctx.solids.push({ npc: true, box: [-W / 2 - .45, W / 2 + .45, -D / 2 - .35, D / 2 + .3] });   // whole stall footprint: passers-by never enter (player ignores this one)
   ctx.solids.push(
     { box: [-W / 2 - .05, W / 2 + .05, -D / 2 - .1, -D / 2 + .05] },          // back wall
     { box: [-W / 2, W / 2, -D / 2, BACK_Z + .33] },                            // back counter

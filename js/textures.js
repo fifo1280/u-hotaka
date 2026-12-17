@@ -12,12 +12,28 @@ function tex(c, srgb = true, rep){
   if (rep){ t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); }
   return t;
 }
+// ---------- real photo textures (assets/tex) ----------
+export const PH = {};
+export function loadPhotos(){
+  return Promise.all(['wood', 'cobble', 'spruce', 'snow', 'plaster'].map(n => new Promise(res => { const i = new Image(); i.onload = () => { PH[n] = i; res(); }; i.onerror = () => res(); i.src = `assets/tex/${n}.jpg`; })));
+}
+function photoTex(name, rep, { srgb = true, mirror = false, gray = false } = {}){
+  const im = PH[name]; if (!im) return null;
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d');
+  if (gray) g.filter = 'grayscale(1) contrast(1.5)';
+  g.drawImage(im, 0, 0);
+  const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso;
+  t.wrapS = t.wrapT = mirror ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); return t;
+}
+export const sprucePhoto = rep => photoTex('spruce', rep);
+export const snowPhoto = rep => photoTex('snow', rep);
 const rnd = (a, b) => a + Math.random() * (b - a);
 // seeded rand
 export function rng(seed){ let s = seed >>> 0 || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) ^ Math.imul(s ^ (s >>> 13), 3266489909), (s ^= s >>> 16) >>> 0) / 4294967296); }
 
 // ---------- COBBLESTONE (wet granite setts) ----------
 export function cobbleTextures(rep = 14){
+  if (PH.cobble) return { map: photoTex('cobble', [rep * 1.4, rep * 1.4], { mirror: true }), bump: photoTex('cobble', [rep * 1.4, rep * 1.4], { srgb: false, mirror: true, gray: true }), rough: null, photo: true };
   const S = 1024, [c, g] = cv(S, S), [hc, h] = cv(S, S), [rc, r] = cv(S, S);
   g.fillStyle = '#2a2622'; g.fillRect(0, 0, S, S);
   h.fillStyle = '#000'; h.fillRect(0, 0, S, S);
@@ -64,6 +80,8 @@ export function facadeTexture(o){
   const [c, g] = cv(W, H), [ec, e] = cv(W, H);
   const R = rng(o.seed || 1);
   g.fillStyle = o.color; g.fillRect(0, 0, W, H);
+  if (PH.plaster){ const pc = document.createElement('canvas'); pc.width = pc.height = 512; const pg = pc.getContext('2d'); pg.drawImage(PH.plaster, 0, 0, 256, 256); pg.save(); pg.scale(-1, 1); pg.drawImage(PH.plaster, -512, 0, 256, 256); pg.restore(); pg.save(); pg.scale(1, -1); pg.drawImage(PH.plaster, 0, -512, 256, 256); pg.scale(-1, 1); pg.drawImage(PH.plaster, -512, -512, 256, 256); pg.restore();
+    g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = g.createPattern(pc, 'repeat'); g.fillRect(0, 0, W, H); g.restore(); }
   e.fillStyle = '#000'; e.fillRect(0, 0, W, H);
   // plaster noise + dirt gradient
   for (let i = 0; i < W * H / 60; i++){ g.fillStyle = `rgba(${R() < .5 ? '255,255,255' : '0,0,0'},${R() * .05})`; g.fillRect(R() * W, R() * H, 2, 2); }
@@ -151,7 +169,12 @@ export function slateTexture(){
   return tex(c, true, [1, 1]);
 }
 
-export function woodTexture(base = '#5a3220', vertical = false, plank = 64){
+export function woodTexture(base = '#5a3220', vertical = false, plank = 64, tint = null){
+  if (tint && PH.wood){
+    const S = 512, [c, g] = cv(S, S); g.save(); if (vertical){ g.translate(S, 0); g.rotate(Math.PI / 2); } g.drawImage(PH.wood, 0, 0, S, S); g.restore();
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = tint; g.fillRect(0, 0, S, S);
+    const t = tex(c, true, [1, 1]); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; return t;
+  }
   const S = 512, [c, g] = cv(S, S);
   g.fillStyle = base; g.fillRect(0, 0, S, S);
   for (let p = 0; p < S; p += plank){
@@ -370,6 +393,7 @@ export function snowPatchTexture(){
   for (let k = 0; k < 26; k++){ const a = R() * 6.28, d = R() * 70, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d * .8, r = 22 + R() * 38;
     const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(244,248,255,.95)'); gr.addColorStop(.6, 'rgba(236,242,252,.7)'); gr.addColorStop(1, 'rgba(236,242,252,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
   for (let i = 0; i < 160; i++){ g.fillStyle = `rgba(255,255,255,${.3 + R() * .5})`; g.fillRect(R() * S, R() * S, 2, 2); }
+  if (PH.snow){ g.globalCompositeOperation = 'source-atop'; g.drawImage(PH.snow, 0, 0, S, S); }
   const m = g.createRadialGradient(128, 128, 60, 128, 128, 128); m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(1, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'destination-in'; g.fillStyle = m; g.fillRect(0, 0, S, S);
   return tex(c);
 }

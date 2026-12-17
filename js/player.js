@@ -78,7 +78,7 @@ export class Player {
     const p = this.pos;
     for (let it = 0; it < 3; it++){
       for (const s of this.solids){
-        if (s.off) continue;
+        if (s.off || s.npc) continue;
         if (s.box){
           const [x0, x1, z0, z1] = s.box;
           const cx = Math.max(x0, Math.min(p.x, x1)), cz = Math.max(z0, Math.min(p.z, z1));

@@ -188,8 +188,9 @@ function tower(ctx){
 
 function christmasTree(ctx, h = 13, off = new THREE.Vector3()){
   const g = new THREE.Group();
-  const needle = new THREE.MeshStandardMaterial({ color: '#1b3a26', roughness: .9, flatShading: true });
-  const dark = new THREE.MeshStandardMaterial({ color: '#12291b', roughness: .95, flatShading: true });
+  const sp = T.sprucePhoto([5, 2.5]);
+  const needle = new THREE.MeshStandardMaterial({ color: sp ? '#a8c8a8' : '#1b3a26', map: sp, roughness: .9, flatShading: !sp });
+  const dark = new THREE.MeshStandardMaterial({ color: sp ? '#5f8060' : '#12291b', map: sp, roughness: .95, flatShading: !sp });
   cyl(.25, .35, 1.4, mat('#4a3020'), 8, 0, .7, 0, g);
   const layers = 9;
   for (let i = 0; i < layers; i++){
@@ -227,7 +228,8 @@ function christmasTree(ctx, h = 13, off = new THREE.Vector3()){
 
 export function smallFir(h = 2.2){
   const g = new THREE.Group();
-  const m = new THREE.MeshStandardMaterial({ color: '#244a2e', roughness: .9, flatShading: true });
+  const sp = T.sprucePhoto([2, 1.5]);
+  const m = new THREE.MeshStandardMaterial({ color: sp ? '#8fb08f' : '#244a2e', map: sp, roughness: .9, flatShading: !sp });
   for (let i = 0; i < 4; i++){ const c = new THREE.Mesh(new THREE.ConeGeometry(h * .34 * (1 - i * .2), h * .45, 9), m); c.position.y = h * .25 + i * h * .2; c.castShadow = true; g.add(c); }
   cyl(.06, .08, .3, mat('#4a3020'), 6, 0, .1, 0, g);
   return g;
@@ -308,8 +310,8 @@ function fountain(ctx){ // Neptunbrunnen on Untermarkt
 
 export function buildWorld(scene, ctx){
   ctx.slate = new THREE.MeshStandardMaterial({ map: T.slateTexture(), roughness: .7, metalness: .1 });
-  ctx.woodDark = T.woodTexture('#5a3220', true, 48);
-  ctx.woodLight = T.woodTexture('#c8924a', false, 40);
+  ctx.woodDark = T.woodTexture('#5a3220', true, 48, '#a47c64');
+  ctx.woodLight = T.woodTexture('#c8924a', false, 40, '#f2e2cc');
   ctx.glowTex = T.glowSprite();
 
   // sky dome
@@ -321,7 +323,7 @@ export function buildWorld(scene, ctx){
 
   // ground: wet cobblestones
   const cob = T.cobbleTextures(18);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ map: cob.map, bumpMap: cob.bump, bumpScale: 2.5, roughnessMap: cob.rough, roughness: .75, metalness: .15, color: '#b0a898' }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ map: cob.map, bumpMap: cob.bump, bumpScale: cob.photo ? 1.6 : 2.5, ...(cob.rough ? { roughnessMap: cob.rough } : {}), roughness: .72, metalness: .12, color: cob.photo ? '#a29a8e' : '#b0a898' }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
   // granite sidewalk band near facades
   const walk = mat('#5c5852', { roughness: .7 });
@@ -415,7 +417,7 @@ export function buildWorld(scene, ctx){
     const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctx.glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .6 })); gl.scale.set(3, 3, 1); gl.position.set(x, y, z); scene.add(gl); });
 
   // snow piles along facades
-  const snowM = mat('#e9eef6', { roughness: .95 });
+  const snowM = new THREE.MeshStandardMaterial({ color: '#e9eef6', map: T.snowPhoto([1, 1]), roughness: .95 });
   for (let i = 0; i < 40; i++){ const s = new THREE.Mesh(new THREE.SphereGeometry(Math.random() * .6 + .3, 8, 6), snowM); const side = i % 4; const t = Math.random() * 36 - 18;
     const p = side === 0 ? [t, -12.2] : side === 1 ? [t, 19.5] : side === 2 ? [-15.2, t] : [15.2, t]; s.position.set(p[0], -.1, p[1]); s.scale.y = .35; s.receiveShadow = true; scene.add(s); }
 
