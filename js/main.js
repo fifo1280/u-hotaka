@@ -14,6 +14,8 @@ import { Audio } from './audio.js';
 import { Auth } from './auth.js';
 import * as T from './textures.js';
 
+// localStorage may be unavailable (sandboxed frames / private mode) – fall back to memory
+try { localStorage.setItem('_t', '1'); localStorage.removeItem('_t'); } catch { const mem = {}; Object.defineProperty(window, 'localStorage', { value: { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } } }); }
 const $ = id => document.getElementById(id);
 const isTouch = matchMedia('(pointer: coarse)').matches;
 const DEFAULTS = {
