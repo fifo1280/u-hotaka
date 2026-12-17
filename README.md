@@ -72,3 +72,9 @@ Pozn.: Náměstí je stylizovaná rekonstrukce Untermarktu, ne přesný 1:1 sken
 - **Dveře stánku** (zaměř + E), zákazníci chodí po náměstí a sami si k pultu přijdou.
 - **Den / noc** – přepínač v menu a v nastavení.
 - Nové modely postav s oblečkem fiktivních značek, hustší náměstí (pyramida, lavičky, ohňové sudy, stromky).
+
+## v4
+- **Pokladna (POS):** zákazník po obsloužení platí – vrať drobné klikáním na mince/bankovky, karta, „zbytek nech“, špatně vrácené drobné.
+- **Instagram:** občas se kluk i holka zeptá na Instagram – dáš @u_hotaka (follower navíc) nebo odmítneš.
+- **Táta vaří:** Dawid sám dělá objednávky a odkládá je na výdej (zapnout/vypnout zaměřením na tátu).
+- Méně zákazníků najednou (max 2), nové detailní vybavení stánku, optimalizace (méně draw callů a světel, MSAA, ostřejší obraz).

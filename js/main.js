@@ -20,14 +20,14 @@ const $ = id => document.getElementById(id);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 document.body.classList.toggle('touch', isTouch);
 const DEFAULTS = {
-  quality: isTouch ? 'medium' : 'high', res: Math.min(window.devicePixelRatio || 1, isTouch ? 1.25 : 1.5), autoRes: true, shadows: true, bloom: true, snow: true, crowd: isTouch ? 8 : 14, fov: 68, tod: 'night', fps: false,
+  quality: isTouch ? 'medium' : 'high', res: Math.min(window.devicePixelRatio || 1, 1.5), autoRes: true, shadows: true, bloom: !isTouch, snow: true, crowd: isTouch ? 5 : 9, fov: 68, tod: 'night', fps: false,
   musicVol: .5, sfxVol: .8, voiceVol: 1, tts: 'browser', elKey: '', elModel: 'eleven_multilingual_v2',
   aiOn: false, aiKey: '', aiModel: 'claude-opus-5-5', langs: ['de', 'pl', 'cs', 'en'],
   difficulty: 'normal', subs: true, hints: true, vibe: true, sens: 1,
 };
 const LS_SET = 'uh_settings2';
 const app = window.app = {
-  settings: { ...DEFAULTS, ...JSON.parse(localStorage.getItem(LS_SET) || '{}') },
+  settings: (() => { const sv = JSON.parse(localStorage.getItem(LS_SET) || '{}'); if (sv.v !== 5){ delete sv.res; delete sv.crowd; delete sv.bloom; delete sv.quality; sv.v = 5; } return { ...DEFAULTS, ...sv }; })(),
   days: DAYS, colliders: [], save: null, view: 'menu', isTouch,
 };
 TTS.settings = app.settings;
@@ -36,10 +36,11 @@ const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0
 
 // ---------- renderer ----------
 const canvas = $('scene');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: app.settings.quality === 'high' || app.settings.quality === 'ultra', powerPreference: 'high-performance', stencil: false });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+app.renderer = renderer;
 const scene = app.scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2('#3a4568', .018);
 const camera = app.camera = new THREE.PerspectiveCamera(app.settings.fov, innerWidth / innerHeight, .05, 300);
@@ -49,20 +50,21 @@ const hemi = new THREE.HemisphereLight('#7f93c8', '#2a2018', .8); scene.add(hemi
 const moon = new THREE.DirectionalLight('#a8b8ff', .9); moon.position.set(-10, 18, 12); moon.castShadow = true;
 Object.assign(moon.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, far: 50 }); moon.shadow.bias = -.0005; moon.shadow.normalBias = .03;
 scene.add(moon); scene.add(moon.target); moon.target.position.set(0, 0, 2);
-const treeLight = new THREE.PointLight('#ffb060', 18, 14, 1.8); treeLight.position.set(-3.3, 4, -5); scene.add(treeLight);
+const treeLight = { visible: false, intensity: 0 };
 
 // first-person viewmodel (arms + held item) lives in its own scene, drawn on top with a cleared depth buffer
 const fpScene = new THREE.Scene(), fpCamera = new THREE.PerspectiveCamera(app.settings.fov, innerWidth / innerHeight, .02, 5);
 const fpHemi = new THREE.HemisphereLight('#c8d4ff', '#4a3a2a', 1.4); fpScene.add(fpHemi);
 const fpSun = new THREE.DirectionalLight('#ffe2b8', 1.6); fpSun.position.set(-.5, 1, .8); fpScene.add(fpSun);
-const composer = new EffectComposer(renderer);
+const rtSamples = renderer.capabilities.isWebGL2 && !isTouch ? 4 : 0;
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: rtSamples }));
 composer.addPass(new RenderPass(scene, camera));
 const fpPass = new RenderPass(fpScene, fpCamera); fpPass.clear = false; fpPass.clearDepth = true; composer.addPass(fpPass);
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .5, .45, .9);
 composer.addPass(bloom); composer.addPass(new OutputPass());
 
 let snow = null, dynScale = 1;
-const basePR = () => { const s = app.settings, q = s.quality; return Math.min(s.res, q === 'low' ? .85 : q === 'medium' ? 1.25 : q === 'high' ? 1.75 : 2.5); };
+const basePR = () => { const s = app.settings, q = s.quality; return Math.min(s.res, q === 'low' ? .9 : q === 'medium' ? 1.5 : q === 'high' ? 2 : 2.5); };
 function applyPR(){ const pr = Math.max(.5, basePR() * dynScale); renderer.setPixelRatio(pr); composer.setPixelRatio(pr); resize(); }
 function applyGfx(){
   const s = app.settings, q = s.quality;
@@ -70,7 +72,7 @@ function applyGfx(){
   const sm = q === 'ultra' ? 4096 : q === 'high' ? 2048 : 1024; moon.shadow.mapSize.set(sm, sm); moon.shadow.map?.dispose(); moon.shadow.map = null;
   renderer.shadowMap.needsUpdate = true;
   scene.traverse(o => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; });
-  bloom.enabled = s.bloom && q !== 'low';
+  bloom.enabled = s.bloom && (q === 'high' || q === 'ultra');
   if (snow){ scene.remove(snow); snow.geometry.dispose(); snow = null; }
   if (s.snow) snow = makeSnow(scene, { low: 500, medium: 1200, high: 2500, ultra: 4500 }[q]);
   $('fps').classList.toggle('hidden', !s.fps);
@@ -113,7 +115,7 @@ async function build(){
 
 // ambient pedestrians (they walk around the stall, never through it)
 const WANDER = [[-12, 4], [-12, 14], [10, 3], [9, 15], [-4, 10], [3, 7], [0, 15], [-14, -8], [13, -8], [6, -9], [-7, -9], [2, 18], [-5, 5.5], [6, 5]];
-const tmpV = new THREE.Vector3();
+const tmpV = new THREE.Vector3(); const SPOT_XZ = [[-1.5, 2.4], [1.5, 2.4]];
 function updatePeds(dt){
   const n = Math.min(peds.length, Math.max(app.settings.crowd, 0));
   peds.forEach((p, i) => {
@@ -133,6 +135,8 @@ function updatePeds(dt){
       else {
         const s = d.normalize();
         for (const col of app.colliders){ if (col.r){ const ox = g.x - col.x, oz = g.z - col.z, l = Math.hypot(ox, oz); if (l < col.r + .4 && l > 0){ s.x += ox / l * 1.5; s.z += oz / l * 1.5; } } else { const [x0, x1, z0, z1] = col.box; if (g.x > x0 - .5 && g.x < x1 + .5 && g.z > z0 - .5 && g.z < z1 + .8) s.z += g.z > 0 ? 1.5 : -1.5; } }
+        for (const c of game?.customers || []){ const cp = c.char.group.position, ox = g.x - cp.x, oz = g.z - cp.z, l = Math.hypot(ox, oz); if (l < 1.3 && l > 0){ s.x += ox / l * 2.2; s.z += oz / l * 2.2; } }
+        for (const sp of SPOT_XZ){ const ox = g.x - sp[0], oz = g.z - sp[1], l = Math.hypot(ox, oz); if (l < 1.2 && l > 0){ s.x += ox / l * 2; s.z += oz / l * 2; } }
         if (player){ const ox = g.x - player.pos.x, oz = g.z - player.pos.z, l = Math.hypot(ox, oz); if (l < .8 && l > 0){ s.x += ox / l * 2; s.z += oz / l * 2; } }
         s.y = 0; s.normalize(); g.addScaledVector(s, dt * 1.1); p.c.walk = Math.min(1, p.c.walk + dt * 3);
         const yaw = Math.atan2(s.x, s.z); let dy = yaw - p.c.group.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); p.c.group.rotation.y += dy * Math.min(1, dt * 6);
@@ -159,6 +163,7 @@ function applyTOD(mode){
   if (ctx.sky){ ctx.sky.material.map = day ? ctx.skyDay : ctx.skyNight; ctx.sky.material.needsUpdate = true; }
   if (ctx.moonSprite) ctx.moonSprite.visible = !day;
   if (ctx.skyline) ctx.skyline.color.set(T.skyline);
+  if (ctx.stallLight) ctx.stallLight.intensity = day ? 4 : 13;
   fpHemi.intensity = T.fpH; fpSun.intensity = T.fpS;
   renderer.shadowMap.needsUpdate = true;
   document.querySelectorAll('[data-tod]').forEach(b => b.classList.toggle('on', b.dataset.tod === app.settings.tod));
@@ -197,7 +202,7 @@ const unlockPtr = () => { if (locked()){ wantUnlock = true; document.exitPointer
 app.uiOpen = () => { unlockPtr(); };
 app.uiClose = () => {};
 app.uiCrank = () => {};
-const syncLockHint = () => $('lockHint')?.classList.toggle('on', !isTouch && inGame() && !locked() && !game.chatWith && $('modal').classList.contains('show') === false && $('book').classList.contains('hidden'));
+const syncLockHint = () => $('lockHint')?.classList.toggle('on', !isTouch && inGame() && !locked() && !game.chatWith && $('modal').classList.contains('show') === false && $('pos').classList.contains('hidden') && $('book').classList.contains('hidden'));
 document.addEventListener('pointerlockchange', () => {
   if (!locked() && inGame() && !wantUnlock && !game.chatWith) pause();
   wantUnlock = false; syncLockHint();
@@ -251,6 +256,7 @@ addEventListener('keydown', e => {
   if (app.view === 'photo' && e.key === 'Escape') return exitPhoto?.();
   if (app.view !== 'game') return;
   if (!$('book').classList.contains('hidden')){ if (e.key === 'Escape' || e.code === 'KeyR') toggleBook(false); return; }
+  if (game.posC){ if (e.key === 'Escape') game.closePOS(); return; }
   if (!game.running) return;
   player.keys.add(e.code);
   if (['Space', 'ArrowUp', 'ArrowDown', 'Tab'].includes(e.code)) e.preventDefault();
@@ -361,7 +367,7 @@ app.endDay = () => {
   game.stop(); unlockPtr(); app.persist();
   $('modalBody').innerHTML = `<h2>${story ? day.title : 'Konec směny'}</h2>${story ? `<div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>` : ''}
     <p class="hint" style="text-align:center">${story ? 'Další klidný večer na Untermarktu je za námi. 🎄' : ''}</p>
-    <div class="stats"><span>Obslouženo</span><b>${st.served}</b><span>Popovídáno s lidmi</span><b>${st.chats}</b><span>Perfektních porcí</span><b>${st.perfect}</b><span>Dýška</span><b>€ ${st.tips.toFixed(2)}</b></div>
+    <div class="stats"><span>Obslouženo</span><b>${st.served}</b><span>Popovídáno s lidmi</span><b>${st.chats}</b><span>Perfektních porcí</span><b>${st.perfect}</b><span>Dýška</span><b>€ ${st.tips.toFixed(2)}</b><span>Nových followerů 📸</span><b>${st.followers || 0}</b></div>
     <button class="btn primary" id="mNext">${story ? 'Pokračovat ▸' : 'Do menu'}</button><button class="btn ghost" id="mMenu">Menu</button>`;
   show('modal');
   $('mMenu').onclick = enterMenu;
@@ -411,7 +417,7 @@ function readSettings(){
   $('sResV').textContent = Number(s.res).toFixed(2) + '×'; $('sCrowdV').textContent = s.crowd; $('sFovV').textContent = s.fov + '°';
 }
 document.querySelectorAll('#settings input, #settings select').forEach(el => el.addEventListener('change', () => { readSettings(); elToggle(); if (el.closest('[data-sp="gfx"]') && el.id !== 'sSens') applyGfx(); }));
-$('sQuality').addEventListener('change', () => { const q = $('sQuality').value; const p = { low: [false, false, true, .85, 3], medium: [true, true, true, 1.25, 6], high: [true, true, true, 1.5, 12], ultra: [true, true, true, 2, 20] }[q];
+$('sQuality').addEventListener('change', () => { const q = $('sQuality').value; const p = { low: [false, false, true, .9, 2], medium: [true, false, true, 1.5, 5], high: [true, true, true, 1.5, 9], ultra: [true, true, true, 2, 14] }[q];
   $('sShadows').checked = p[0]; $('sBloom').checked = p[1]; $('sSnow').checked = p[2]; $('sRes').value = Math.min(p[3], devicePixelRatio || 1); $('sCrowd').value = p[4]; readSettings(); applyGfx(); });
 document.querySelectorAll('#setTabs button').forEach(b => b.onclick = () => { document.querySelectorAll('#setTabs button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.set-page').forEach(p => p.classList.toggle('on', p.dataset.sp === b.dataset.st)); });
 $('setClose').onclick = () => { readSettings(); if (setBack) setBack(); else enterMenu(); };
@@ -461,7 +467,7 @@ function loop(){
   updatePeds(dt);
   updateCamera(dt, t);
   if (player?.fp){ const on = app.view === 'game' && player.mode === 'fp'; player.fp.group.visible = on; if (on) player.animateArms(dt, !!game.held); }
-  if (renderer.shadowMap.enabled && (frameN++ & 1) === 0) renderer.shadowMap.needsUpdate = true;
+  if (renderer.shadowMap.enabled && (frameN++ % 3) === 0) renderer.shadowMap.needsUpdate = true;
   if ((frameN & 7) === 0){ document.body.classList.toggle('in-game', app.view === 'game'); syncLockHint(); }
   const fpOn = player?.fp?.group.visible;
   if (bloom.enabled) composer.render();
@@ -474,8 +480,8 @@ function loop(){
     if (perfT > 1.5){
       const fps = perfN / perfT; perfT = 0; perfN = 0;
       if (settle > 0) settle--;
-      else if (fps < 42 && dynScale > .5){ dynScale = Math.max(.5, dynScale - (fps < 25 ? .2 : .1)); applyPR(); }
-      else if (fps > 58 && dynScale < 1){ dynScale = Math.min(1, dynScale + .05); applyPR(); }
+      else if (fps < 48 && dynScale > .6){ dynScale = Math.max(.6, dynScale - (fps < 28 ? .2 : .1)); applyPR(); }
+      else if (fps > 57 && dynScale < 1){ dynScale = Math.min(1, dynScale + .05); applyPR(); }
     }
   }
 }

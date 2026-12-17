@@ -84,6 +84,25 @@ export function mergeStatic(root){
   return { removed: remove.length, meshes: n };
 }
 
+// merge all static meshes of one station by material (keeps animated parts + instanced meshes untouched) → far fewer draw calls
+export function mergeLocal(obj){
+  obj.updateMatrixWorld(true); const inv = obj.matrixWorld.clone().invert(), anim = new Set(Object.values(obj.userData.anim || {}).filter(v => v && v.isObject3D));
+  const groups = new Map(), remove = [];
+  obj.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material)) return;
+    for (let p = o; p; p = p.parent){ if (anim.has(p)) return; if (p === obj) break; }
+    const k = o.material.uuid; if (!groups.has(k)) groups.set(k, { mat: o.material, geos: [] });
+    let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a);
+    if (!g.attributes.normal) g.computeVertexNormals();
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    g.applyMatrix4(inv.clone().multiply(o.matrixWorld)); groups.get(k).geos.push(g); remove.push(o);
+  });
+  for (const o of remove) o.parent.remove(o);
+  for (const { mat, geos } of groups.values()){ const m = new THREE.Mesh(mergeGeometries(geos), mat); m.receiveShadow = true; obj.add(m); }
+  return obj;
+}
+
 // ---------- building ----------
 function gableRoof(w, d, h, overhang, material){
   const s = new THREE.Shape();
@@ -390,7 +409,7 @@ export function buildWorld(scene, ctx){
     const pos = starGeo.attributes.position; const seen = new Set();
     for (let i = 0; i < pos.count; i++){ const v = new THREE.Vector3().fromBufferAttribute(pos, i).normalize(); const k = v.toArray().map(n => n.toFixed(2)).join(); if (seen.has(k)) continue; seen.add(k);
       const sp = new THREE.Mesh(new THREE.ConeGeometry(.12, .45, 4), m); sp.position.copy(v.clone().multiplyScalar(.42)); sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v); g.add(sp); }
-    return g; };
+    return mergeLocal(g); };
   const hs = [[0, 6.8, 1], [-8, 6.8, 9], [8, 6.8, 9], [0, 6.8, 17], [-8, 6.8, -5], [8, 6.8, -5], [0, 6.8, 9]];
   hs.forEach(([x, y, z], i) => { const s = makeHerrnhut(i % 3 === 1 ? redStar : starMat); s.userData.dynamic = true; s.position.set(x, y, z); scene.add(s); ctx.animated.push(t => s.rotation.y = t * .2 + i);
     const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctx.glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .6 })); gl.scale.set(3, 3, 1); gl.position.set(x, y, z); scene.add(gl); });
@@ -458,7 +477,7 @@ function decorate(scene, ctx){
       const hd = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), mat('#f1cfb0')); hd.position.y = .36; f.add(hd);
       const hat = new THREE.Mesh(new THREE.ConeGeometry(.05, .12, 6), mat(col)); hat.position.y = .44; f.add(hat); tier.add(f); }
     for (let i = 0; i < 14; i++){ const a = i / 14 * Math.PI * 2; ctx.bulbs.add(new THREE.Vector3(Math.cos(a) * r * 1.02 + py.position.x, y + .11, Math.sin(a) * r * 1.02 + py.position.z), .035, '#ffe3a0', .2); }
-    tier.userData.dynamic = true;
+    mergeLocal(tier); tier.userData.dynamic = true;
   }
   const roof = new THREE.Mesh(new THREE.ConeGeometry(1.15, .9, 8), red); roof.position.y = 4.3; roof.castShadow = true; py.add(roof);
   const snowc = new THREE.Mesh(new THREE.ConeGeometry(1.12, .35, 8), mat('#f2f6fb', { roughness: 1 })); snowc.position.y = 4.58; py.add(snowc);

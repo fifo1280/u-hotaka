@@ -133,6 +133,28 @@
   <div id="mBtns"><button id="mTalk" title="Mluvit">💬</button><button id="mUse">✋<small>Použít</small></button></div>
   <div id="keysHelp"><kbd>WASD</kbd> chůze · <kbd>myš</kbd> rozhlížení · <kbd>E</kbd>/klik použít · <kbd>1–7</kbd> volby · <kbd>T</kbd> mluvit · <kbd>R</kbd> recepty</div>
 </div>
+<div id="pos" class="hidden"><div class="pos-box">
+  <div class="pos-head"><span id="posWho"></span><button id="posClose" title="Zavřít">✕</button></div>
+  <div class="pos-main">
+    <div class="pos-left">
+      <div class="pos-screen"><small>CELKEM</small><b id="posScreen">0,00 €</b></div>
+      <div id="posItems"></div>
+      <div class="pos-line"><span>K zaplacení</span><b id="posTotal"></b></div>
+      <div class="pos-line" id="posPaid"></div>
+      <div class="pos-line" id="posChange"><span>Vrátit zákazníkovi</span><b id="posDue"></b></div>
+      <div id="posInsta"><div>📸 „Máte Instagram?“</div><button id="posGive" class="btn">📸 Dát @u_hotaka</button><button id="posNo" class="btn ghost">🙅 Odmítnout</button></div>
+    </div>
+    <div class="pos-right">
+      <div id="posTrayRow"><div class="pos-line"><span>Z kasy vracíš</span><b id="posGiven"></b></div><div id="posTray"></div></div>
+      <div id="posKeys">
+        <button data-v="0.05" class="c">5c</button><button data-v="0.1" class="c">10c</button><button data-v="0.2" class="c">20c</button><button data-v="0.5" class="c">50c</button>
+        <button data-v="1" class="c e">1 €</button><button data-v="2" class="c e">2 €</button><button data-v="5" class="n">5 €</button><button data-v="10" class="n">10 €</button><button data-v="20" class="n">20 €</button>
+      </div>
+      <div id="posMsg"></div>
+      <div class="pos-act"><button id="posClear" class="btn ghost">↺ Vymazat</button><button id="posCfm" class="btn primary">✔ Hotovo</button></div>
+    </div>
+  </div>
+</div></div>
 <div id="book" class="hidden"><div class="panel wide"><h2>📖 Recepty U Hoťáka</h2><div id="bookBody"></div><div class="row end"><button class="btn primary" id="bookClose">Zavřít (R)</button></div></div></div>
 
 <!-- DIALOG / SUBTITLES -->
