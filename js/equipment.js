@@ -4,8 +4,9 @@ import * as T from './textures.js';
 import { mat, box, rbox, cyl, mergeLocal } from './world.js';
 export { mergeLocal };
 
-const steel = () => mat('#d4d8de', { metalness: .55, roughness: .38 });
-const brushed = () => mat('#c0c5cc', { metalness: .5, roughness: .45 });
+let _stm = null; const steelMap = () => (_stm ??= T.steelPhoto([2, 2]));
+const steel = () => { const m = mat('#e6eaee', { metalness: .55, roughness: .38 }); if (steelMap()) m.map = steelMap(); return m; };
+const brushed = () => { const m = mat('#d8dce2', { metalness: .5, roughness: .45 }); if (steelMap()) m.map = steelMap(); return m; };
 const chrome = () => mat('#eef1f4', { metalness: .6, roughness: .28 });
 const black = () => mat('#141416', { roughness: .45 });
 const rubber = () => mat('#0c0c0d', { roughness: .9 });
@@ -63,12 +64,12 @@ export function churrosPress(){
 // ---------- deep fryer ----------
 export function fryer(){
   const g = new THREE.Group(), S = steel();
-  rbox(.64, .27, .52, .025, brushed(), 0, .135, 0, g);
-  rbox(.66, .02, .54, .01, S, 0, .27, 0, g);                       // rim
+  rbox(.64, .25, .52, .025, brushed(), 0, .125, 0, g);
+  for (const [w, d, x, z] of [[.66, .05, 0, -.245], [.66, .05, 0, .245], [.05, .54, -.305, 0], [.05, .54, .305, 0]]) rbox(w, .03, d, .01, S, x, .265, z, g);   // rim frame – the oil vat stays open
   for (const x of [-.27, .27]) for (const z of [-.2, .2]) cyl(.02, .025, .03, rubber(), 8, x, .01, z, g);
   const oilMap = T.oilPhoto([1, 1]);
-  const oil = new THREE.Mesh(new THREE.PlaneGeometry(.54, .4), new THREE.MeshStandardMaterial({ map: oilMap, color: oilMap ? '#e0a830' : '#c88a1a', roughness: .06, metalness: .35, emissive: '#3a2000', emissiveMap: oilMap }));
-  oil.rotation.x = -Math.PI / 2; oil.position.y = .262; g.add(oil);
+  const oil = new THREE.Mesh(new THREE.PlaneGeometry(.58, .46), new THREE.MeshStandardMaterial({ map: oilMap, color: oilMap ? '#ffffff' : '#c88a1a', roughness: .08, metalness: .2, emissive: '#5a3a08', emissiveMap: oilMap, emissiveIntensity: .6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  oil.rotation.x = -Math.PI / 2; oil.position.y = .252; g.add(oil);
   box(.66, .12, .06, S, 0, .33, -.25, g);                           // splash guard
   // control panel with digital thermostat
   const scr = canvasTex(128, 64, (c, w, h) => { c.fillStyle = '#100'; c.fillRect(0, 0, w, h); c.fillStyle = '#ff4a2a'; c.font = 'bold 40px monospace'; c.textAlign = 'center'; c.fillText('180°', w / 2, 46); });
@@ -97,9 +98,9 @@ export function sugarTray(){
   const g = new THREE.Group();
   rbox(.44, .07, .32, .012, brushed(), 0, .035, 0, g);
   rbox(.4, .02, .28, .006, mat('#8a8e94', { metalness: .8, roughness: .4 }), 0, .072, 0, g);
-  const sugar = new THREE.Mesh(new THREE.PlaneGeometry(.38, .26, 24, 16), new THREE.MeshStandardMaterial({ color: '#f8f0e2', roughness: 1 }));
+  const sugM = T.foodPhoto('sugar', [1, 1]); const sugar = new THREE.Mesh(new THREE.PlaneGeometry(.38, .26, 24, 16), new THREE.MeshStandardMaterial({ map: sugM, color: sugM ? '#fff4e4' : '#f8f0e2', roughness: 1 }));
   const p = sugar.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.random() * .012 + Math.sin(i) * .002);
-  sugar.geometry.computeVertexNormals(); sugar.rotation.x = -Math.PI / 2; sugar.position.y = .08; g.add(sugar);
+  sugar.geometry.computeVertexNormals(); sugar.rotation.x = -Math.PI / 2; sugar.position.y = .087; g.add(sugar);
   const cin = new THREE.Mesh(new THREE.CircleGeometry(.055, 16), new THREE.MeshStandardMaterial({ color: '#a8642a', roughness: 1 })); cin.rotation.x = -Math.PI / 2; cin.position.set(.1, .088, .03); g.add(cin);
   // shaker with label and a scoop
   const sh = lathe([[.0, 0], [.03, 0], [.034, .02], [.034, .1], [.026, .12], [.0, .12]], mat('#e8ecf0', { metalness: .6, roughness: .2, transparent: true, opacity: .9 }), 18); sh.position.set(-.17, .07, .11); g.add(sh);
@@ -127,7 +128,7 @@ export function coneDipStation(){
   dips.forEach(([c, n], i) => {
     const x = .0 + (i % 3) * .105 + (i < 3 ? 0 : .05), z = i < 3 ? -.05 : .06;
     const pot = lathe([[.0, 0], [.034, 0], [.04, .02], [.042, .075], [.044, .08], [.038, .078], [.0, .07]], chrome(), 20); pot.position.set(x + .03, .02, z); pot.castShadow = true; g.add(pot);
-    disc(.038, new THREE.MeshStandardMaterial({ color: c, roughness: .18, metalness: .1 }), x + .03, .085, z, g);
+    disc(.038, new THREE.MeshStandardMaterial({ color: c, roughness: .18, metalness: .1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), x + .03, .088, z, g);
     box(.006, .06, .006, steel(), x + .05, .12, z, g).rotation.z = .3;     // spoon
     if (i === 3) for (let k = 0; k < 8; k++){ const cr = new THREE.Mesh(new THREE.BoxGeometry(.008, .004, .008), mat('#f4f4f4')); cr.position.set(x + .03 + (Math.random() - .5) * .05, .087, z + (Math.random() - .5) * .05); g.add(cr); }
   });
@@ -142,7 +143,7 @@ export function poffertjesPan(){
   const iron = new THREE.MeshStandardMaterial({ color: '#1c1c1e', roughness: .5, metalness: .6 });
   box(.52, .035, .38, iron, 0, .148, 0, g);
   const holes = new THREE.InstancedMesh(new THREE.SphereGeometry(.022, 12, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat('#0a0a0a', { roughness: .4, metalness: .5 }), 35);
-  const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(.021, 12, 8), new THREE.MeshStandardMaterial({ color: '#f2d690', roughness: .7 }), 35);
+  const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(.021, 12, 8), new THREE.MeshStandardMaterial({ map: T.foodPhoto('poff', [1, 1]), color: '#f6e2b0', roughness: .7 }), 35);
   const m = new THREE.Matrix4(); let k = 0;
   for (let r = 0; r < 5; r++) for (let c = 0; c < 7; c++){ m.makeTranslation(-.18 + c * .06, .166, -.12 + r * .06); holes.setMatrixAt(k, m); m.makeScale(1, .55, 1).setPosition(-.18 + c * .06, .166, -.12 + r * .06); balls.setMatrixAt(k++, m); }
   g.add(holes); g.add(balls); balls.visible = false;
@@ -161,9 +162,12 @@ export function toppingStation(){
   rbox(.36, .05, .24, .01, brushed(), 0, .025, 0, t);
   [['#5a2e12', 'NUTELLA'], ['#d82a3a', 'ERDBEER'], ['#fffdf6', 'ZUCKER']].forEach(([c, n], i) => {
     const x = -.115 + i * .115;
-    const pot = lathe([[0, 0], [.04, 0], [.046, .02], [.046, .08], [.0, .08]], chrome(), 18); pot.position.set(x, .05, 0); t.add(pot);
-    disc(.042, mat(c, { roughness: .3 }), x, .13, 0, t);
-    if (i === 1) for (let k = 0; k < 5; k++){ const b = new THREE.Mesh(new THREE.SphereGeometry(.012, 8, 6), mat('#d8283a', { roughness: .3 })); b.position.set(x + (Math.random() - .5) * .05, .138, (Math.random() - .5) * .05); t.add(b); }
+    const potM = chrome(); potM.side = THREE.DoubleSide;
+    const pot = lathe([[0, 0], [.04, 0], [.046, .02], [.046, .08]], potM, 18); pot.position.set(x, .05, 0); t.add(pot);   // open top (no coplanar cap → no flicker)
+    const fm = i === 0 ? T.foodPhoto('choco', [1, 1]) : i === 2 ? T.foodPhoto('sugar', [1, 1]) : null;
+    const dm = new THREE.MeshStandardMaterial({ color: fm ? (i === 0 ? '#b08a78' : '#fff') : c, map: fm, roughness: .3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    disc(.042, dm, x, .12, 0, t);
+    if (i === 1) for (let k = 0; k < 5; k++){ const b = new THREE.Mesh(new THREE.SphereGeometry(.012, 8, 6), mat('#d8283a', { roughness: .3 })); b.position.set(x + (Math.random() - .5) * .05, .13, (Math.random() - .5) * .05); t.add(b); }
     plate(t, n, .06, .018, x, .06, .12, 0, '#2a2a2a', '#fff');
   });
   return t;
@@ -182,7 +186,7 @@ export function krapfenDisplay(){
   const heat = new THREE.Mesh(new THREE.PlaneGeometry(.5, .3), new THREE.MeshBasicMaterial({ color: '#ff9040', transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false }));
   heat.rotation.x = Math.PI / 2; heat.position.y = .52; g.add(heat);
   const kg = new THREE.SphereGeometry(.045, 14, 10); kg.scale(1, .62, 1);
-  const km = new THREE.MeshStandardMaterial({ color: '#d09038', roughness: .55 });
+  const kmap = T.foodPhoto('krapfen', [1, 1]); const km = new THREE.MeshStandardMaterial({ map: kmap, color: kmap ? '#f0d0a0' : '#d09038', roughness: .55 });
   const kr = new THREE.InstancedMesh(kg, km, 16); const m = new THREE.Matrix4();
   for (let i = 0; i < 16; i++){ m.makeRotationY(Math.random() * 3).setPosition(-.21 + (i % 8) * .06, i < 8 ? .09 : .31, -.06 + (i % 2) * .1); kr.setMatrixAt(i, m); }
   g.add(kr); g.userData.anim = { kr };

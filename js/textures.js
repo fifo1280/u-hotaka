@@ -15,7 +15,7 @@ function tex(c, srgb = true, rep){
 // ---------- real photo textures (assets/tex) ----------
 export const PH = {};
 export function loadPhotos(){
-  return Promise.all(['wood', 'cobble', 'spruce', 'snow', 'plaster', 'stone', 'fire', 'oil', 'churros', 'hairg', 'linenG', 'leatherG'].map(n => new Promise(res => { const i = new Image(); i.onload = () => { PH[n] = i; res(); }; i.onerror = () => res(); i.src = `assets/tex/${n}.jpg`; })));
+  return Promise.all(['wood', 'cobble', 'spruce', 'snow', 'plaster', 'stone', 'fire', 'oil', 'churros', 'hairg', 'linenG', 'leatherG', 'knitG', 'slate', 'steel', 'canvas', 'wetcobble', 'poff', 'krapfen', 'choco', 'sugar'].map(n => new Promise(res => { const i = new Image(); i.onload = () => { PH[n] = i; res(); }; i.onerror = () => res(); i.src = `assets/tex/${n}.jpg`; })));
 }
 function photoTex(name, rep, { srgb = true, mirror = false, gray = false } = {}){
   const im = PH[name]; if (!im) return null;
@@ -30,6 +30,11 @@ export const snowPhoto = rep => photoTex('snow', rep);
 export const stonePhoto = rep => photoTex('stone', rep, { mirror: true });
 export const firePhoto = rep => photoTex('fire', rep);
 export const oilPhoto = rep => photoTex('oil', rep, { mirror: true });
+export const slatePhoto = rep => photoTex('slate', rep);
+export const steelPhoto = rep => photoTex('steel', rep, { mirror: true });
+export const canvasPhoto = rep => photoTex('canvas', rep);
+export const wetCobblePhoto = rep => photoTex('wetcobble', rep, { mirror: true });
+export const foodPhoto = (n, rep) => photoTex(n, rep, { mirror: true });
 export const churrosPhoto = rep => photoTex('churros', rep);
 const rnd = (a, b) => a + Math.random() * (b - a);
 // seeded rand

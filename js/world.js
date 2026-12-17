@@ -309,7 +309,7 @@ function fountain(ctx){ // Neptunbrunnen on Untermarkt
 }
 
 export function buildWorld(scene, ctx){
-  ctx.slate = new THREE.MeshStandardMaterial({ map: T.slateTexture(), roughness: .7, metalness: .1 });
+  ctx.slate = new THREE.MeshStandardMaterial({ map: T.slatePhoto([1, 1]) || T.slateTexture(), color: '#b4bac4', roughness: .7, metalness: .05 });
   ctx.woodDark = T.woodTexture('#5a3220', true, 48, '#a47c64');
   ctx.woodLight = T.woodTexture('#c8924a', false, 40, '#f2e2cc');
   ctx.glowTex = T.glowSprite();
@@ -454,7 +454,7 @@ function boxAround(x, z, ry, w, d){
 function decorate(scene, ctx){
   const rnd = (a, b) => a + Math.random() * (b - a);
   // --- pavements + kerbs along the facades
-  const pave = new THREE.MeshStandardMaterial({ map: T.stonePhoto([4, 1]) || T.woodTexture('#6c675f', false, 26), color: '#9a948a', roughness: .8 });
+  const pave = new THREE.MeshStandardMaterial({ map: T.wetCobblePhoto([8, 2]) || T.woodTexture('#6c675f', false, 26), color: '#9a948a', roughness: .8 });
   const kerb = mat('#8d877d', { roughness: .8 });
   const strips = [[0, -11.3, 34, 1.5, 0], [0, 18.8, 34, 1.5, 0], [-14.4, 3.5, 1.5, 31, 1], [14.4, 3.5, 1.5, 31, 1]];
   for (const [x, z, w, d] of strips){ const m = new THREE.Mesh(new THREE.BoxGeometry(w, .09, d), pave); m.position.set(x, .045, z); m.receiveShadow = true; scene.add(m); }
@@ -527,8 +527,9 @@ function decorate(scene, ctx){
     for (let i = 0; i < 12; i++){ const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2 + R() * 1.6, 1.2 + R() * 1.6), pm); m.rotation.x = -Math.PI / 2; m.rotation.z = R() * 6; m.position.set(-10 + R() * 20, .02, 2 + R() * 14); scene.add(m); } }
   // --- striped awnings + snow caps on the market huts
   const aw = new THREE.MeshStandardMaterial({ map: T.stripeTexture('#c8202f', '#f6f0e4', 10), roughness: .9, side: THREE.DoubleSide });
+  const cv = T.canvasPhoto([3, 1]); const aw2 = cv ? new THREE.MeshStandardMaterial({ map: cv, roughness: .9, side: THREE.DoubleSide }) : aw; let hi = 0;
   for (const h of ctx.huts || []){
-    const w = h.w || 3.6, a = new THREE.Mesh(new THREE.PlaneGeometry(w + .2, .75), aw); a.position.set(0, 2.02, 1.55); a.rotation.x = -.62; const g = new THREE.Group(); g.add(a);
+    const w = h.w || 3.6, a = new THREE.Mesh(new THREE.PlaneGeometry(w + .2, .75), hi++ % 3 === 1 ? aw2 : aw); a.position.set(0, 2.02, 1.55); a.rotation.x = -.62; const g = new THREE.Group(); g.add(a);
     g.position.set(h.x, 0, h.z); g.rotation.y = h.ry; scene.add(g);
   }
 }

@@ -15,10 +15,10 @@ export function buildStall(scene, ctx){
   const W = 6.4, D = 3, EAVE = 2.62;
   const BACK_Y = .95, BACK_Z = -1.17, FRONT_Y = 1.06;
   const dark = new THREE.MeshStandardMaterial({ map: ctx.woodDark, color: '#8a5a40', roughness: .8 });
-  const darker = new THREE.MeshStandardMaterial({ color: '#3b2216', roughness: .75 });
+  const darker = new THREE.MeshStandardMaterial({ map: ctx.woodDark, color: '#5a4034', roughness: .75 });
   const maroon = mat('#4a2a26', { roughness: .8 });
   const orange = new THREE.MeshStandardMaterial({ color: '#f39a40', emissive: '#e8742a', emissiveIntensity: .32, roughness: .9 });
-  const stainless = mat('#b8bcc2', { metalness: .55, roughness: .35 });
+  const stainless = mat('#d4d8de', { metalness: .55, roughness: .35 }); { const sm = T.steelPhoto([3, 1]); if (sm) stainless.map = sm; }
   const counterTop = new THREE.MeshStandardMaterial({ map: ctx.woodDark, color: '#7a4a30', roughness: .55 });
 
   // floor + skirt

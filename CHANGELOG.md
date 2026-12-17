@@ -2,6 +2,24 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v5.5 – „Olej, toppingy a stánky z fototextur"
+
+### Opravené chyby
+- **Chybějící olej ve fritéze:** víko fritézy mělo plnou desku a olej byl pod ní. Fritéza má teď otevřenou vanu s rámem a viditelnou hladinou oleje (fotka oleje).
+- **Blikání toppingů:** hladiny Nutelly, jahod a cukru ležely ve stejné rovině jako víčko hrnku (z-fighting). Hrnky mají otevřený vršek, hladiny jsou o kousek níže a mají polygon offset – bliká už jen to, co má.
+
+### Nové textury (z vašich fotek)
+- **Břidlice:** všechny střechy (domy, stánky, váš stánek).
+- **Ocel:** pult, fritéza, lis a další nerezová výbava.
+- **Plátno:** modro-bílé markýzy u části stánků.
+- **Mokrá dlažba:** chodníky podél domů.
+- **Pletenina:** kulichy, čelenky, klapky na uši a šály (sada „cable knit").
+- **Jídlo:** poffertjes, Apfelkrapfen, čokoláda (Nutella), cukr se skořicí.
+- **Dřevo ve stánku:** spodní a tmavé části stánku mají fotku dubu.
+
+### Další tváře
+- Ze skupinové fotky jsem přidal 13 nových obličejů (děti, senioři) → celkem 104 tváří. Děti dostávají dětské obličeje.
+
 ## v5.4 – „Střechy zpět a další fototextury"
 
 ### Opravené chyby

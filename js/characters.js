@@ -15,9 +15,9 @@ const mix = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).ge
 const lum = c => { const k = new THREE.Color(c); return k.r * .3 + k.g * .59 + k.b * .11; };
 
 // ---------- logo atlas (fictional brands) ----------
-const TILE = 4; // 4x4 tiles, 128px each
+const TILE = 8; // 8x8 tiles, 128px each
 function makeAtlas(){
-  const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+  const S = 1024, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
   const at = (i, f) => { const x = (i % TILE) * 128, y = Math.floor(i / TILE) * 128; g.save(); g.translate(x, y); g.beginPath(); g.rect(0, 0, 128, 128); g.clip(); f(g); g.restore(); };
   at(0, g => { g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 128); });
   const tick = col => g => { g.fillStyle = col; g.beginPath(); g.moveTo(8, 70); g.quadraticCurveTo(22, 96, 44, 92); g.quadraticCurveTo(80, 84, 122, 38); g.quadraticCurveTo(78, 70, 46, 76); g.quadraticCurveTo(28, 80, 8, 70); g.fill(); };
@@ -32,12 +32,12 @@ function makeAtlas(){
   at(10, g => { g.fillStyle = '#111'; g.font = '800 italic 26px Arial'; g.textAlign = 'center'; g.fillText('SNOWLINE', 64, 60); g.fillRect(14, 70, 100, 5); });
   at(11, g => { g.fillStyle = '#fff'; for (let i = 0; i < 3; i++){ g.save(); g.translate(30 + i * 30, 90); g.rotate(-.5); g.fillRect(-6, -60, 14, 64); g.restore(); } });
   at(12, g => { g.fillStyle = '#111'; for (let i = 0; i < 3; i++){ g.save(); g.translate(30 + i * 30, 90); g.rotate(-.5); g.fillRect(-6, -60, 14, 64); g.restore(); } });
-  for (const [i, n] of [[13, 'hairg'], [14, 'linenG'], [15, 'leatherG']]) at(i, g => { if (PH[n]) g.drawImage(PH[n], 0, 0, 128, 128); else { g.fillStyle = '#e6e6e6'; g.fillRect(0, 0, 128, 128); } });
+  for (const [i, n] of [[13, 'hairg'], [14, 'linenG'], [15, 'leatherG'], [16, 'knitG']]) at(i, g => { if (PH[n]) g.drawImage(PH[n], 0, 0, 128, 128); else { g.fillStyle = '#e6e6e6'; g.fillRect(0, 0, 128, 128); } });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
 let ATLAS = null;
-export const LOGOS = { hair: 13, linen: 14, leather: 15, white: 0, tick: 1, tickB: 2, peak: 3, arktis: 4, drip: 5, gorlitz: 6, hotak: 7, polska: 8, snow: 9, snowB: 10, bars: 11, barsB: 12 };
+export const LOGOS = { knit: 16, hair: 13, linen: 14, leather: 15, white: 0, tick: 1, tickB: 2, peak: 3, arktis: 4, drip: 5, gorlitz: 6, hotak: 7, polska: 8, snow: 9, snowB: 10, bars: 11, barsB: 12 };
 const tileUV = i => { const c = i % TILE, r = Math.floor(i / TILE); return [c / TILE, 1 - (r + 1) / TILE, (c + 1) / TILE, 1 - r / TILE]; };
 const WHITE_UV = (() => { const [u0, v0, u1, v1] = tileUV(0); return [(u0 + u1) / 2, (v0 + v1) / 2]; })();
 
@@ -52,11 +52,11 @@ export const FACE = { data: null, tex: null, mat: null };
 export async function loadFaces(){
   try {
     const [data, img] = await Promise.all([fetch('assets/tex/faces.json').then(r => r.json()), new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = 'assets/tex/faces.webp'; })]);
-    const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; FACE.tex = t; FACE.data = data;
+    const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; FACE.tex = t; FACE.data = data; FROWS = Math.round(img.height / 160);
     FACE.mat = new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: .72, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   } catch (e){ console.warn('faces unavailable', e); }
 }
-const FCOLS = 10, FROWS = 10;
+const FCOLS = 10; let FROWS = 11;
 function faceGeo(k, HC, HR, headDeform){
   const NX = 16, NY = 14, A = .9, y0 = 1.553, y1 = 1.745, pos = [], uv = [], idx = [], v = new THREE.Vector3();
   const c = k % FCOLS, r = Math.floor(k / FCOLS);
@@ -76,9 +76,9 @@ function faceGeo(k, HC, HR, headDeform){
 // give a random look the identity (face, skin, hair, jacket colour) of a real photographed person
 export function applyPhoto(L, k = null){
   if (!FACE.data) return L;
-  const ageOk = f => L.age === 'child' || L.age === 'teen' ? f.a === 't' : L.age === 'senior' ? f.a === 's' : f.a !== 't';
+  const ageOk = f => L.age === 'child' ? f.a === 'c' : L.age === 'teen' ? f.a === 't' : L.age === 'senior' ? f.a === 's' : f.a === 'a';
   let f = k != null ? FACE.data[k] : null;
-  if (!f){ let pool = FACE.data.filter(x => !!x.f === L.female && ageOk(x)); if (!pool.length) pool = FACE.data.filter(x => !!x.f === L.female); f = pick(pool); }
+  if (!f){ let pool = FACE.data.filter(x => !!x.f === L.female && ageOk(x)); if (!pool.length) pool = FACE.data.filter(x => !!x.f === L.female && (L.age === 'child' ? x.a === 't' : true)); f = pick(pool); }
   L.photo = f.k; L.skin = f.s; L.beard = null; L.mustache = false; L.glasses = null; L.lipstick = null; L.freckles = false;
   if (f.h) L.hair.color = f.h; else L.hair.color = pick(['#14100d', '#2a1c13', '#3d2818']);
   if (f.t) L.hat = { type: 'beanie', color: f.t, color2: shade(f.t, .85), brand: null }; else if (['beanie', 'pompom', 'cap', 'bucket', 'headband', 'ushanka', 'flatcap', 'earmuffs'].includes(L.hat.type)) L.hat = { type: 'none' };
@@ -307,9 +307,11 @@ function buildPerson(L, o = {}){
   if (o.chestLogo != null) B.add(G.plane, '#ffffff', tw, TF(V(.075, 1.37, fz(1.37) + .014), [0, .25, 0], V(.07, .07, 1)), { tile: o.chestLogo });
   if (o.sleeveLogo != null) B.add(G.plane, '#ffffff', tw, TF(V(-.075, 1.37, fz(1.37) + .014), [0, -.25, 0], V(.06, .06, 1)), { tile: o.sleeveLogo });
   if (L.scarf){
+    B.defTile = LOGOS.knit;
     B.add(G.tor, L.scarf, () => [[BI.chest, .5], [BI.neck, .5]], TF(V(0, 1.48, .0), [Math.PI / 2 - .1, 0, 0], V(.085, .075, .22)), { jit: .12 });
     B.add(G.box, L.scarf, BI.chest, TF(V(.05, 1.32, fz(1.32) + .02), [.05, 0, .1], V(.06, .24, .022)), { jit: .12 });
     B.add(G.box, shade(L.scarf, .75), BI.chest, TF(V(.062, 1.2, fz(1.2) + .025), [.05, 0, .1], V(.062, .02, .024)));
+    B.defTile = null;
   }
   if (L.headphones) B.add(G.tor, '#1a1a1a', BI.chest, TF(V(0, 1.47, .03), [Math.PI / 2 - .3, 0, 0], V(.09, .08, .1)));
   if (L.bag === 'backpack'){ B.add(G.cap, tc2 === tc ? '#2a2a2a' : tc2, BI.chest, TF(V(0, 1.22, -fz(1.22) - .07), [0, 0, 0], V(.12, .08, .06)), { jit: .05 }); for (const s of [-1, 1]) B.add(G.box, '#1a1a1a', BI.chest, TF(V(s * .09, 1.3, 0), [0, 0, 0], V(.025, .02, fz(1.3) * 2 + .02))); }
@@ -381,7 +383,7 @@ function buildPerson(L, o = {}){
   if (L.mustache || L.beard === 'full') for (const s of [-1, 1]) B.add(G.cap, fh, head, TF(V(s * .012, 1.605, .106), [0, 0, Math.PI / 2 + s * .35], V(.006, .012, .006)), { jit: .2 });
 
   B.defTile = LOGOS.hair; hair(B, L, HC, HR, headDeform); B.defTile = null;
-  hat(B, L, HC, HR, logo);
+  B.defTile = ['beanie', 'pompom', 'earmuffs', 'headband'].includes(L.hat.type) ? LOGOS.knit : null; hat(B, L, HC, HR, logo); B.defTile = null;
 
   // ----- skeleton -----
   const bones = BONES.map(n => { const b = new THREE.Bone(); b.name = n; return b; });
