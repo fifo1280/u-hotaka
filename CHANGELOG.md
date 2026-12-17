@@ -2,6 +2,11 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v5.9 – Zpět na původní náměstí
+
+- Na přání vráceno do původní podoby: jen **Untermarkt se stánkem U Hoťáka** uprostřed náměstí (jako ve v5.6). Velké město z modelu, ulička, Obermarkt, kluziště a Corndogs jsou pryč.
+- Zůstává: churros rozevřené v kornoutku, vylepšené ruce ve first personu a **nakupování u ostatních stánků** na náměstí.
+
 ## v5.8.1 – Vynucené načtení nové verze
 
 - Soubory hry se načítají s číslem verze (`?v=5.8.1`), takže prohlížeč už nepoužije starou verzi z mezipaměti. Číslo verze je vidět v hlavním menu pod názvem.

@@ -9,7 +9,6 @@ import { aiReply, aiOrderLine, aiReady } from './ai.js';
 import { SPECIALS } from './story.js';
 import * as T from './textures.js';
 import { GOODS } from './world2.js';
-import { TOWN } from './town.js';
 import { insideStall } from './player.js';
 
 const $ = id => document.getElementById(id);
@@ -43,8 +42,8 @@ export function routeAround(p, t){
   return _wp.set(side * 4.5, 0, t.z);
 }
 const SPOTS = [new THREE.Vector3(-1.5, 0, 2.4), new THREE.Vector3(1.5, 0, 2.4)];
-const FALL = [[-8, 10], [8, 8], [-4, 20], [6, 22]];
-const spawnPoint = () => TOWN.near(0, 4, 12, 26, (x, z) => TOWN.rayFree(x, z, 0, 4, .3)) || pick(FALL);
+const SPAWNS = [[-15, 6], [15, 6], [-6, 19], [7, 20], [16, -2], [-16, -2], [0, 20]];
+const spawnPoint = () => pick(SPAWNS);
 const INSTA_ASK = {
   de: [['Habt ihr eigentlich Instagram? Ich würde euch gern markieren!', 'Máte vlastně Instagram? Rád/a bych vás označil/a!'], ['Sag mal, hast du Insta? Der Stand ist so cool!', 'Hele, máš Insta? Stánek je skvělý!']],
   pl: [['Macie Instagrama? Chętnie Was oznaczę!', 'Máte Instagram? Rád/a vás označím!'], ['Masz Insta? Fajna budka!', 'Máš Insta? Super stánek!']],
@@ -464,8 +463,7 @@ export class Game {
   // ---------- customers ----------
   // pick one of the people strolling around the square and turn them into a customer
   claimPed(){
-    const P0 = this.player.pos;
-    const peds = (this.app.peds || []).filter(p => { if (p.claimed || !p.c.group.visible) return false; const g = p.c.group.position; return Math.hypot(g.x, g.z - 4) < 38 && TOWN.rayFree(g.x, g.z, 0, 4, .3); });
+    const peds = (this.app.peds || []).filter(p => !p.claimed && p.c.group.visible);
     if (!peds.length) return null;
     const P = this.player.pos; let best = null, bd = 1e9;
     for (const p of peds){ const d = p.c.group.position.distanceTo(P); if (d > 6 && d < bd){ bd = d; best = p; } }   // somebody who has to walk over
@@ -821,9 +819,9 @@ export class Game {
           for (const col of this.app.colliders){ if (col.r){ const ox = p.x - col.x, oz = p.z - col.z, l = Math.hypot(ox, oz); if (l < col.r + .5 && l > 0){ steer.x += ox / l * (col.r + .5 - l) * 2; steer.z += oz / l * (col.r + .5 - l) * 2; } } else if (col.box){ const [x0, x1, z0, z1] = col.box; if (p.x > x0 - .3 && p.x < x1 + .3 && p.z > z0 - .3 && p.z < z1 + .3) steer.z += 2; } }
           for (const o of this.customers) if (o !== c){ const vx = p.x - o.char.group.position.x, vz = p.z - o.char.group.position.z, l = Math.hypot(vx, vz); if (l < .6 && l > 0){ steer.x += vx / l * (.6 - l) * 3; steer.z += vz / l * (.6 - l) * 3; } }
           { const P = this.player.pos, vx = p.x - P.x, vz = p.z - P.z, l = Math.hypot(vx, vz); if (l < .7 && l > 0){ steer.x += vx / l * (.7 - l) * 3; steer.z += vz / l * (.7 - l) * 3; } }
-          steer.y = 0; steer.normalize(); TOWN.steer(p, steer, 1.2);
+          steer.y = 0; steer.normalize();
           const sp = c.state === 'leaving' ? 1.5 : 1.3;
-          p.addScaledVector(steer, Math.min(dist, sp * dt)); TOWN.push(p, .3); ch.walk = Math.min(1, ch.walk + dt * 4);
+          p.addScaledVector(steer, Math.min(dist, sp * dt)); ch.walk = Math.min(1, ch.walk + dt * 4);
           const yaw = Math.atan2(steer.x, steer.z); let dy = yaw - ch.group.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); ch.group.rotation.y += dy * Math.min(1, dt * 8);
         } else if (!final){ ch.walk = Math.min(1, ch.walk + dt * 4); p.addScaledVector(d.normalize(), .1);
         } else {

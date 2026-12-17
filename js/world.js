@@ -1,6 +1,4 @@
 // Görlitz – Untermarkt Christmas market environment
-import { buildExtras, placeAlong, chainAcross, addHut } from './world2.js';
-import { TOWN, buildTown } from './town.js';
 import { makeSky } from './sky.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -168,7 +166,7 @@ export function building(o, ctx){
   return g;
 }
 
-export function tower(ctx){
+function tower(ctx){
   // Rathaus tower (Untermarkt) – stone shaft, clock, octagonal lantern with dome
   const g = new THREE.Group();
   const stone = new THREE.MeshStandardMaterial({ map: T.stonePhoto([1, 5]) || T.woodTexture('#8a8478', true, 40), color: '#cfc8b8', roughness: .95 });
@@ -271,7 +269,7 @@ export function banner(ctx, tex, w = 1, h = 2){
   m.castShadow = true; m.userData.dynamic = true; return m;
 }
 
-export function lampPost(ctx){
+function lampPost(ctx){
   const g0 = lampPost0(ctx); return g0;
 }
 function lampPost0(ctx){
@@ -370,22 +368,45 @@ export function buildWorld(scene, ctx){
   const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glowSprite('230,235,255'), fog: false, transparent: true, depthWrite: false }));
   moon.scale.set(40, 40, 1); moon.position.set(-120, 180, -260); moon.visible = false; scene.add(moon); ctx.moonSprite = moon;
 
-  // ---------- the real Görlitz (OSM footprints + heights): buildings, squares, lanes ----------
-  const tw0 = buildTown(scene, ctx);
-  const cob = T.cobbleTextures(tw0.cobRep);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(tw0.size, tw0.size), new THREE.MeshStandardMaterial({ map: cob.map, bumpMap: cob.bump, bumpScale: cob.photo ? 1.6 : 2.5, ...(cob.rough ? { roughnessMap: cob.rough } : {}), roughness: .72, metalness: .12, color: cob.photo ? '#a29a8e' : '#b0a898' }));
-  ground.rotation.x = -Math.PI / 2; ground.position.set(tw0.centre[0], 0, tw0.centre[1]); ground.receiveShadow = true; scene.add(ground);
-  ctx.makeFountain = () => fountain(ctx);
-  const okAt = (x, z, r = .6) => TOWN.clear(x, z, r) && Math.hypot(x + 1.5, z - 16.9) > 4.6;
+  // ground: wet cobblestones
+  const cob = T.cobbleTextures(18);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ map: cob.map, bumpMap: cob.bump, bumpScale: cob.photo ? 1.6 : 2.5, ...(cob.rough ? { roughnessMap: cob.rough } : {}), roughness: .72, metalness: .12, color: cob.photo ? '#a29a8e' : '#b0a898' }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  // granite sidewalk band near facades
+  const walk = mat('#5c5852', { roughness: .7 });
+
+  // ---------- buildings ----------
+  const B = (o, x, z, ry) => { const b = building(o, ctx); b.position.set(x, 0, z); b.rotation.y = ry; b.traverse(m => { if (m.isMesh) m.castShadow = false; }); scene.add(b); ctx.solids.push(boxAround(x, z, ry, o.w, o.d || 10)); return b; };
+  // North side (behind stall, like in the photo)
+  B({ w: 8.5, h: 14, d: 10, floors: 4, cols: 5, color: '#e9e6de', trim: '#f6f3ec', windowStyle: 'pediment', lit: .35, dormers: 3, seed: 3, roofH: 5, quoins: true }, -5.5, -17, 0);
+  B({ w: 9, h: 10.5, d: 10, floors: 3, cols: 7, color: '#e3d6b8', trim: '#f2ead6', windowStyle: 'flat', lit: .55, dormers: 2, pediment: 3.4, seed: 7, roofH: 4 }, 3.4, -18, 0);
+  B({ w: 5, h: 13, d: 10, floors: 4, cols: 3, color: '#9c9a94', trim: '#c8c4ba', windowStyle: 'flat', lit: .4, dormers: 1, seed: 11, roofH: 5 }, 10.2, -16.5, 0);
+  const tw = tower(ctx); tw.position.set(-12, 0, -16); scene.add(tw);
+  B({ w: 7, h: 12, d: 10, floors: 4, cols: 4, color: '#ddd6c6', trim: '#efe8da', windowStyle: 'arch', lit: .3, dormers: 2, seed: 15, shop: true, rustic: true }, -17.5, -15, 0);
+  // East side – the red building from the photo and more
+  B({ w: 7, h: 16, d: 9, floors: 5, cols: 4, color: '#c2564d', trim: '#f2e6da', windowStyle: 'flat', lit: .5, dormers: 2, seed: 21, roofH: 5 }, 16, -10, -Math.PI / 2.6);
+  B({ w: 8, h: 13, d: 9, floors: 4, cols: 5, color: '#e8c26a', trim: '#fbf1d6', windowStyle: 'pediment', lit: .5, dormers: 3, seed: 23, shop: true }, 19.5, -1, -Math.PI / 2);
+  B({ w: 7, h: 14, d: 9, floors: 4, cols: 4, color: '#9fc2b0', trim: '#f0f2ea', windowStyle: 'arch', lit: .45, dormers: 2, seed: 29, shop: true, sign: 'Apotheke' }, 19.5, 7.5, -Math.PI / 2);
+  B({ w: 8, h: 12, d: 9, floors: 4, cols: 5, color: '#e9a983', trim: '#fff0e0', windowStyle: 'flat', lit: .55, dormers: 3, seed: 31, shop: true, sign: 'Café' }, 19.5, 15.5, -Math.PI / 2);
+  // West side
+  B({ w: 8, h: 13, d: 9, floors: 4, cols: 5, color: '#f0d9a2', trim: '#fff6e0', windowStyle: 'pediment', lit: .5, dormers: 3, seed: 37, shop: true }, -19.5, -6, Math.PI / 2);
+  B({ w: 7.5, h: 15, d: 9, floors: 5, cols: 4, color: '#b9c9dc', trim: '#f4f6f8', windowStyle: 'arch', lit: .5, dormers: 2, seed: 41, shop: true, sign: 'Ratsapotheke' }, -19.5, 2, Math.PI / 2);
+  B({ w: 8, h: 12, d: 9, floors: 4, cols: 5, color: '#d98c6a', trim: '#f8e8da', windowStyle: 'flat', lit: .5, dormers: 3, seed: 43, shop: true }, -19.5, 10, Math.PI / 2);
+  B({ w: 8, h: 14, d: 9, floors: 4, cols: 5, color: '#efe7c8', trim: '#ffffff', windowStyle: 'pediment', lit: .4, dormers: 2, seed: 47, shop: true }, -19.5, 18, Math.PI / 2);
+  // South side (what you see from behind the counter)
+  B({ w: 9, h: 15, d: 9, floors: 4, cols: 5, color: '#f0e2b6', trim: '#fff8e6', windowStyle: 'arch', lit: .55, dormers: 3, seed: 51, shop: true, rustic: true, sign: 'Flüsterbogen' }, -11, 24, Math.PI);
+  B({ w: 8, h: 13, d: 9, floors: 4, cols: 5, color: '#c4d6b0', trim: '#f5f8ee', windowStyle: 'pediment', lit: .5, dormers: 3, seed: 53, shop: true }, -2.5, 24, Math.PI);
+  B({ w: 8, h: 16, d: 9, floors: 5, cols: 5, color: '#e5b0a8', trim: '#fff2ee', windowStyle: 'flat', lit: .5, dormers: 2, seed: 57, shop: true, sign: 'Schwibbogen' }, 5.8, 24, Math.PI);
+  B({ w: 8, h: 12, d: 9, floors: 4, cols: 5, color: '#f2d27a', trim: '#fff7df', windowStyle: 'arch', lit: .6, dormers: 3, seed: 59, shop: true }, 14, 24, Math.PI);
 
   // ---------- Christmas tree (behind the stall, left – like the photo) ----------
-  const treePos = new THREE.Vector3(-4.3, 0, -7.2);
+  const treePos = new THREE.Vector3(-3.3, 0, -6.2);
   const tree = christmasTree(ctx, 13.5, treePos); tree.position.copy(treePos); scene.add(tree); ctx.solids.push({ x: treePos.x, z: treePos.z, r: 2.6 }); ctx.colliders.push({ x: treePos.x, z: treePos.z, r: 3 });
 
-  // Neptunbrunnen on the Untermarkt (its real position, ~17 m in front of the stall)
-  ctx._tmpOff = new THREE.Vector3(-1.5, 0, 16.9);
-  const ft = fountain(ctx); ft.position.set(-1.5, 0, 16.9); scene.add(ft);
-  ctx.colliders.push({ x: -1.5, z: 16.9, r: 3.8 }); ctx.solids.push({ x: -1.5, z: 16.9, r: 3.1 });
+  // Fountain in the square
+  ctx._tmpOff = new THREE.Vector3(6, 0, 13);
+  const ft = fountain(ctx); ft.position.set(6, 0, 13); scene.add(ft);
+  ctx.colliders.push({ x: 6, z: 13, r: 3.6 }); ctx.solids.push({ x: 6, z: 13, r: 3.0 });
 
   // pale hut to the left of the stall (photo) and small trees to the right
   const h1 = marketHut(ctx, { light: true, w: 3.4, snowRoof: false }); h1.position.set(-6.4, 0, -.6); h1.rotation.y = .12; scene.add(h1);
@@ -395,22 +416,40 @@ export function buildWorld(scene, ctx){
   const tb = new THREE.Group(); cyl(.38, .38, .05, new THREE.MeshStandardMaterial({ map: ctx.woodDark }), 16, 0, 1.1, 0, tb); cyl(.05, .05, 1.1, mat('#3a2418'), 8, 0, .55, 0, tb); cyl(.3, .3, .04, mat('#3a2418'), 12, 0, .02, 0, tb);
   tb.position.set(6.2, 0, 2.6); scene.add(tb); ctx.colliders.push({ x: 6.2, z: 2.6, r: .6 }); ctx.solids.push({ x: 6.2, z: 2.6, r: .45 });
 
-  // other vendors: spread along the facades of the Untermarkt (back to the wall, fronts into the square)
-  ctx.huts = [];
-  const NAMES = ['Glühwein', 'Bratwurst', 'Lebkuchen', 'Langos', 'Crêpes', 'Kunsthandwerk', 'Pulsnitzer', 'Feuerzangenbowle', 'Oberlausitzer Käse', 'Pyramide & Räuchermann', 'Glühwein', 'Bratwurst', 'Waffeln', 'Maronen'];
-  const INN = ['#e06a40', '#f0a050', '#e89850', '#f0b060', '#f0c070', '#d8a060', '#f09850', '#e07040', '#f0b868', '#e8a060'];
-  placeAlong({ rect: [-58, 9, -27, 38], dmin: 3.2, dmax: 4.6, sep: 7.5, count: 14, seed: 2, avoid: [[0, 0, 11], [-1.5, 16.9, 9], [-4.3, -7.2, 6], [8, 33, 12]] })
-    .forEach((p, i) => addHut(scene, ctx, { ...p, label: NAMES[i % NAMES.length], inner: INN[i % INN.length], w: i % 5 === 3 ? 4.2 : undefined }));
+  // other vendors around the square (facing into the square)
+  const huts = [
+    { label: 'Glühwein', x: -9, z: 6, ry: Math.PI / 2, inner: '#e06a40' },
+    { label: 'Bratwurst', x: -9, z: 11, ry: Math.PI / 2, inner: '#f0a050' },
+    { label: 'Lebkuchen', x: -9, z: 16, ry: Math.PI / 2, inner: '#e89850' },
+    { label: 'Langos', x: 12, z: 5, ry: -Math.PI / 2, inner: '#f0b060' },
+    { label: 'Crêpes', x: 12, z: 10, ry: -Math.PI / 2, inner: '#f0c070' },
+    { label: 'Kunsthandwerk', x: 12, z: 18, ry: -Math.PI / 2, inner: '#d8a060', w: 4.2 },
+    { label: 'Pulsnitzer', x: -2, z: 18.5, ry: Math.PI, inner: '#f09850' },
+    { label: 'Feuerzangenbowle', x: 3.5, z: 18.5, ry: Math.PI, inner: '#e07040', w: 4.4 },
+    { label: 'Oberlausitzer Käse', x: 9.6, z: -6.5, ry: -Math.PI / 3, inner: '#f0b868', w: 4 },
+    { label: 'Pyramide & Räuchermann', x: -10, z: -6, ry: Math.PI / 4, inner: '#e8a060', w: 4.4 },
+  ];
+  ctx.huts = huts;
+  for (const h of huts){
+    const m = marketHut(ctx, h); m.position.set(h.x, 0, h.z); m.rotation.y = h.ry; scene.add(m);
+    ctx.colliders.push({ x: h.x, z: h.z, r: 2.4 });
+    // fascia lights on each hut
+    const w = h.w || 3.6; const a = new THREE.Vector3(-w / 2 - .1, 2.42, 1.55), b = new THREE.Vector3(w / 2 + .1, 2.42, 1.55);
+    a.applyAxisAngle(new THREE.Vector3(0, 1, 0), h.ry).add(m.position); b.applyAxisAngle(new THREE.Vector3(0, 1, 0), h.ry).add(m.position);
+    ctx.bulbs.addCurve(a, b, .12, 14, .035, '#ffd890', .2);
+    m.traverse(o => { if (o.isMesh) o.castShadow = false; });
+    ctx.solids.push({ x: h.x, z: h.z, r: (h.w || 3.6) / 2 + .2 });
+  }
 
-  // lamp posts along the facades
-  for (const p of placeAlong({ rect: [-60, 10, -28, 40], dmin: 1.6, dmax: 2.6, sep: 13, count: 14, seed: 4, avoid: [[-1.5, 16.9, 6]] })){ const l = lampPost(ctx); l.position.set(p.x, 0, p.z); scene.add(l); ctx.colliders.push({ x: p.x, z: p.z, r: .4 }); ctx.solids.push({ x: p.x, z: p.z, r: .25 }); }
-  for (const [x, z] of [[-7.5, 3], [8, -3.5], [-6, 21]]) if (okAt(x, z)){ const l = lampPost(ctx); l.position.set(x, 0, z); scene.add(l); ctx.colliders.push({ x, z, r: .4 }); ctx.solids.push({ x, z, r: .25 }); }
+  // lamp posts
+  for (const [x, z] of [[-7.5, 3], [8, -3.5], [-6, 21], [16, 20], [-16, -10], [15.5, 12], [-3, 14]]){ const l = lampPost(ctx); l.position.set(x, 0, z); scene.add(l); ctx.colliders.push({ x, z, r: .4 }); ctx.solids.push({ x, z, r: .25 }); }
 
-  // light chains across the Untermarkt (facade to facade)
-  const stars = [];
-  for (let x = -52; x <= 6; x += 9){ const r = chainAcross(ctx, x, 6, Math.PI / 2, 7.6, 60); if (r && r.L > 8) stars.push(r.mid); }
-  for (let z = -22; z <= 34; z += 11){ const r = chainAcross(ctx, -2, z, 0, 7.6, 70); if (r && r.L > 8) stars.push(r.mid); }
-  const extraStars = buildExtras(scene, ctx);
+  // light chains across the square (catenaries between facades)
+  const chains = [
+    [[-15, 9, -12], [15, 9, -10]], [[-18, 9, 0], [18, 9, 2]], [[-18, 9, 8], [18, 9, 10]], [[-18, 9, 16], [18, 9, 18]],
+    [[-8, 9, -14], [-8, 9, 21]], [[8, 9, -14], [8, 9, 21]],
+  ];
+  for (const [a, b] of chains) ctx.bulbs.addCurve(new THREE.Vector3(...a), new THREE.Vector3(...b), 2.2, 70, .06, i => i % 3 ? '#ffd890' : '#fff4e0', .3);
   // Herrnhut stars hanging along the chains (Upper Lusatia tradition!)
   const starGeo = new THREE.IcosahedronGeometry(.35, 0);
   const starMat = new THREE.MeshStandardMaterial({ color: '#fff0c8', emissive: '#ffd27a', emissiveIntensity: 3, toneMapped: false, flatShading: true });
@@ -420,13 +459,14 @@ export function buildWorld(scene, ctx){
     for (let i = 0; i < pos.count; i++){ const v = new THREE.Vector3().fromBufferAttribute(pos, i).normalize(); const k = v.toArray().map(n => n.toFixed(2)).join(); if (seen.has(k)) continue; seen.add(k);
       const sp = new THREE.Mesh(new THREE.ConeGeometry(.12, .45, 4), m); sp.position.copy(v.clone().multiplyScalar(.42)); sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v); g.add(sp); }
     return mergeLocal(g); };
-  const hs = [...stars.slice(0, 9).map(v => [v.x, v.y - .8, v.z]), ...extraStars.slice(0, 6).map(v => [v.x, v.y - .8, v.z])];
+  const hs = [[0, 6.8, 1], [-8, 6.8, 9], [8, 6.8, 9], [0, 6.8, 17], [-8, 6.8, -5], [8, 6.8, -5], [0, 6.8, 9]];
   hs.forEach(([x, y, z], i) => { const s = makeHerrnhut(i % 3 === 1 ? redStar : starMat); s.userData.dynamic = true; s.position.set(x, y, z); scene.add(s); ctx.animated.push(t => s.rotation.y = t * .2 + i);
     const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctx.glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .6 })); gl.scale.set(3, 3, 1); gl.position.set(x, y, z); scene.add(gl); });
 
   // snow piles along facades
   const snowM = new THREE.MeshStandardMaterial({ color: '#e9eef6', map: T.snowPhoto([1, 1]), roughness: .95 });
-  for (const p of placeAlong({ rect: [-60, 10, -28, 40], dmin: .8, dmax: 1.6, sep: 2.5, count: 40, seed: 6, ped: false })){ const s = new THREE.Mesh(new THREE.SphereGeometry(Math.random() * .6 + .3, 8, 6), snowM); s.position.set(p.x, -.1, p.z); s.scale.y = .35; s.receiveShadow = true; scene.add(s); }
+  for (let i = 0; i < 40; i++){ const s = new THREE.Mesh(new THREE.SphereGeometry(Math.random() * .6 + .3, 8, 6), snowM); const side = i % 4; const t = Math.random() * 36 - 18;
+    const p = side === 0 ? [t, -12.2] : side === 1 ? [t, 19.5] : side === 2 ? [-15.2, t] : [15.2, t]; s.position.set(p[0], -.1, p[1]); s.scale.y = .35; s.receiveShadow = true; scene.add(s); }
 
   decorate(scene, ctx);
   return { ground, tree };
@@ -450,7 +490,7 @@ export function makeSnow(scene, count){
   scene.add(pts); return pts;
 }
 
-export function boxAround(x, z, ry, w, d){
+function boxAround(x, z, ry, w, d){
   // axis-aligned box for a building rotated by multiples of ~90°
   const c = Math.abs(Math.cos(ry)), sn = Math.abs(Math.sin(ry));
   const hw = (w * c + d * sn) / 2, hd = (w * sn + d * c) / 2;
@@ -460,8 +500,17 @@ export function boxAround(x, z, ry, w, d){
 // ---------- extra realism: pavements, skyline, Christmas pyramid, benches, barrels, trees, awnings ----------
 function decorate(scene, ctx){
   const rnd = (a, b) => a + Math.random() * (b - a);
+  // --- pavements + kerbs along the facades
+  const pave = new THREE.MeshStandardMaterial({ map: T.wetCobblePhoto([8, 2]) || T.woodTexture('#6c675f', false, 26), color: '#9a948a', roughness: .8 });
+  const kerb = mat('#8d877d', { roughness: .8 });
+  const strips = [[0, -11.3, 34, 1.5, 0], [0, 18.8, 34, 1.5, 0], [-14.4, 3.5, 1.5, 31, 1], [14.4, 3.5, 1.5, 31, 1]];
+  for (const [x, z, w, d] of strips){ const m = new THREE.Mesh(new THREE.BoxGeometry(w, .09, d), pave); m.position.set(x, .045, z); m.receiveShadow = true; scene.add(m); }
+  for (const [x, z, w, d] of [[0, -10.5, 34, .14], [0, 18.0, 34, .14], [-13.6, 3.5, .14, 30], [13.6, 3.5, .14, 30]]){ const m = new THREE.Mesh(new THREE.BoxGeometry(w, .13, d), kerb); m.position.set(x, .065, z); scene.add(m); }
+  // --- distant skyline ring (hides the world edge)
+  const sk = new THREE.Mesh(new THREE.CylinderGeometry(78, 78, 46, 48, 1, true), new THREE.MeshBasicMaterial({ map: T.skylineTexture(), color: '#141c33', side: THREE.BackSide, transparent: true, alphaTest: .5, fog: true }));
+  sk.position.y = 22; scene.add(sk); ctx.skyline = sk.material;
   // --- Upper-Lusatian Christmas pyramid
-  const py = new THREE.Group(); py.position.set(7.2, 0, 9.2);
+  const py = new THREE.Group(); py.position.set(-1.6, 0, 12.5);
   const wood = new THREE.MeshStandardMaterial({ map: ctx.woodLight, color: '#d8a868', roughness: .7 }), red = mat('#b5121b', { roughness: .6 }), gold = mat('#e6bd58', { metalness: .8, roughness: .3 });
   cyl(1.35, 1.45, .45, new THREE.MeshStandardMaterial({ map: ctx.woodDark }), 8, 0, .22, 0, py);
   cyl(1.2, 1.2, .08, red, 8, 0, .47, 0, py);
@@ -490,7 +539,7 @@ function decorate(scene, ctx){
   const pg = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctx.glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .5 })); pg.scale.set(7, 7, 1); pg.position.set(py.position.x, 2.4, py.position.z); scene.add(pg); ctx.glowSprites?.push({ s: pg, night: .5, day: 0 });
   // --- benches
   const benchM = new THREE.MeshStandardMaterial({ map: ctx.woodDark, color: '#9a6a44', roughness: .8 }), iron = mat('#1b1d22', { metalness: .6, roughness: .5 });
-  for (const [x, z, ry] of [[11.2, 13.4, Math.PI / 2], [-6.5, 11.4, 0], [3.2, 5.4, Math.PI], [-9.4, 1.5, -Math.PI / 2]]){
+  for (const [x, z, ry] of [[11.2, 13.4, Math.PI / 2], [-6.5, 13.4, 0], [3.2, 7.4, Math.PI], [-12.4, 1.5, -Math.PI / 2]]){
     const b = new THREE.Group(); b.position.set(x, 0, z); b.rotation.y = ry;
     box(1.6, .06, .42, benchM, 0, .46, 0, b); box(1.6, .38, .05, benchM, 0, .75, -.2, b);
     for (const dx of [-.7, .7]) box(.06, .46, .4, iron, dx, .23, 0, b);
@@ -511,23 +560,22 @@ function decorate(scene, ctx){
     for (let i = 0; i < 3; i++){ const a = i * 2.1; cyl(.045, .04, .1, mat(['#f2eadc', '#c8202f', '#2a6fb3'][i]), 10, Math.cos(a) * .2, 1.18, Math.sin(a) * .2, tb); }
     tb.position.set(x, 0, z); scene.add(tb); ctx.solids.push({ x, z, r: .45 }); ctx.colliders.push({ x, z, r: .7 });
   }
-  // --- lit fir trees along the facades of the Untermarkt
-  for (const p of placeAlong({ rect: [-60, 10, -28, 40], dmin: 2.3, dmax: 3.4, sep: 9, count: 14, seed: 8, avoid: [[-1.5, 16.9, 6]] })){
-    const h = 3.2 + Math.random() * 1.2, f = smallFir(h); f.position.set(p.x, 0, p.z); scene.add(f); ctx.solids.push({ x: p.x, z: p.z, r: h * .18 });
-    for (let i = 0; i < 22; i++){ const y = .5 + i / 22 * (h - .8), r = (1 - y / h) * h * .17 + .08, a = i * 2.4; ctx.bulbs.add(new THREE.Vector3(p.x + Math.cos(a) * r, y, p.z + Math.sin(a) * r), .032, ['#ffd890', '#ff6a5a', '#8ad0ff', '#ffe9a0'][i % 4], .35); }
+  // --- lit fir trees in front of the north buildings and at the corners
+  for (const [x, z, h] of [[-12.5, -9.6, 4.2], [-9.2, -9.8, 3.4], [-0.5, -9.8, 3.8], [7.8, -9.9, 3.4], [12.2, -9.6, 4.4], [-12.8, 17.3, 3.6], [12.5, 17.3, 3.8], [-6.4, 17.6, 3]]){
+    const f = smallFir(h); f.position.set(x, 0, z); scene.add(f); ctx.solids.push({ x, z, r: h * .18 });
+    for (let i = 0; i < 22; i++){ const y = .5 + i / 22 * (h - .8), r = (1 - y / h) * h * .17 + .08, a = i * 2.4; ctx.bulbs.add(new THREE.Vector3(x + Math.cos(a) * r, y, z + Math.sin(a) * r), .032, ['#ffd890', '#ff6a5a', '#8ad0ff', '#ffe9a0'][i % 4], .35); }
   }
   // --- snow drifts + puddles (decals, merged by mergeStatic)
   { const sm = new THREE.MeshStandardMaterial({ map: T.snowPatchTexture(), transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     const pm = new THREE.MeshStandardMaterial({ map: T.puddleTexture(), transparent: true, depthWrite: false, roughness: .05, metalness: .4, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
     let seed = 7; const R = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const spots = []; for (let i = 0; i < 70; i++) spots.push([-50 + R() * 60, -24 + R() * 60]); for (let i = 0; i < 14; i++) spots.push([-9 + R() * 18, -9.2 + R() * .8]); for (let i = 0; i < 12; i++) spots.push([(R() < .5 ? -1 : 1) * (4.2 + R() * 1.4), -1.8 + R() * 3.6]);
+    const spots = []; for (let i = 0; i < 34; i++) spots.push([-16 + R() * 32, 20 * R() - 10 + (R() < .5 ? 0 : 12)]); for (let i = 0; i < 14; i++) spots.push([-9 + R() * 18, -9.2 + R() * .8]); for (let i = 0; i < 12; i++) spots.push([(R() < .5 ? -1 : 1) * (4.2 + R() * 1.4), -1.8 + R() * 3.6]);
     spots.forEach(([x, z]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.6 + R() * 2, 1.4 + R() * 1.6), sm); m.rotation.x = -Math.PI / 2; m.rotation.z = R() * 6; m.position.set(x, .014, z); m.receiveShadow = true; scene.add(m); });
-    for (let i = 0; i < 12; i++){ const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2 + R() * 1.6, 1.2 + R() * 1.6), pm); m.rotation.x = -Math.PI / 2; m.rotation.z = R() * 6; m.position.set(-40 + R() * 50, .02, -15 + R() * 50); scene.add(m); } }
+    for (let i = 0; i < 12; i++){ const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2 + R() * 1.6, 1.2 + R() * 1.6), pm); m.rotation.x = -Math.PI / 2; m.rotation.z = R() * 6; m.position.set(-10 + R() * 20, .02, 2 + R() * 14); scene.add(m); } }
   // --- striped awnings + snow caps on the market huts
   const aw = new THREE.MeshStandardMaterial({ map: T.stripeTexture('#c8202f', '#f6f0e4', 10), roughness: .9, side: THREE.DoubleSide });
   const cv = T.canvasPhoto([3, 1]); const aw2 = cv ? new THREE.MeshStandardMaterial({ map: cv, roughness: .9, side: THREE.DoubleSide }) : aw; let hi = 0;
   for (const h of ctx.huts || []){
-    if (h.tent) continue;
     const w = h.w || 3.6, a = new THREE.Mesh(new THREE.PlaneGeometry(w + .2, .75), hi++ % 3 === 1 ? aw2 : aw); a.position.set(0, 2.02, 1.55); a.rotation.x = -.62; const g = new THREE.Group(); g.add(a);
     g.position.set(h.x, 0, h.z); g.rotation.y = h.ry; scene.add(g);
   }

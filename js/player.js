@@ -2,8 +2,7 @@
 import * as THREE from 'three';
 
 const R = .27;                       // player radius
-import { inRink } from './regions.js';
-import { TOWN } from './town.js';
+const BOUNDS = [-17, 17, -12.5, 20.5];
 const STALL = { x0: -3.25, x1: 3.25, z0: -1.55, z1: 1.55 }; // floor of the stall (raised .18)
 const DOOR_OUT = new THREE.Vector3(-4.1, 0, 0), DOOR_IN = new THREE.Vector3(-2.75, 0, 0);
 const v = new THREE.Vector3(), tmp = new THREE.Vector3();
@@ -42,7 +41,7 @@ export class Player {
   }
   update(dt){
     const k = this.keys, fp = this.mode === 'fp';
-    this.onIce = inRink(this.pos.x, this.pos.z);
+    this.onIce = false;
     if (k.has('ArrowLeft')) this.camYaw += dt * 2.2; if (k.has('ArrowRight')) this.camYaw -= dt * 2.2;
     let dir = this.locked ? null : this.inputDir();
     if (dir){ this.path = null; this.camFollow = 0; }
@@ -100,7 +99,7 @@ export class Player {
       }
       for (const d of this.dyn) this.pushCircle(d.x, d.z, d.r);
     }
-    TOWN.push(p, R + .05); { const b = TOWN.bounds; if (b){ p.x = Math.min(Math.max(p.x, b[0] + 5), b[1] - 5); p.z = Math.min(Math.max(p.z, b[2] + 5), b[3] - 5); } }
+    p.x = THREE.MathUtils.clamp(p.x, BOUNDS[0], BOUNDS[1]); p.z = THREE.MathUtils.clamp(p.z, BOUNDS[2], BOUNDS[3]);
   }
   pushCircle(x, z, r){
     const p = this.pos, dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), m = r + R;
