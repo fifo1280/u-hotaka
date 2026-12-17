@@ -23,6 +23,7 @@ try { localStorage.setItem('_t', '1'); localStorage.removeItem('_t'); } catch { 
 const $ = id => document.getElementById(id);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 document.body.classList.toggle('touch', isTouch);
+for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });   // iOS pinch-zoom of the page
 { const ob = document.getElementById('objective'); if (ob){ if (localStorage.getItem('uh_objMini') === '1') ob.classList.add('mini');
   ob.addEventListener('click', e => { e.stopPropagation(); const m = ob.classList.toggle('mini'); localStorage.setItem('uh_objMini', m ? '1' : '0'); }); } }
 const DEFAULTS = {

@@ -372,3 +372,47 @@ body.touch #lockHint{display:none!important}
 @media (max-width:640px) and (orientation:portrait){
   .menu-col .btn{padding:10px 12px;margin:5px 0}
 }
+
+/* ---- v6.2: touch fixes – panels scroll with a finger, footers stay reachable ---- */
+html,body{touch-action:manipulation;-webkit-touch-callout:none;overscroll-behavior:none}
+#scene,#joy,#crank,#crank .ring,#mBtns,#mUse,.p-opts button{touch-action:none}
+.panel,#bookBody,#logBody,.pos-box,#chatLog,#modalBody,#orders,#indexScr .panel{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.chat-quick{touch-action:pan-x}
+.panel{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}
+.panel .row.end,#ctrlOk{position:sticky;bottom:-22px;z-index:2;background:linear-gradient(transparent,var(--glass2) 30%);padding-top:8px;margin-bottom:-6px}
+#book .panel,#log .panel{display:flex;flex-direction:column}
+#bookBody{flex:1;overflow:auto;min-height:0}
+@media (max-width:640px), (max-height:520px){
+  .screen{padding:8px}
+  .panel .row.end,#ctrlOk{bottom:-14px}
+  #book,#log,#indexScr{padding:6px}
+  .recipe ol{font-size:12px}.recipe h3{font-size:15px}
+  .chat-quick{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .chat-quick button{flex:0 0 auto;padding:6px 9px}
+  #chatLog{min-height:40px}
+  #chatForm{padding:6px}#chatForm input{padding:8px;font-size:16px}
+}
+/* landscape phone: chat is a full-height side sheet, orders stop above the Use button */
+@media (max-height:520px){
+  #chat{top:calc(6px + var(--safe-t));bottom:calc(6px + var(--safe-b));right:6px;left:auto;width:min(400px,60vw);max-height:none}
+  #orders{max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px)}
+}
+@media (max-width:640px) and (orientation:portrait){
+  #orders{max-height:calc(100vh - 330px);max-height:calc(100dvh - 330px)}
+  #chat{max-height:70vh;max-height:70dvh}
+}
+@media (max-height:520px){ #modalBody .ctrl-grid{grid-template-columns:1fr 1fr} #modalBody .ctrl-grid div{padding:6px 8px} #modalBody h2{font-size:20px;margin-bottom:4px} }
+@media (max-height:520px), (max-width:640px){
+  #pos{padding:6px}
+  .pos-box{padding:7px 10px;max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px);border-radius:16px}
+  .pos-head{font-size:14px;margin-bottom:5px}.pos-head button{width:30px;height:30px;font-size:15px}
+  .pos-main{gap:10px}
+  .pos-screen{padding:3px 10px;margin-bottom:4px}.pos-screen b{font-size:20px}.pos-screen small{font-size:9px}
+  #posItems div,.pos-line{padding:2px;font-size:12px}.pos-line b{font-size:13px}
+  #posTray{min-height:32px;padding:4px 6px;margin:3px 0 5px}
+  #posKeys{grid-template-columns:repeat(5,1fr);gap:5px}
+  #posKeys button{padding:7px 2px;font-size:13px}
+  .pos-act{margin-top:4px}.pos-act .btn{padding:7px;margin:0;font-size:13px}
+  #posInsta{padding:6px;margin-top:6px;font-size:12px}
+  #posMsg{min-height:16px;margin-top:4px;font-size:12px}
+}

@@ -2,6 +2,15 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v6.2 – Mobil: všechno jde ovládat prstem
+
+- **Opraveno hlavní mobilní chyba:** stránka měla vypnuté posouvání prstem, takže okna delší než displej (Jak se hraje, Recepty, Nastavení, Chat, Pokladna, Changelog, Index) měla spodní tlačítka mimo obrazovku a nešlo na ně ťuknout. Teď se okna posouvají prstem a tlačítka Hotovo/Zavřít/Rozumím jsou vždy vidět dole.
+- Chat na šířku je panel přes celou výšku vpravo – pole pro psaní a odeslat jsou vždy vidět. Rychlé odpovědi jsou v jedné posuvné řadě.
+- Objednávky už nezajíždějí pod tlačítko Použít.
+- Pokladna je na telefonu kompaktní (mince ve 5 sloupcích), vejde se i s otázkou na Instagram.
+- iPhone: vypnuté přibližování stránky dvěma prsty a dlouhé podržení už neotevírá systémovou nabídku (nalévání podržením funguje).
+- Otestováno dotykem na iPhonu 13 (na výšku i na šířku): lis s klikou, nalévání podržením, chat, pokladna, recepty, pauza, nastavení, Index.
+
 ## v6.1 – Menší UI na mobilu
 
 - Na telefonu je celé HUD výrazně menší: statistiky, úkol, objednávky, „držíš v ruce“, nabídka u stanice, tlačítka Použít/Mluvit, klika lisu i titulky. Je vidět mnohem víc ze hry.
