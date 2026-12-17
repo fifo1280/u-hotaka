@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0d1424">
+<title>U Hoťáka – Vánoční trh Görlitz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<!-- LOADING -->
+<div id="loading" class="screen show">
+  <div class="load-box">
+    <div class="logo">U HOŤÁKA</div>
+    <div class="sub">Schlesischer Christkindelmarkt · Görlitz</div>
+    <div class="bar"><i id="loadbar"></i></div>
+    <div id="loadtxt">Pečeme churros…</div>
+  </div>
+</div>
+
+<!-- AUTH -->
+<div id="auth" class="screen">
+  <div class="panel narrow">
+    <div class="logo small">U HOŤÁKA</div>
+    <div class="tabs"><button data-tab="login" class="on">Přihlášení</button><button data-tab="register">Registrace</button></div>
+    <form id="authForm" autocomplete="on">
+      <input id="authName" placeholder="Přezdívka" autocomplete="nickname" class="reg-only">
+      <input id="authEmail" type="email" placeholder="E-mail" autocomplete="email" required>
+      <input id="authPass" type="password" placeholder="Heslo (min. 6 znaků)" autocomplete="current-password" minlength="6" required>
+      <button class="btn primary" type="submit" id="authSubmit">Přihlásit</button>
+    </form>
+    <div id="authMsg" class="msg"></div>
+    <div id="authMode" class="hint"></div>
+    <button class="btn ghost" id="guestBtn">Hrát jako host</button>
+  </div>
+</div>
+
+<!-- MENU -->
+<div id="menu" class="screen">
+  <div class="menu-col">
+    <div class="logo big">U HOŤÁKA</div>
+    <div class="sub">Vánoční trh na Untermarktu · Görlitz</div>
+    <div id="menuUser" class="user-chip"></div>
+    <button class="btn primary big" id="btnStory">▶ Příběh</button>
+    <button class="btn big" id="btnSandbox">🎪 Sandbox</button>
+    <button class="btn big" id="btnPhoto">📷 Prohlídka trhu</button>
+    <button class="btn big" id="btnSettings">⚙ Nastavení</button>
+    <button class="btn ghost" id="btnLogout">Odhlásit</button>
+    <div class="credits">Hoťák &amp; Dawid Kazimierski · churros · poffertjes · Apfelkrapfen</div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div id="settings" class="screen">
+  <div class="panel wide">
+    <h2>Nastavení</h2>
+    <div class="tabs" id="setTabs">
+      <button data-st="gfx" class="on">Grafika</button><button data-st="audio">Zvuk &amp; hlas</button><button data-st="ai">AI zákazníci</button><button data-st="game">Hra</button><button data-st="acc">Účet</button>
+    </div>
+    <div class="set-page on" data-sp="gfx">
+      <label>Kvalita <select id="sQuality"><option value="low">Nízká (slabé mobily)</option><option value="medium">Střední</option><option value="high">Vysoká</option><option value="ultra">Ultra</option></select></label>
+      <label>Rozlišení <input type="range" id="sRes" min="0.5" max="2" step="0.25"><span id="sResV"></span></label>
+      <label><input type="checkbox" id="sShadows"> Stíny</label>
+      <label><input type="checkbox" id="sBloom"> Záře světel (bloom)</label>
+      <label><input type="checkbox" id="sSnow"> Padající sníh</label>
+      <label>Hustota davu <input type="range" id="sCrowd" min="0" max="30" step="1"><span id="sCrowdV"></span></label>
+      <label>FOV kamery <input type="range" id="sFov" min="40" max="80" step="1"><span id="sFovV"></span></label>
+      <label><input type="checkbox" id="sFps"> Zobrazit FPS</label>
+    </div>
+    <div class="set-page" data-sp="audio">
+      <label>Hudba <input type="range" id="sMusic" min="0" max="1" step="0.05"></label>
+      <label>Efekty <input type="range" id="sSfx" min="0" max="1" step="0.05"></label>
+      <label>Hlasy <input type="range" id="sVoice" min="0" max="1" step="0.05"></label>
+      <label>Hlasový engine <select id="sTts"><option value="browser">Prohlížeč (zdarma, neuronové hlasy Edge/Chrome)</option><option value="elevenlabs">ElevenLabs Multilingual v2 (nejlepší kvalita)</option><option value="off">Vypnuto</option></select></label>
+      <label class="el-only">ElevenLabs API klíč <input type="password" id="sElKey" placeholder="sk_…"></label>
+      <label class="el-only">ElevenLabs model <select id="sElModel"><option value="eleven_multilingual_v2">eleven_multilingual_v2 (kvalita)</option><option value="eleven_flash_v2_5">eleven_flash_v2_5 (rychlost)</option><option value="eleven_v3">eleven_v3</option></select></label>
+      <button class="btn" id="testVoice">🔊 Vyzkoušet hlasy</button>
+      <p class="hint">Klíče se ukládají jen do tohoto zařízení (localStorage), nikdy se neposílají jinam než přímo poskytovateli.</p>
+    </div>
+    <div class="set-page" data-sp="ai">
+      <label><input type="checkbox" id="sAiOn"> Zákazníky pohání AI (Claude)</label>
+      <label>Anthropic API klíč <input type="password" id="sAiKey" placeholder="sk-ant-…"></label>
+      <label>Model <select id="sAiModel"><option value="claude-opus-5-5">Claude Opus 5.5 (nejchytřejší)</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5</option><option value="claude-haiku-5-5">Claude Haiku 5.5 (nejrychlejší)</option></select></label>
+      <p class="hint">Bez klíče mluví zákazníci z vestavěné knihovny frází (4 jazyky + překlad). S klíčem si s nimi můžeš volně povídat, smlouvat i nadávat.</p>
+      <label>Jazyky zákazníků</label>
+      <div class="row"><label><input type="checkbox" class="sLang" value="de"> Němčina</label><label><input type="checkbox" class="sLang" value="pl"> Polština</label><label><input type="checkbox" class="sLang" value="cs"> Čeština</label><label><input type="checkbox" class="sLang" value="en"> Angličtina</label></div>
+    </div>
+    <div class="set-page" data-sp="game">
+      <label>Obtížnost <select id="sDiff"><option value="easy">Pohodička</option><option value="normal">Normální</option><option value="hard">Sobotní nával</option></select></label>
+      <label><input type="checkbox" id="sSubs"> Titulky + překlad do češtiny</label>
+      <label><input type="checkbox" id="sHints"> Nápověda postupu</label>
+      <label><input type="checkbox" id="sVibe"> Vibrace (mobil)</label>
+    </div>
+    <div class="set-page" data-sp="acc">
+      <div id="accInfo"></div>
+      <button class="btn" id="exportSave">📤 Exportovat uložení (kód)</button>
+      <button class="btn" id="importSave">📥 Importovat uložení</button>
+      <button class="btn danger" id="resetSave">Smazat postup</button>
+    </div>
+    <div class="row end"><button class="btn primary" id="setClose">Hotovo</button></div>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div class="topbar">
+    <button class="icon" id="hudMenu" title="Menu">☰</button>
+    <div class="stat money">€ <b id="hMoney">0</b></div>
+    <div class="stat rep">★ <b id="hRep">50</b></div>
+    <div class="stat day"><span id="hDay">Den 1</span> · <b id="hClock">16:00</b></div>
+    <div class="stat goal" id="hGoal"></div>
+    <button class="icon" id="hudCam" title="Kamera">🎥</button>
+  </div>
+  <div id="orders"></div>
+  <div id="held"><div class="held-ico" id="heldIco">🤲</div><div id="heldTxt">Prázdné ruce</div><button id="heldTrash" title="Vyhodit">🗑</button></div>
+  <div id="slots"></div>
+  <div id="hint"></div>
+  <div id="actions"></div>
+  <div id="stationPanel" class="hidden"></div>
+</div>
+
+<!-- DIALOG / SUBTITLES -->
+<div id="subs"></div>
+<div id="chat" class="hidden">
+  <div class="chat-head"><span id="chatWho"></span><button id="chatClose">✕</button></div>
+  <div id="chatLog"></div>
+  <div class="chat-quick">
+    <button data-q="greet">👋 Pozdravit</button>
+    <button data-q="ask">❓ Co si dáte?</button>
+    <button data-q="smalltalk">💬 Pokecat</button>
+    <button data-q="insult" class="red">🤬 Vynadat</button>
+  </div>
+  <form id="chatForm"><input id="chatInput" placeholder="Napiš cokoliv (cz/de/pl/en)…" autocomplete="off"><button>➤</button></form>
+</div>
+
+<!-- STORY CUTSCENE -->
+<div id="story" class="hidden">
+  <div class="story-box">
+    <div class="story-name" id="stName"></div>
+    <div class="story-text" id="stText"></div>
+    <div class="story-tr" id="stTr"></div>
+    <div class="story-next">klepni ▸</div>
+  </div>
+</div>
+
+<!-- PAUSE / DAY END -->
+<div id="modal" class="screen"><div class="panel narrow" id="modalBody"></div></div>
+
+<div id="toast"></div>
+<div id="fps" class="hidden"></div>
+<div id="rotate">Otoč zařízení na šířku pro nejlepší zážitek 📱↻</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

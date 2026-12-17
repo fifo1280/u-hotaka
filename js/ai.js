@@ -1,0 +1,62 @@
+// AI-driven customers via the Claude API (user supplies their own key in settings)
+import { LANG_NAMES, itemText } from './dialogue.js';
+
+let client = null, clientKey = null;
+async function getClient(key){
+  if (client && clientKey === key) return client;
+  const { default: Anthropic } = await import('https://esm.sh/@anthropic-ai/sdk');
+  client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true });
+  clientKey = key; return client;
+}
+
+const SCHEMA = {
+  type: 'object',
+  properties: {
+    say: { type: 'string', description: 'What the customer says out loud, in their own language. 1-2 short sentences.' },
+    cs: { type: 'string', description: 'Czech translation of "say".' },
+    mood: { type: 'integer', description: 'Mood change from -3 (furious) to 3 (delighted).' },
+    leave: { type: 'boolean', description: 'true if the customer storms off / walks away now.' },
+    change_order: { type: 'string', description: 'If the customer changes their order, one of: churros, churros:nutella, churros:cokolada, churros:bila, churros:oreo, churros:karamel, poffertjes:cukr, poffertjes:nutella, poffertjes:jahody, apfelkrapfen, kakao. Otherwise empty string.' },
+  },
+  required: ['say', 'cs', 'mood', 'leave', 'change_order'],
+  additionalProperties: false,
+};
+
+function systemPrompt(c){
+  return `You are role-playing a customer at a Christmas-market stall in Görlitz (Untermarkt, Saxony, Germany) in a cosy video game.
+The stall is called "U Hoťáka" and sells churros (with sugar, dips: chocolate, white chocolate, Nutella, Oreo, caramel), poffertjes (mini pancakes), Apfelkrapfen (apple fritters) and hot chocolate.
+It is run by two Poles: young Hoťák (the player, behind the counter) and his father Dawid Kazimierski.
+
+Your character: ${c.name}, ${c.look.female ? 'woman' : 'man'}, age group ${c.look.age}. Personality: ${c.persona}.
+You speak ONLY ${LANG_NAMES[c.lang]} (even if the player writes in another language – you may show you understood).
+Your current order: ${c.order.map(it => itemText('en', it)).join(' + ')}. Current mood (−5..5): ${c.moodScore.toFixed(1)}.
+Rules: stay in character, keep replies short and spoken (max ~25 words), be funny and human. If the player insults you, react realistically for your personality (offended, laughing it off, or insulting back mildly). Never break character or mention being an AI.
+Always also give an accurate Czech translation in "cs".`;
+}
+
+export async function aiReply(settings, c, playerText){
+  const cl = await getClient(settings.aiKey);
+  c.aiHistory = c.aiHistory || [];
+  c.aiHistory.push({ role: 'user', content: playerText });
+  const params = {
+    model: settings.aiModel || 'claude-opus-5-5',
+    max_tokens: 1024,
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
+    system: systemPrompt(c),
+    messages: c.aiHistory,
+  };
+  let res;
+  // server-side fallback on refusals (Opus 5.5 / Sonnet 5.5), plain request for others
+  if (/opus-5-5|sonnet-5-5/.test(params.model)) res = await cl.beta.messages.create({ ...params, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' });
+  else res = await cl.messages.create(params);
+  if (res.stop_reason === 'refusal') throw new Error('refusal');
+  const txt = res.content.filter(b => b.type === 'text').map(b => b.text).join('');
+  const data = JSON.parse(txt);
+  c.aiHistory.push({ role: 'assistant', content: txt });
+  return data;
+}
+
+// Ask the model to voice the opening order line (keeps game-chosen order deterministic)
+export async function aiOrderLine(settings, c){
+  return aiReply(settings, c, `[Game: you just reached the counter. Greet and order exactly: ${c.order.map(it => itemText('en', it)).join(' + ')}. Do not change the order.]`);
+}

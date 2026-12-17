@@ -1,0 +1,377 @@
+// Görlitz – Untermarkt Christmas market environment
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import * as T from './textures.js';
+
+const M = {}; // material cache
+export function mat(color, o = {}){
+  const k = color + JSON.stringify(o);
+  if (!M[k]) M[k] = new THREE.MeshStandardMaterial({ color, roughness: .8, metalness: 0, ...o });
+  return M[k];
+}
+export function box(w, h, d, m, x = 0, y = 0, z = 0, parent){
+  const ms = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); ms.position.set(x, y, z);
+  ms.castShadow = ms.receiveShadow = true; if (parent) parent.add(ms); return ms;
+}
+export function rbox(w, h, d, r, m, x = 0, y = 0, z = 0, parent){
+  const ms = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, r), m); ms.position.set(x, y, z);
+  ms.castShadow = ms.receiveShadow = true; if (parent) parent.add(ms); return ms;
+}
+export function cyl(rt, rb, h, m, seg = 16, x = 0, y = 0, z = 0, parent){
+  const ms = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m); ms.position.set(x, y, z);
+  ms.castShadow = ms.receiveShadow = true; if (parent) parent.add(ms); return ms;
+}
+
+// Instanced bulbs collection – every light bulb in the market goes through here (1 draw call)
+export class Bulbs {
+  constructor(scene, max = 4000){
+    this.geo = new THREE.SphereGeometry(1, 8, 6);
+    this.mat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+    this.mesh = new THREE.InstancedMesh(this.geo, this.mat, max);
+    this.mesh.count = 0; this.n = 0; this.max = max; this.phase = [];
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    scene.add(this.mesh); this._m = new THREE.Matrix4(); this._c = new THREE.Color();
+    this.base = [];
+  }
+  add(pos, r = .035, color = '#ffcf7a', twinkle = .15){
+    if (this.n >= this.max) return;
+    this._m.makeScale(r, r, r).setPosition(pos);
+    this.mesh.setMatrixAt(this.n, this._m);
+    const c = new THREE.Color(color).multiplyScalar(2.6);
+    this.base[this.n] = c; this.phase[this.n] = [Math.random() * 6.28, twinkle];
+    this.mesh.setColorAt(this.n, c); this.n++; this.mesh.count = this.n;
+  }
+  addCurve(a, b, sag, count, r, color, twinkle){
+    for (let i = 0; i <= count; i++){
+      const t = i / count, p = new THREE.Vector3().lerpVectors(a, b, t); p.y -= Math.sin(t * Math.PI) * sag;
+      this.add(p, r, typeof color === 'function' ? color(i) : color, twinkle);
+    }
+  }
+  update(t){
+    if (!this.n) return;
+    for (let i = 0; i < this.n; i += 1){
+      const [ph, tw] = this.phase[i]; if (!tw) continue;
+      const f = 1 - tw + tw * (0.5 + 0.5 * Math.sin(t * 2.2 + ph));
+      this._c.copy(this.base[i]).multiplyScalar(f); this.mesh.setColorAt(i, this._c);
+    }
+    this.mesh.instanceColor.needsUpdate = true;
+  }
+}
+
+// ---------- building ----------
+function gableRoof(w, d, h, overhang, material){
+  const s = new THREE.Shape();
+  s.moveTo(-d / 2 - overhang, 0); s.lineTo(0, h); s.lineTo(d / 2 + overhang, 0); s.lineTo(-d / 2 - overhang, 0);
+  const g = new THREE.ExtrudeGeometry(s, { depth: w + overhang * 2, bevelEnabled: false });
+  g.translate(0, 0, -(w + overhang * 2) / 2); g.rotateY(Math.PI / 2);
+  // fix UVs for slate tiling
+  const pos = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / 3, (pos.getY(i) + Math.abs(pos.getZ(i))) / 3);
+  const m = new THREE.Mesh(g, material); m.castShadow = m.receiveShadow = true; return m;
+}
+
+export function building(o, ctx){
+  // o: {w,h,d,floors,cols,color,trim,roofH,dormers,pediment,windowStyle,lit,seed,shop,quoins,rustic,sign}
+  const g = new THREE.Group();
+  const d = o.d || 10;
+  const fac = T.facadeTexture({ ...o, h: o.h });
+  const fm = new THREE.MeshStandardMaterial({ map: fac.map, emissiveMap: fac.emissive, emissive: new THREE.Color('#ffb060'), emissiveIntensity: 1.6, roughness: .92 });
+  const side = mat(o.color, { roughness: .95 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(o.w, o.h, d), [side, side, side, side, fm, side]);
+  body.position.y = o.h / 2; body.castShadow = body.receiveShadow = true; g.add(body);
+  // cornice moulding
+  box(o.w + .3, .35, .5, mat(o.trim), 0, o.h - .1, d / 2, g);
+  box(o.w + .1, .5, .2, mat('#5a5048'), 0, .25, d / 2 + .05, g); // plinth
+  const roofH = o.roofH ?? 4.5;
+  const roof = gableRoof(o.w, d, roofH, .35, ctx.slate); roof.position.y = o.h; g.add(roof);
+  // chimneys
+  for (let i = 0; i < 2; i++) box(.6, 1.6, .6, mat('#7a5446'), (i ? 1 : -1) * o.w * .3, o.h + roofH * .75, -d * .15, g);
+  // dormers (lit windows in the roof)
+  const nd = o.dormers ?? 0;
+  for (let i = 0; i < nd; i++){
+    const x = (i - (nd - 1) / 2) * (o.w / nd);
+    const dg = new THREE.Group(); dg.position.set(x, o.h + roofH * .28, d / 2 - roofH * .25);
+    box(1.1, 1.3, 1.4, mat(o.trim), 0, .55, 0, dg);
+    const lit = Math.random() < .55;
+    const wmat = lit ? new THREE.MeshStandardMaterial({ color: '#ffcf8a', emissive: '#ffa850', emissiveIntensity: 1.8 }) : mat('#1a2236', { roughness: .2, metalness: .5 });
+    box(.6, .75, .05, wmat, 0, .55, .71, dg);
+    const r = gableRoof(1.1, 1.4, .6, .1, ctx.slate); r.position.y = 1.2; r.rotation.y = Math.PI / 2; dg.add(r);
+    g.add(dg);
+  }
+  if (o.pediment){ // central gable / Zwerchhaus like on the photo
+    const pw = o.pediment, pg = new THREE.Group(); pg.position.set(0, o.h, d / 2 - .6);
+    const ph = 2.8;
+    box(pw, ph, 1.2, mat(o.color), 0, ph / 2, 0, pg);
+    const tri = new THREE.Shape(); tri.moveTo(-pw / 2 - .2, 0); tri.lineTo(0, 1.6); tri.lineTo(pw / 2 + .2, 0);
+    const tm = new THREE.Mesh(new THREE.ExtrudeGeometry(tri, { depth: 1.4, bevelEnabled: false }), mat(o.trim)); tm.position.set(0, ph, -.6); pg.add(tm);
+    const rr = gableRoof(1.6, pw, 1.4, .2, ctx.slate); rr.rotation.y = Math.PI / 2; rr.position.set(0, ph + .1, -1.2); pg.add(rr);
+    for (const wx of [-.7, .7]){
+      const lit = Math.random() < .7;
+      box(.65, 1.2, .06, lit ? new THREE.MeshStandardMaterial({ color: '#ffd090', emissive: '#ffa850', emissiveIntensity: 1.6 }) : mat('#1a2236'), wx, 1.35, .62, pg);
+      box(.85, .12, .14, mat(o.trim), wx, .7, .62, pg);
+    }
+    box(pw + .2, .25, 1.3, mat(o.trim), 0, ph, 0, pg);
+    g.add(pg);
+  }
+  return g;
+}
+
+function tower(ctx){
+  // Rathaus tower (Untermarkt) – stone shaft, clock, octagonal lantern with dome
+  const g = new THREE.Group();
+  const stone = new THREE.MeshStandardMaterial({ map: T.woodTexture('#8a8478', true, 40), color: '#b8b2a4', roughness: .95 });
+  box(4, 22, 4, stone, 0, 11, 0, g);
+  for (let y = 4; y < 22; y += 4.4) box(4.2, .3, 4.2, mat('#9a9286'), 0, y, 0, g);
+  const clock = new THREE.MeshStandardMaterial({ map: T.clockTexture(), emissive: '#ffffff', emissiveMap: T.clockTexture(), emissiveIntensity: .35 });
+  for (let i = 0; i < 4; i++){ const c = new THREE.Mesh(new THREE.CircleGeometry(1.3, 32), clock); c.position.set(Math.sin(i * Math.PI / 2) * 2.02, 18.5, Math.cos(i * Math.PI / 2) * 2.02); c.rotation.y = i * Math.PI / 2; g.add(c); }
+  cyl(2.3, 2.4, .5, mat('#7a7468'), 8, 0, 22.2, 0, g);
+  // gallery
+  for (let i = 0; i < 16; i++){ const a = i / 16 * Math.PI * 2; cyl(.06, .06, 1, mat('#2b2d33'), 6, Math.cos(a) * 2.2, 22.9, Math.sin(a) * 2.2, g); }
+  cyl(1.6, 1.8, 3.5, mat('#9e988a'), 8, 0, 24.5, 0, g);
+  for (let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2 + .39; const w = box(.5, 1.4, .1, new THREE.MeshStandardMaterial({ color: '#ffcf8a', emissive: '#ff9a40', emissiveIntensity: 1.2 }), Math.cos(a) * 1.62, 24.6, Math.sin(a) * 1.62, g); w.rotation.y = -a + Math.PI / 2; }
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(1.75, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat('#3e6b5a', { roughness: .5, metalness: .4 })); dome.position.y = 26.2; dome.scale.y = 1.2; g.add(dome);
+  cyl(.5, .8, 1.2, mat('#3e6b5a', { roughness: .5, metalness: .4 }), 8, 0, 28.6, 0, g);
+  cyl(.05, .05, 2.4, mat('#d8b050', { metalness: .9, roughness: .3 }), 6, 0, 30.2, 0, g);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(.22, 12, 8), mat('#e8c050', { metalness: 1, roughness: .2 })); ball.position.y = 30.6; g.add(ball);
+  return g;
+}
+
+function christmasTree(ctx, h = 13, off = new THREE.Vector3()){
+  const g = new THREE.Group();
+  const needle = new THREE.MeshStandardMaterial({ color: '#1b3a26', roughness: .9, flatShading: true });
+  const dark = new THREE.MeshStandardMaterial({ color: '#12291b', roughness: .95, flatShading: true });
+  cyl(.25, .35, 1.4, mat('#4a3020'), 8, 0, .7, 0, g);
+  const layers = 9;
+  for (let i = 0; i < layers; i++){
+    const t = i / layers, r = (1 - t) * h * .27 + .3, y = 1 + t * (h - 2.2), ch = h * .2;
+    const geo = new THREE.ConeGeometry(r, ch, 18, 3, true);
+    const p = geo.attributes.position;
+    for (let k = 0; k < p.count; k++){ const x = p.getX(k), z = p.getZ(k), yy = p.getY(k); const n = 1 + (Math.sin(x * 7 + i) * Math.cos(z * 6) * .12) + (yy < -ch * .4 ? Math.sin(Math.atan2(z, x) * 9) * .08 : 0); p.setXYZ(k, x * n, yy + (Math.random() - .5) * .15, z * n); }
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, i % 2 ? needle : dark); m.position.y = y + ch / 2; m.castShadow = true; g.add(m);
+    // inner fill to hide holes
+    const fill = new THREE.Mesh(new THREE.ConeGeometry(r * .85, ch, 10), dark); fill.position.y = y + ch / 2; g.add(fill);
+  }
+  // lights spiral + red gift ornaments (like the photo)
+  const giftMat = new THREE.MeshStandardMaterial({ color: '#b5121b', roughness: .5 });
+  const ribbon = new THREE.MeshStandardMaterial({ color: '#f0d27a', metalness: .6, roughness: .3 });
+  for (let i = 0; i < 230; i++){
+    const t = i / 230, y = 1.6 + t * (h - 3), r = ((1 - (y - 1) / (h - 1)) * h * .27 + .2) * 1.02, a = t * 40 + Math.random();
+    ctx.bulbs.add(new THREE.Vector3(Math.cos(a) * r + off.x, y, Math.sin(a) * r + off.z), .05, '#ffcf7a', .35);
+  }
+  for (let i = 0; i < 34; i++){
+    const y = 2 + Math.random() * (h - 4.5), r = (1 - (y - 1) / (h - 1)) * h * .27 + .05, a = Math.random() * 6.28;
+    const gg = new THREE.Group(); gg.position.set(Math.cos(a) * r, y, Math.sin(a) * r); gg.rotation.y = -a;
+    box(.32, .32, .32, giftMat, 0, 0, 0, gg); box(.34, .06, .34, ribbon, 0, 0, 0, gg); box(.06, .34, .34, ribbon, 0, 0, 0, gg);
+    g.add(gg);
+  }
+  // golden star on top
+  const s = new THREE.Shape();
+  for (let i = 0; i < 16; i++){ const a = i / 16 * Math.PI * 2 + Math.PI / 2, rr = i % 2 ? .22 : .55; i ? s.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : s.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  const star = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: .12, bevelEnabled: true, bevelSize: .03, bevelThickness: .03 }), new THREE.MeshStandardMaterial({ color: '#ffe9a0', emissive: '#ffcc55', emissiveIntensity: 4, toneMapped: false }));
+  star.position.set(0, h + .1, 0); g.add(star); ctx.animated.push(t => { star.rotation.y = Math.sin(t * .5) * .3; });
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glowSprite('255,220,140'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .9 }));
+  glow.scale.set(4, 4, 1); glow.position.y = h + .1; g.add(glow);
+  return g;
+}
+
+export function smallFir(h = 2.2){
+  const g = new THREE.Group();
+  const m = new THREE.MeshStandardMaterial({ color: '#244a2e', roughness: .9, flatShading: true });
+  for (let i = 0; i < 4; i++){ const c = new THREE.Mesh(new THREE.ConeGeometry(h * .34 * (1 - i * .2), h * .45, 9), m); c.position.y = h * .25 + i * h * .2; c.castShadow = true; g.add(c); }
+  cyl(.06, .08, .3, mat('#4a3020'), 6, 0, .1, 0, g);
+  return g;
+}
+
+// Generic market hut (other vendors around the square)
+export function marketHut(ctx, o){
+  const g = new THREE.Group();
+  const w = o.w || 3.6, d = 2.4, h = 2.4;
+  const wood = new THREE.MeshStandardMaterial({ map: o.light ? ctx.woodLight : ctx.woodDark, roughness: .85 });
+  box(w, .15, d, wood, 0, .08, 0, g);
+  box(w, h, .1, wood, 0, h / 2, -d / 2, g);
+  box(.1, h, d, wood, -w / 2, h / 2, 0, g); box(.1, h, d, wood, w / 2, h / 2, 0, g);
+  box(w, 1.05, .1, wood, 0, .52, d / 2, g);
+  box(w + .1, .08, .5, wood, 0, 1.1, d / 2, g);
+  const inside = new THREE.MeshStandardMaterial({ color: o.inner || '#f0a050', emissive: o.inner || '#f0a050', emissiveIntensity: .45 });
+  box(w - .25, h - .2, .02, inside, 0, h / 2 + .1, -d / 2 + .07, g);
+  const roof = gableRoof(w, d, .9, .35, o.snowRoof ? mat('#e8eef8', { roughness: .9 }) : ctx.slate); roof.position.y = h; g.add(roof);
+  if (o.light){ // pale hut (photo left) closed shutters
+    box(w - .2, h - 1.1, .06, wood, 0, 1.7, d / 2 - .02, g);
+  } else {
+    const lbl = new THREE.Mesh(new THREE.PlaneGeometry(w * .7, .45), new THREE.MeshStandardMaterial({ map: T.labelTexture(o.label || 'Glühwein', '#3a1a0e', '#ffd27a', 512, 64, '700 40px Fredoka, Georgia'), emissive: '#ffffff', emissiveMap: T.labelTexture(o.label || 'Glühwein', '#000', '#b08040', 512, 64, '700 40px Fredoka, Georgia'), emissiveIntensity: 1 }));
+    lbl.position.set(0, h + .55, d / 2 + .38); g.add(lbl);
+    // goods on counter
+    for (let i = 0; i < 6; i++) cyl(.07, .06, .14, mat(['#c8202f', '#f0c040', '#2a6fb3', '#8a3a1a'][i % 4]), 8, -w / 2 + .5 + i * (w - 1) / 5, 1.22, d / 2 - .1, g);
+  }
+  g.userData.lightAnchors = [[-w / 2 - .2, h, d / 2 + .35], [w / 2 + .2, h, d / 2 + .35]];
+  return g;
+}
+
+// Waving flag/banner
+export function banner(ctx, tex, w = 1, h = 2){
+  const geo = new THREE.PlaneGeometry(w, h, 12, 12);
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: .8 }));
+  const base = geo.attributes.position.array.slice();
+  ctx.animated.push(t => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++){ const x = base[i * 3], y = base[i * 3 + 1]; const k = (x + w / 2) / w; p.setZ(i, Math.sin(t * 2.4 + x * 3 + y * .8) * .09 * k); } p.needsUpdate = true; geo.computeVertexNormals(); });
+  m.castShadow = true; return m;
+}
+
+function lampPost(ctx){
+  const g = new THREE.Group();
+  const iron = mat('#1b1d22', { metalness: .6, roughness: .5 });
+  cyl(.12, .18, .4, iron, 8, 0, .2, 0, g); cyl(.05, .07, 3.6, iron, 8, 0, 2, 0, g);
+  const lan = new THREE.Group(); lan.position.y = 4;
+  cyl(.25, .12, .6, new THREE.MeshStandardMaterial({ color: '#ffe2a8', emissive: '#ffc070', emissiveIntensity: 2.5, transparent: true, opacity: .9 }), 6, 0, 0, 0, lan);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(.34, .3, 6), iron); cap.position.y = .44; lan.add(cap);
+  g.add(lan);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctx.glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .55 })); glow.scale.set(2.2, 2.2, 1); glow.position.y = 4; g.add(glow);
+  return g;
+}
+
+function fountain(ctx){ // Neptunbrunnen on Untermarkt
+  const g = new THREE.Group();
+  const stone = mat('#9a9284', { roughness: .9 });
+  const basin = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.5, .8, 8), stone); basin.position.y = .4; basin.castShadow = basin.receiveShadow = true; g.add(basin);
+  const water = new THREE.Mesh(new THREE.CircleGeometry(2.2, 8), new THREE.MeshStandardMaterial({ color: '#c8d8e8', roughness: .3, metalness: .1 })); water.rotation.x = -Math.PI / 2; water.position.y = .78; g.add(water); // frozen / snowy
+  cyl(.35, .5, 2.2, stone, 8, 0, 1.6, 0, g);
+  cyl(.9, .7, .25, stone, 8, 0, 2.8, 0, g);
+  // Neptune figure (stylised bronze)
+  const bronze = mat('#4f5f4a', { metalness: .7, roughness: .45 });
+  const f = new THREE.Group(); f.position.y = 2.9;
+  rbox(.42, .8, .3, .1, bronze, 0, .9, 0, f); rbox(.35, .7, .28, .1, bronze, 0, .35, 0, f);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.16, 12, 10), bronze); head.position.y = 1.45; f.add(head);
+  const arm = rbox(.1, .6, .1, .04, bronze, .28, 1.3, 0, f); arm.rotation.z = -.4;
+  cyl(.025, .025, 2.2, bronze, 6, .45, 1.6, 0, f);
+  for (const dx of [-.12, 0, .12]){ const p = new THREE.Mesh(new THREE.ConeGeometry(.03, .22, 6), bronze); p.position.set(.45 + dx, 2.75, 0); f.add(p); }
+  g.add(f);
+  // garland & lights around basin
+  for (let i = 0; i < 40; i++){ const a = i / 40 * Math.PI * 2; ctx.bulbs.add(new THREE.Vector3(Math.cos(a) * 2.5 + 0, .85, Math.sin(a) * 2.5).add(ctx._tmpOff || new THREE.Vector3()), .04, '#fff0c0', .2); }
+  return g;
+}
+
+export function buildWorld(scene, ctx){
+  ctx.slate = new THREE.MeshStandardMaterial({ map: T.slateTexture(), roughness: .7, metalness: .1 });
+  ctx.woodDark = T.woodTexture('#5a3220', true, 48);
+  ctx.woodLight = T.woodTexture('#c8924a', false, 40);
+  ctx.glowTex = T.glowSprite();
+
+  // sky dome
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), new THREE.MeshBasicMaterial({ map: T.skyTexture(), side: THREE.BackSide, fog: false, depthWrite: false }));
+  scene.add(sky);
+  // moon
+  const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glowSprite('230,235,255'), fog: false, transparent: true, depthWrite: false }));
+  moon.scale.set(40, 40, 1); moon.position.set(-120, 180, -260); scene.add(moon);
+
+  // ground: wet cobblestones
+  const cob = T.cobbleTextures(18);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ map: cob.map, bumpMap: cob.bump, bumpScale: 2.5, roughnessMap: cob.rough, roughness: .75, metalness: .15, color: '#b0a898' }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  // granite sidewalk band near facades
+  const walk = mat('#5c5852', { roughness: .7 });
+
+  // ---------- buildings ----------
+  const B = (o, x, z, ry) => { const b = building(o, ctx); b.position.set(x, 0, z); b.rotation.y = ry; scene.add(b); return b; };
+  // North side (behind stall, like in the photo)
+  B({ w: 8.5, h: 14, d: 10, floors: 4, cols: 5, color: '#e9e6de', trim: '#f6f3ec', windowStyle: 'pediment', lit: .35, dormers: 3, seed: 3, roofH: 5, quoins: true }, -5.5, -17, 0);
+  B({ w: 9, h: 10.5, d: 10, floors: 3, cols: 7, color: '#e3d6b8', trim: '#f2ead6', windowStyle: 'flat', lit: .55, dormers: 2, pediment: 3.4, seed: 7, roofH: 4 }, 3.4, -18, 0);
+  B({ w: 5, h: 13, d: 10, floors: 4, cols: 3, color: '#9c9a94', trim: '#c8c4ba', windowStyle: 'flat', lit: .4, dormers: 1, seed: 11, roofH: 5 }, 10.2, -16.5, 0);
+  const tw = tower(ctx); tw.position.set(-12, 0, -16); scene.add(tw);
+  B({ w: 7, h: 12, d: 10, floors: 4, cols: 4, color: '#ddd6c6', trim: '#efe8da', windowStyle: 'arch', lit: .3, dormers: 2, seed: 15, shop: true, rustic: true }, -17.5, -15, 0);
+  // East side – the red building from the photo and more
+  B({ w: 7, h: 16, d: 9, floors: 5, cols: 4, color: '#c2564d', trim: '#f2e6da', windowStyle: 'flat', lit: .5, dormers: 2, seed: 21, roofH: 5 }, 16, -10, -Math.PI / 2.6);
+  B({ w: 8, h: 13, d: 9, floors: 4, cols: 5, color: '#e8c26a', trim: '#fbf1d6', windowStyle: 'pediment', lit: .5, dormers: 3, seed: 23, shop: true }, 19.5, -1, -Math.PI / 2);
+  B({ w: 7, h: 14, d: 9, floors: 4, cols: 4, color: '#9fc2b0', trim: '#f0f2ea', windowStyle: 'arch', lit: .45, dormers: 2, seed: 29, shop: true, sign: 'Apotheke' }, 19.5, 7.5, -Math.PI / 2);
+  B({ w: 8, h: 12, d: 9, floors: 4, cols: 5, color: '#e9a983', trim: '#fff0e0', windowStyle: 'flat', lit: .55, dormers: 3, seed: 31, shop: true, sign: 'Café' }, 19.5, 15.5, -Math.PI / 2);
+  // West side
+  B({ w: 8, h: 13, d: 9, floors: 4, cols: 5, color: '#f0d9a2', trim: '#fff6e0', windowStyle: 'pediment', lit: .5, dormers: 3, seed: 37, shop: true }, -19.5, -6, Math.PI / 2);
+  B({ w: 7.5, h: 15, d: 9, floors: 5, cols: 4, color: '#b9c9dc', trim: '#f4f6f8', windowStyle: 'arch', lit: .5, dormers: 2, seed: 41, shop: true, sign: 'Ratsapotheke' }, -19.5, 2, Math.PI / 2);
+  B({ w: 8, h: 12, d: 9, floors: 4, cols: 5, color: '#d98c6a', trim: '#f8e8da', windowStyle: 'flat', lit: .5, dormers: 3, seed: 43, shop: true }, -19.5, 10, Math.PI / 2);
+  B({ w: 8, h: 14, d: 9, floors: 4, cols: 5, color: '#efe7c8', trim: '#ffffff', windowStyle: 'pediment', lit: .4, dormers: 2, seed: 47, shop: true }, -19.5, 18, Math.PI / 2);
+  // South side (what you see from behind the counter)
+  B({ w: 9, h: 15, d: 9, floors: 4, cols: 5, color: '#f0e2b6', trim: '#fff8e6', windowStyle: 'arch', lit: .55, dormers: 3, seed: 51, shop: true, rustic: true, sign: 'Flüsterbogen' }, -11, 24, Math.PI);
+  B({ w: 8, h: 13, d: 9, floors: 4, cols: 5, color: '#c4d6b0', trim: '#f5f8ee', windowStyle: 'pediment', lit: .5, dormers: 3, seed: 53, shop: true }, -2.5, 24, Math.PI);
+  B({ w: 8, h: 16, d: 9, floors: 5, cols: 5, color: '#e5b0a8', trim: '#fff2ee', windowStyle: 'flat', lit: .5, dormers: 2, seed: 57, shop: true, sign: 'Schwibbogen' }, 5.8, 24, Math.PI);
+  B({ w: 8, h: 12, d: 9, floors: 4, cols: 5, color: '#f2d27a', trim: '#fff7df', windowStyle: 'arch', lit: .6, dormers: 3, seed: 59, shop: true }, 14, 24, Math.PI);
+
+  // ---------- Christmas tree (behind the stall, left – like the photo) ----------
+  const treePos = new THREE.Vector3(-3.3, 0, -6.2);
+  const tree = christmasTree(ctx, 13.5, treePos); tree.position.copy(treePos); scene.add(tree);
+
+  // Fountain in the square
+  ctx._tmpOff = new THREE.Vector3(6, 0, 13);
+  const ft = fountain(ctx); ft.position.set(6, 0, 13); scene.add(ft);
+  ctx.colliders.push({ x: 6, z: 13, r: 3 });
+
+  // pale hut to the left of the stall (photo) and small trees to the right
+  const h1 = marketHut(ctx, { light: true, w: 3.4, snowRoof: false }); h1.position.set(-5.6, 0, -.2); h1.rotation.y = .12; scene.add(h1);
+  ctx.colliders.push({ x: -5.6, z: -.2, r: 2.2 });
+  for (const [x, z, h] of [[4.4, -1.2, 2.6], [5.4, .4, 2.1], [-4.2, 1.9, 1.6], [6.6, -2.4, 3]]){ const f = smallFir(h); f.position.set(x, 0, z); scene.add(f); ctx.firs.push(f); }
+  // high bistro table (right)
+  const tb = new THREE.Group(); cyl(.38, .38, .05, new THREE.MeshStandardMaterial({ map: ctx.woodDark }), 16, 0, 1.1, 0, tb); cyl(.05, .05, 1.1, mat('#3a2418'), 8, 0, .55, 0, tb); cyl(.3, .3, .04, mat('#3a2418'), 12, 0, .02, 0, tb);
+  tb.position.set(6.2, 0, 2.6); scene.add(tb); ctx.colliders.push({ x: 6.2, z: 2.6, r: .6 });
+
+  // other vendors around the square (facing into the square)
+  const huts = [
+    { label: 'Glühwein', x: -9, z: 6, ry: Math.PI / 2, inner: '#e06a40' },
+    { label: 'Bratwurst', x: -9, z: 11, ry: Math.PI / 2, inner: '#f0a050' },
+    { label: 'Lebkuchen', x: -9, z: 16, ry: Math.PI / 2, inner: '#e89850' },
+    { label: 'Langos', x: 12, z: 5, ry: -Math.PI / 2, inner: '#f0b060' },
+    { label: 'Crêpes', x: 12, z: 10, ry: -Math.PI / 2, inner: '#f0c070' },
+    { label: 'Kunsthandwerk', x: 12, z: 18, ry: -Math.PI / 2, inner: '#d8a060', w: 4.2 },
+    { label: 'Pulsnitzer', x: -2, z: 18.5, ry: Math.PI, inner: '#f09850' },
+    { label: 'Feuerzangenbowle', x: 3.5, z: 18.5, ry: Math.PI, inner: '#e07040', w: 4.4 },
+    { label: 'Oberlausitzer Käse', x: 9.6, z: -6.5, ry: -Math.PI / 3, inner: '#f0b868', w: 4 },
+    { label: 'Pyramide & Räuchermann', x: -10, z: -6, ry: Math.PI / 4, inner: '#e8a060', w: 4.4 },
+  ];
+  for (const h of huts){
+    const m = marketHut(ctx, h); m.position.set(h.x, 0, h.z); m.rotation.y = h.ry; scene.add(m);
+    ctx.colliders.push({ x: h.x, z: h.z, r: 2.4 });
+    // fascia lights on each hut
+    const w = h.w || 3.6; const a = new THREE.Vector3(-w / 2 - .1, 2.42, 1.55), b = new THREE.Vector3(w / 2 + .1, 2.42, 1.55);
+    a.applyAxisAngle(new THREE.Vector3(0, 1, 0), h.ry).add(m.position); b.applyAxisAngle(new THREE.Vector3(0, 1, 0), h.ry).add(m.position);
+    ctx.bulbs.addCurve(a, b, .12, 14, .035, '#ffd890', .2);
+    const glow = new THREE.PointLight('#ffae5a', 4, 6, 2); const gp = new THREE.Vector3(0, 1.6, 1.8).applyAxisAngle(new THREE.Vector3(0, 1, 0), h.ry).add(m.position); glow.position.copy(gp);
+    if (ctx.quality !== 'low') scene.add(glow);
+  }
+
+  // lamp posts
+  for (const [x, z] of [[-7.5, 3], [8, -3.5], [-6, 21], [16, 20], [-16, -10], [15.5, 12], [-3, 14]]){ const l = lampPost(ctx); l.position.set(x, 0, z); scene.add(l); ctx.colliders.push({ x, z, r: .4 }); }
+
+  // light chains across the square (catenaries between facades)
+  const chains = [
+    [[-15, 9, -12], [15, 9, -10]], [[-18, 9, 0], [18, 9, 2]], [[-18, 9, 8], [18, 9, 10]], [[-18, 9, 16], [18, 9, 18]],
+    [[-8, 9, -14], [-8, 9, 21]], [[8, 9, -14], [8, 9, 21]],
+  ];
+  for (const [a, b] of chains) ctx.bulbs.addCurve(new THREE.Vector3(...a), new THREE.Vector3(...b), 2.2, 70, .06, i => i % 3 ? '#ffd890' : '#fff4e0', .3);
+  // Herrnhut stars hanging along the chains (Upper Lusatia tradition!)
+  const starGeo = new THREE.IcosahedronGeometry(.35, 0);
+  const starMat = new THREE.MeshStandardMaterial({ color: '#fff0c8', emissive: '#ffd27a', emissiveIntensity: 3, toneMapped: false, flatShading: true });
+  const redStar = new THREE.MeshStandardMaterial({ color: '#ff6a5a', emissive: '#ff3a2a', emissiveIntensity: 2.5, toneMapped: false, flatShading: true });
+  const makeHerrnhut = (m) => { const g = new THREE.Group(); const core = new THREE.Mesh(starGeo, m); g.add(core);
+    const pos = starGeo.attributes.position; const seen = new Set();
+    for (let i = 0; i < pos.count; i++){ const v = new THREE.Vector3().fromBufferAttribute(pos, i).normalize(); const k = v.toArray().map(n => n.toFixed(2)).join(); if (seen.has(k)) continue; seen.add(k);
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(.12, .45, 4), m); sp.position.copy(v.clone().multiplyScalar(.42)); sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v); g.add(sp); }
+    return g; };
+  const hs = [[0, 6.8, 1], [-8, 6.8, 9], [8, 6.8, 9], [0, 6.8, 17], [-8, 6.8, -5], [8, 6.8, -5], [0, 6.8, 9]];
+  hs.forEach(([x, y, z], i) => { const s = makeHerrnhut(i % 3 === 1 ? redStar : starMat); s.position.set(x, y, z); scene.add(s); ctx.animated.push(t => s.rotation.y = t * .2 + i);
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctx.glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .6 })); gl.scale.set(3, 3, 1); gl.position.set(x, y, z); scene.add(gl); });
+
+  // snow piles along facades
+  const snowM = mat('#e9eef6', { roughness: .95 });
+  for (let i = 0; i < 40; i++){ const s = new THREE.Mesh(new THREE.SphereGeometry(Math.random() * .6 + .3, 8, 6), snowM); const side = i % 4; const t = Math.random() * 36 - 18;
+    const p = side === 0 ? [t, -12.2] : side === 1 ? [t, 19.5] : side === 2 ? [-15.2, t] : [15.2, t]; s.position.set(p[0], -.1, p[1]); s.scale.y = .35; s.receiveShadow = true; scene.add(s); }
+
+  return { ground, tree };
+}
+
+// Snow particles
+export function makeSnow(scene, count){
+  const geo = new THREE.BufferGeometry(); const p = new Float32Array(count * 3), v = new Float32Array(count);
+  for (let i = 0; i < count; i++){ p[i * 3] = (Math.random() - .5) * 50; p[i * 3 + 1] = Math.random() * 20; p[i * 3 + 2] = (Math.random() - .5) * 50 + 4; v[i] = .4 + Math.random() * .7; }
+  geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: .09, map: T.snowSprite(), transparent: true, depthWrite: false, opacity: .9, color: '#ffffff' }));
+  pts.frustumCulled = false;
+  pts.userData.update = (dt, t) => { for (let i = 0; i < count; i++){ p[i * 3 + 1] -= v[i] * dt; p[i * 3] += Math.sin(t * .7 + i) * dt * .25; if (p[i * 3 + 1] < 0) p[i * 3 + 1] = 20; } geo.attributes.position.needsUpdate = true; };
+  scene.add(pts); return pts;
+}
