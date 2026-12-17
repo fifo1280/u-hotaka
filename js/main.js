@@ -5,7 +5,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildWorld, makeSnow, Bulbs, mergeStatic } from './world.js';
 import { buildStall } from './stall.js';
-import { inRegion, inRink, RINK, lw } from './regions.js';
+import { inRink, RINK } from './regions.js';
+import { TOWN, loadTown } from './town.js';
 import { Character, loadFaces, randomLook, makeHotak, makeDawid, makeFPArms, HOTAK_LOOK } from './characters.js';
 import { Game, RECIPES } from './game.js';
 import { Player } from './player.js';
@@ -105,6 +106,7 @@ async function build(){
   setLoad(10, 'Dláždíme Untermarkt…'); await frame();
   bulbs = ctx.bulbs = new Bulbs(scene, 6000);
   await Promise.all([T_loadPhotos(), loadFaces()]);
+  await loadTown(); fixHubs();
   buildWorld(scene, ctx);
   setLoad(45, 'Stavíme stánek U Hoťáka…'); await frame();
   stall = app.stall = buildStall(scene, ctx);
@@ -117,7 +119,7 @@ async function build(){
   player.fp = makeFPArms(HOTAK_LOOK); for (const a of [player.fp.R, player.fp.L]){ a.mesh.material.emissive = new THREE.Color('#26262e'); } fpScene.add(player.fp.group); player.fp.group.visible = false; player.mode = isTouch ? 'fp' : 'fp';
   setLoad(80, 'Na trh přicházejí lidé…'); await frame();
   for (let i = 0; i < 44; i++){ const c = new Character(randomLook()); c.shadows(false); c.group.visible = false; scene.add(c.group); peds.push({ c, t: null, pause: 0, claimed: false, clear: 0, placed: false }); }
-  app.peds = peds;
+  app.peds = peds; app.town = TOWN; app.stepPeds = dt => updatePeds(dt);
   for (let i = 0; i < 9; i++){ const c = new Character(randomLook()); c.shadows(false); scene.add(c.group); skaters.push({ c, a: Math.random() * 6.28, sp: (.35 + Math.random() * .35) * (i % 2 ? 1 : -1), rx: 1.5 + Math.random() * (RINK.w / 2 - 3), rz: 2 + Math.random() * (RINK.d / 2 - 3.5), ph: Math.random() * 6 }); }
   game = app.game = new Game(app); game.setStaff(hotak, dawid, player);
   app.renderOrders = () => game.renderOrders();
@@ -127,10 +129,10 @@ async function build(){
 }
 
 // ambient pedestrians (they walk around the stall, never through it)
-const WANDER = [[-12, 4], [-12, 14], [10, 3], [9, 15], [-4, 10], [3, 7], [0, 15], [-14, -8], [13, -8], [6, -9], [-7, -9], [2, 18], [-5, 5.5], [6, 5]];
-// lane (Brüderstraße, crowded like in the photos) + Obermarkt, authored in local coordinates and rotated into the world
-[[-2.5, 24], [-2.5, 28], [-2.5, 31], [-2.5, 34], [-2.5, 26], [-2.5, 30], [-2.5, 36], [-2.5, 32],
- [-18, 45], [-10, 50], [8, 45], [10, 65], [-18, 70], [0, 76], [-5, 42], [12, 52], [-20, 60], [5, 80], [-14, 75], [-8, 52], [6, 70], [-3, 45], [14, 80], [-12, 68], [-4, 58], [0, 50]].forEach(([x, z]) => { const p = lw(x, z); WANDER.push([p.x, p.z]); });
+let HUBS = [[0, 9], [-8, 6], [8, 8], [-3, 24], [6, 26], [-6, 32], [10, 20], [-4, -10], [-40, -5], [-46, 20], [-28, 38], [-52, 5],
+  [28, 38], [34, 52], [40, 66], [46, 80], [52, 95], [58, 110], [64, 125], [70, 140], [75, 150], [62, 170], [88, 168], [75, 180], [100, 158], [112, 150]]
+  ;
+const fixHubs = () => HUBS.forEach(h => { if (!TOWN.clear(h[0], h[1], .8)){ const q = TOWN.near(h[0], h[1], 1, 5); if (q){ h[0] = q[0]; h[1] = q[1]; } } });
 const tmpV = new THREE.Vector3(); const SPOT_XZ = [[-1.5, 2.4], [1.5, 2.4]];
 function blocked(x, z, m = .9){
   for (const s of ctx.solids){ if (s.off) continue;
@@ -139,14 +141,25 @@ function blocked(x, z, m = .9){
   return false;
 }
 function pickTarget(p, near){
-  for (let k = 0; k < 14; k++){
-    let x, z;
-    if (near && k < 8){ const a = Math.random() * 6.28, r = 3 + Math.random() * 6; x = p.c.group.position.x + Math.cos(a) * r; z = p.c.group.position.z + Math.sin(a) * r; }
-    else { const w = WANDER[Math.floor(Math.random() * WANDER.length)]; x = w[0] + (Math.random() - .5) * 3; z = w[1] + (Math.random() - .5) * 3; }
-    if (!inRegion(x, z, .6) || (z < -8 && z < 0)) continue;
-    if (!blocked(x, z, 1.1) && Math.hypot(x - 0, z - 0) > 2.2) return p.t = new THREE.Vector3(x, 0, z);
+  const g = p.c.group.position;
+  for (let k = 0; k < 24; k++){
+    const a = Math.random() * 6.28, r = (near ? 3 : 4) + Math.random() * (near ? 8 : 16), x = g.x + Math.cos(a) * r, z = g.z + Math.sin(a) * r;
+    if (!TOWN.clear(x, z, .7) || blocked(x, z, 1.1) || Math.hypot(x, z) < 2.4) continue;
+    if (k < 16 && !TOWN.rayFree(g.x, g.z, x, z, .35)) continue;
+    return p.t = new THREE.Vector3(x, 0, z);
   }
-  return p.t = new THREE.Vector3(0, 0, 10);
+  return p.t = new THREE.Vector3(g.x, 0, g.z);
+}
+// put a pedestrian on a free spot near one of the hubs (preferably 14–55 m from the player)
+function placePed(p, far){
+  const px = player ? player.pos.x : 0, pz = player ? player.pos.z : 10;
+  for (let k = 0; k < 30; k++){
+    const h = HUBS[(Math.random() * HUBS.length) | 0], d = Math.hypot(h[0] - px, h[1] - pz);
+    if (far && (d < 16 || d > 60)) continue;
+    const q = TOWN.near(h[0], h[1], 0, 5, (x, z) => !blocked(x, z, .8) && Math.hypot(x - px, z - pz) > 10); if (!q) continue;
+    p.c.group.position.set(q[0], 0, q[1]); p.t = null; p.placed = true; return true;
+  }
+  return false;
 }
 function updatePeds(dt){
   const n = Math.min(peds.length, Math.max(app.settings.crowd, 0));
@@ -156,9 +169,12 @@ function updatePeds(dt){
     if (p.clear > 0){ p.clear -= dt; if (p.clear <= 0){ p.c.holding = false; p.c.isCustomer = false; p.c.hand.clear(); } }
     const g = p.c.group.position;
     if (!p.t){
-      if (!p.placed){ const a = WANDER[Math.floor(Math.random() * WANDER.length)]; for (let k = 0; k < 10; k++){ const x = a[0] + Math.random() * 3, z = a[1] + Math.random() * 3; if (!blocked(x, z, .8)){ g.set(x, 0, z); break; } } p.placed = true; }
+      if (!p.placed) placePed(p, false);
+      p.placed = true;
       pickTarget(p); p.pause = 0; p.px = g.x; p.pz = g.z; p.pt = 0; p.speed = 0;
     }
+    if (player && !p.far0) p.far0 = 0;
+    p.far0 = (p.far0 || 0) + dt; if (p.far0 > 2){ p.far0 = 0; const dd = Math.hypot(g.x - player.pos.x, g.z - player.pos.z); if (dd > 62 && placePed(p, true)){ p.prev = null; return; } }
     p.prev ??= new THREE.Vector3(); p.prev.copy(g);
     let want = 0;
     if (p.pause > 0){ p.pause -= dt; }
@@ -176,7 +192,7 @@ function updatePeds(dt){
         for (const c of game?.customers || []){ const cp = c.char.group.position, ox = g.x - cp.x, oz = g.z - cp.z, l = Math.hypot(ox, oz); if (l < 1.2 && l > 0){ s.x += ox / l * 1.6; s.z += oz / l * 1.6; } }
         for (const sp of SPOT_XZ){ const ox = g.x - sp[0], oz = g.z - sp[1], l = Math.hypot(ox, oz); if (l < 1.1 && l > 0){ s.x += ox / l * 1.6; s.z += oz / l * 1.6; } }
         if (player){ const ox = g.x - player.pos.x, oz = g.z - player.pos.z, l = Math.hypot(ox, oz); if (l < .9 && l > 0){ s.x += ox / l * 1.6; s.z += oz / l * 1.6; } }
-        s.y = 0; s.normalize(); want = p.spd ??= .9 + Math.random() * .5; g.addScaledVector(s, dt * want);
+        s.y = 0; s.normalize(); TOWN.steer(g, s, 1.2); want = p.spd ??= .9 + Math.random() * .5; g.addScaledVector(s, dt * want); TOWN.push(g, .35);
         const yaw = Math.atan2(s.x, s.z); let dy = yaw - p.c.group.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); p.c.group.rotation.y += dy * Math.min(1, dt * 7);
       }
     }

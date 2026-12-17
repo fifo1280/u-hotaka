@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 
 const R = .27;                       // player radius
-import { clampRegion, inRink } from './regions.js';
+import { inRink } from './regions.js';
+import { TOWN } from './town.js';
 const STALL = { x0: -3.25, x1: 3.25, z0: -1.55, z1: 1.55 }; // floor of the stall (raised .18)
 const DOOR_OUT = new THREE.Vector3(-4.1, 0, 0), DOOR_IN = new THREE.Vector3(-2.75, 0, 0);
 const v = new THREE.Vector3(), tmp = new THREE.Vector3();
@@ -99,7 +100,7 @@ export class Player {
       }
       for (const d of this.dyn) this.pushCircle(d.x, d.z, d.r);
     }
-    clampRegion(p);
+    TOWN.push(p, R + .05); { const b = TOWN.bounds; if (b){ p.x = Math.min(Math.max(p.x, b[0] + 5), b[1] - 5); p.z = Math.min(Math.max(p.z, b[2] + 5), b[3] - 5); } }
   }
   pushCircle(x, z, r){
     const p = this.pos, dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), m = r + R;

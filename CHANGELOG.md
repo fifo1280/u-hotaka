@@ -2,6 +2,16 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v5.8 – Skutečné Görlitz podle tvého modelu (gorlitz.glb)
+
+- **Celé město je teď skutečné:** 441 budov z tvého `gorlitz.glb` (OpenStreetMap půdorysy + výšky) – Untermarkt, Brüderstraße, Obermarkt, Fischmarkt, Reichenbacher Turm, Kaisertrutz, Rathaus s věží, Schönhof, Dreifaltigkeitskirche… Všechny ručně vymyšlené domy, falešná ulička i kulisa „skyline“ jsou pryč.
+- Model se převedl do lehkých souborů `assets/town.json` + `assets/town.bin` (~450 kB). Fasády mají okna (v noci se náhodně rozsvěcují), střechy taškové nebo zasněžené ploché, na střechách komíny se sněhem, pěší zóny mají světlejší dlažbu.
+- **Stánek U Hoťáka stojí na skutečném místě na Untermarktu**, Neptunbrunnen je přesně tam, kde je ve skutečnosti (~17 m před pultem). Ostatní stánky stojí podél skutečných fasád náměstí.
+- **Brüderstraße:** stany trhů podél celé uličky až na Obermarkt, **Corndogs** hned na ústí uličky u Schönhofu / Schlesisches Museum.
+- **Obermarkt:** Georgsbrunnen na svém místě, stánky kolem náměstí a **kluziště na ploše parkoviště** (24 × 13 m) s půjčovnou bruslí.
+- Světelné řetězy se natahují mezi skutečnými protějšími fasádami, lampy, jedličky a sněhové závěje stojí podél domů.
+- **Chození:** hráč, chodci i zákazníci se řídí maskou skutečných budov (nikdo neprojde zdí); chodci se rozmisťují kolem tebe, ať jsi na Untermarktu, v uličce nebo na Obermarktu. Zákazníci přicházejí jen odtamtud, odkud je na stánek přímo vidět.
+
 ## v5.7 – Větší Görlitz: Obermarkt, kluziště, Corndogs, nákupy u stánků
 
 - **Přestavba podle map a fotek:** Brüderstraße teď začíná u **Rathaustreppe** pod radniční věží (kamenné schody), vede na západ a je lemovaná špičatými stany stánků (Corndogs, Glühwein, kaštany, vafle, Quarkkeulchen) a davem lidí. Na konci je **Obermarkt** s **kluštěm** (bílé mantinely s červeným pruhem, reflektory) a v dálce štíhlá **Reichenbacher Turm** se zelenou kupolí. Kostel stojí na jižní straně náměstí.
