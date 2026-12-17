@@ -63,3 +63,12 @@ Klíč se ukládá jen do localStorage tvého prohlížeče a posílá se přím
 - `lib/` – Three.js r170 (lokálně, funguje i offline)
 
 Pozn.: Náměstí je stylizovaná rekonstrukce Untermarktu, ne přesný 1:1 sken.
+
+
+## v3 – rework
+- **První osoba** (myš se zamkne po kliknutí, WASD, Shift = běh, V = 3. osoba), ruce a držené věci vidíš před sebou.
+- **Žádný časový tlak ani honba za penězi** – příběh má za cíl obsloužit pár lidí a popovídat si s nimi (T / 💬).
+- **Lis na churros** se ovládá otáčením páky (kroužení myší / prstem), nalévání těsta a kakaa = drž E / levé tlačítko.
+- **Dveře stánku** (zaměř + E), zákazníci chodí po náměstí a sami si k pultu přijdou.
+- **Den / noc** – přepínač v menu a v nastavení.
+- Nové modely postav s oblečkem fiktivních značek, hustší náměstí (pyramida, lavičky, ohňové sudy, stromky).

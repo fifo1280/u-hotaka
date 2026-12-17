@@ -42,7 +42,13 @@ function churrosPress(){
   const lever2 = cyl(.009, .009, .16, C, 8, -.13, .66, -.02, g); lever2.rotation.z = Math.PI / 2;
   const grip2 = cyl(.016, .016, .07, K, 10, -.23, .66, -.02, g); grip2.rotation.z = Math.PI / 2;
   const grip3 = cyl(.012, .012, .05, K, 8, -.02, .73, -.08, g); grip3.rotation.x = -.6;
-  g.userData.anim = { rack, lever };
+  const crank = new THREE.Group(); crank.position.set(-.1, .66, -.02); g.add(crank);
+  const disc = cyl(.085, .085, .018, C, 20, 0, 0, 0, crank); disc.rotation.z = Math.PI / 2;
+  for (let i = 0; i < 3; i++){ const sp = box(.012, .16, .012, S, -.01, 0, 0, crank); sp.rotation.x = i * Math.PI / 3; }
+  const arm2 = box(.02, .02, .17, C, -.03, 0, .0, crank); arm2.position.set(-.03, .0, 0); arm2.rotation.x = 0;
+  const knob = cyl(.018, .018, .09, K, 12, -.075, .085, 0, crank); knob.rotation.z = Math.PI / 2;
+  const stem = cyl(.01, .01, .1, C, 8, -.04, .085, 0, crank); stem.rotation.z = Math.PI / 2;
+  g.userData.anim = { rack, lever, crank };
   return g;
 }
 
@@ -189,15 +195,16 @@ export function buildStall(scene, ctx){
   for (const x of [-W / 2 + .06, -.45, W / 2 - .06]) box(.13, EAVE, .13, dark, x, EAVE / 2, D / 2 + .08, g);
   for (const x of [-W / 2 + .06, W / 2 - .06]) box(.13, EAVE, .13, dark, x, EAVE / 2, -D / 2 + .06, g);
   box(.08, EAVE, D, dark, W / 2, EAVE / 2, 0, g);
-  box(.08, EAVE, .75, dark, -W / 2, EAVE / 2, -D / 2 + .375, g);          // left wall – back part
-  box(.08, EAVE, .7, dark, -W / 2, EAVE / 2, D / 2 - .35, g);              // left wall – front part
-  box(.08, EAVE - 2.1, 1.6, dark, -W / 2, 2.1 + (EAVE - 2.1) / 2, -.07, g); // header above the door
-  box(.1, .06, 1.6, darker, -W / 2 - .02, 2.08, -.07, g);
+  box(.08, EAVE, .8, dark, -W / 2, EAVE / 2, -D / 2 + .4, g);          // left wall – back part
+  box(.08, EAVE, .8, dark, -W / 2, EAVE / 2, D / 2 - .4, g);              // left wall – front part
+  box(.08, EAVE - 2.1, 1.4, dark, -W / 2, 2.1 + (EAVE - 2.1) / 2, 0, g); // header above the door
+  box(.1, .06, 1.4, darker, -W / 2 - .02, 2.08, 0, g);
+  box(.1, 2.1, .06, darker, -W / 2 - .01, 1.05, .72, g); box(.1, 2.1, .06, darker, -W / 2 - .01, 1.05, -.72, g); // door frame
   box(W, EAVE, .08, dark, 0, EAVE / 2, -D / 2, g);
   box(W - .2, EAVE - .2, .02, orange, 0, EAVE / 2 + .05, -D / 2 + .06, g).castShadow = false;
   box(.02, EAVE - .2, D - .2, orange, W / 2 - .06, EAVE / 2 + .05, 0, g).castShadow = false;
-  box(.02, EAVE - .2, .6, orange, -W / 2 + .06, EAVE / 2 + .05, -D / 2 + .4, g).castShadow = false;
-  box(.02, EAVE - .2, .55, orange, -W / 2 + .06, EAVE / 2 + .05, D / 2 - .37, g).castShadow = false;
+  box(.02, EAVE - .2, .7, orange, -W / 2 + .06, EAVE / 2 + .05, -D / 2 + .45, g).castShadow = false;
+  box(.02, EAVE - .2, .7, orange, -W / 2 + .06, EAVE / 2 + .05, D / 2 - .45, g).castShadow = false;
   box(W - .1, .05, D, mat('#3a2418'), 0, EAVE - .05, 0, g);
   // ---------- BACK work counter (stainless) ----------
   box(W - .2, BACK_Y - .05, .62, stainless, 0, (BACK_Y - .05) / 2 + .1, BACK_Z, g);
@@ -265,6 +272,19 @@ export function buildStall(scene, ctx){
   const pole2 = cyl(.03, .03, 2.6, mat('#6a6a6a', { metalness: .6 }), 6); pole2.rotation.z = .5; pole2.position.set(-W / 2 - .7, 3.3, D / 2 + .2); g.add(pole2);
   const fl2 = banner(ctx, T.bannerTexture('CHURROS', '#c8202f', 'churros'), .6, 1.2); fl2.position.set(-W / 2 - 1.1, 3.4, D / 2 + .2); fl2.rotation.z = .45; g.add(fl2);
 
+  // ---------- DOOR (hinged at the front post, swings outwards) ----------
+  const doorPivot = new THREE.Group(); doorPivot.position.set(-W / 2 - .02, 0, .7); doorPivot.userData.dynamic = true; g.add(doorPivot);
+  const leaf = new THREE.Group(); doorPivot.add(leaf);
+  const dwood = new THREE.MeshStandardMaterial({ map: ctx.woodDark, color: '#7a4a32', roughness: .7 });
+  box(.05, 2.02, 1.38, dwood, 0, 1.01, -.7, leaf);
+  for (const z of [-.25, -1.15]) box(.06, 1.3, .6, darker, 0, 1.0, z, leaf);                 // panels
+  box(.06, .05, 1.38, darker, 0, 1.55, -.7, leaf); box(.06, .05, 1.38, darker, 0, .5, -.7, leaf);
+  const dwin = new THREE.Mesh(new THREE.PlaneGeometry(.5, .6), new THREE.MeshStandardMaterial({ color: '#ffcf8a', emissive: '#ff9a40', emissiveIntensity: .8 })); dwin.rotation.y = -Math.PI / 2; dwin.position.set(-.032, 1.75, -.7); leaf.add(dwin);
+  const dsign = new THREE.Mesh(new THREE.PlaneGeometry(.5, .14), new THREE.MeshBasicMaterial({ map: T.labelTexture('PERSONAL · ZAMĚSTNANCI', '#2a1a12', '#f2d28a', 512, 96, '700 34px Fredoka, Arial') })); dsign.rotation.y = -Math.PI / 2; dsign.position.set(-.032, 1.35, -.7); leaf.add(dsign);
+  cyl(.018, .018, .16, chrome(), 10, -.05, 1.0, -1.25, leaf).rotation.x = Math.PI / 2; cyl(.014, .014, .06, chrome(), 8, -.03, 1.0, -1.18, leaf).rotation.z = Math.PI / 2;
+  cyl(.014, .014, .06, chrome(), 8, .03, 1.0, -1.18, leaf).rotation.z = Math.PI / 2;
+  const door = { pivot: doorPivot, open: false, t: 0, solid: { box: [-W / 2 - .06, -W / 2 + .06, -.7, .7], off: false } };
+
   // ---------- STATIONS on the back counter (spaced so nothing overlaps) ----------
   const stations = {};
   const place = (key, obj, x, y, z, ry = 0, label) => {
@@ -294,6 +314,8 @@ export function buildStall(scene, ctx){
   const slotPos = [[-1.52, FRONT_Y + .05, D / 2 - .27], [-1.2, FRONT_Y + .05, D / 2 - .27], [-.88, FRONT_Y + .05, D / 2 - .27]];
   rbox(.14, .1, .1, .01, mat('#f4f1ea', { roughness: .9 }), 1.0, FRONT_Y + .08, D / 2 - .15, g); // napkins
 
+  place('door', (() => { const d = new THREE.Group(); return d; })(), -W / 2 - .35, 1.2, 0);
+  stations.door.stand = new THREE.Vector3(-2.75, 0, 0); stations.door.isDoor = true;
   // invisible hit boxes for clicking/tapping
   for (const [k, s] of Object.entries(stations)){
     const hb = new THREE.Mesh(new THREE.BoxGeometry(.55, .6, .55), new THREE.MeshBasicMaterial({ visible: false })); hb.position.set(s.x, (s.z < 0 ? BACK_Y : FRONT_Y) + .3, s.z); hb.userData.station = k; g.add(hb); s.hit = hb;
@@ -305,9 +327,14 @@ export function buildStall(scene, ctx){
     { box: [-W / 2, W / 2, -D / 2, BACK_Z + .33] },                            // back counter
     { box: [-W / 2, W / 2, D / 2 - .62, D / 2 + .15] },                        // front counter
     { box: [W / 2 - .05, W / 2 + .05, -D / 2, D / 2 + .15] },                  // right wall
-    { box: [-W / 2 - .05, -W / 2 + .05, -D / 2, -D / 2 + .75] },               // left wall back part
-    { box: [-W / 2 - .05, -W / 2 + .05, D / 2 - .7, D / 2 + .15] },            // left wall front part
+    { box: [-W / 2 - .05, -W / 2 + .05, -D / 2, -D / 2 + .8] },               // left wall back part
+    { box: [-W / 2 - .05, -W / 2 + .05, D / 2 - .8, D / 2 + .15] },            // left wall front part
+    door.solid,
     { x: -W / 2 - .3, z: D / 2 + .16, r: .4 }, { x: W / 2 + .3, z: D / 2 + .16, r: .4 },
   );
-  return { group: g, stations, slotPos, W, D, sign, inside: { x0: -W / 2 + .1, x1: W / 2 - .1, z0: -D / 2 + .1, z1: D / 2 - .1 } };
+  const updateDoor = (dt, near) => {
+    const want = door.open ? 1.62 : 0; door.t += (want - door.t) * Math.min(1, dt * 5); door.pivot.rotation.y = door.t;
+    door.solid.off = door.t > .6;
+  };
+  return { group: g, stations, slotPos, W, D, sign, door, updateDoor, inside: { x0: -W / 2 + .1, x1: W / 2 - .1, z0: -D / 2 + .1, z1: D / 2 - .1 } };
 }

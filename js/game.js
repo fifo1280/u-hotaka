@@ -17,7 +17,7 @@ const PERF = [.8, 1.12], BURNT = 1.35, RAW = .65;
 export const STATIONS = {
   press: { e: '🔧', n: 'Lis na churros' }, fryer: { e: '🍳', n: 'Fritéza' }, sugar: { e: '🧂', n: 'Cukr se skořicí' },
   cone: { e: '🍦', n: 'Kornoutky a dipy' }, pan: { e: '🥞', n: 'Pánev na lívanečky' }, topping: { e: '🍓', n: 'Polevy' },
-  krapfen: { e: '🍩', n: 'Vitrína Apfelkrapfen' }, kakao: { e: '☕', n: 'Horká čokoláda' }, pass: { e: '🧺', n: 'Výdejní pult' },
+  krapfen: { e: '🍩', n: 'Vitrína Apfelkrapfen' }, kakao: { e: '☕', n: 'Horká čokoláda' }, pass: { e: '🧺', n: 'Výdejní pult' }, door: { e: '🚪', n: 'Dveře stánku' },
 };
 const NEEDS = { press: 'churros', fryer: 'churros', cone: 'churros', pan: 'poffertjes', topping: 'poffertjes', krapfen: 'apfelkrapfen', kakao: 'kakao' };
 const DIP = { none: '— bez dipu', cokolada: '🍫 Čokoláda', bila: '🤍 Bílá čokoláda', nutella: '🌰 Nutella', oreo: '🍪 Oreo', karamel: '🍯 Karamel' };
@@ -31,10 +31,10 @@ const PERSONAS = [
 ];
 const INSULT_WORDS = /kurw|debil|idiot|vole|kurv|spierd|pierd|arsch|blöd|stupid|fuck|shit|hovad|blbe|blbec|kretén|kreten|zmrd|dement|baran|pajac|cholera|klappe|scheiß|scheiss|moron|prdel|chuj|huj|głup|glup|osioł|osel|krava|kráva|dummkopf/i;
 export const RECIPES = {
-  churros: { icon: '🥖', name: 'Churros', steps: ['🔧 Naplň lis těstem', '🔧 Drž E (nebo tlačítko) a pusť v zelené zóně', '🍳 Smaž, dokud ručička není v zelené – pak vytáhni', '🧂 Obal v cukru se skořicí', '🍦 Dej do kornoutku a přidej dip', '✋ Podej zákazníkovi u pultu'] },
-  poffertjes: { icon: '🥞', name: 'Lívanečky (poffertjes)', steps: ['🥞 Nalij těsto do důlků pánve', '🥞 Až zezlátnou (zelená zóna), otoč je', '🥞 Druhou stranu sundej na tácek v zelené zóně', '🍓 Přidej polevu podle objednávky', '✋ Podej zákazníkovi'] },
+  churros: { icon: '🥖', name: 'Churros', steps: ['🔧 Naplň lis těstem', '🔄 Točit pákou lisu (kroužení myší / prstem) a včas ✂ odříznout (E) v zelené zóně', '🍳 Smaž, dokud ručička není v zelené – pak vytáhni', '🧂 Obal v cukru se skořicí', '🍦 Dej do kornoutku a přidej dip', '✋ Podej zákazníkovi u pultu'] },
+  poffertjes: { icon: '🥞', name: 'Lívanečky (poffertjes)', steps: ['🥞 Drž E a naleji těsto do důlků (zastav v zelené)', '🥞 Až zezlátnou (zelená zóna), otoč je', '🥞 Druhou stranu sundej na tácek v zelené zóně', '🍓 Přidej polevu podle objednávky', '✋ Podej zákazníkovi'] },
   apfelkrapfen: { icon: '🍩', name: 'Apfelkrapfen', steps: ['🍩 Vezmi 3 kusy z vitríny', '🧂 Posyp skořicovým cukrem', '✋ Podej zákazníkovi'] },
-  kakao: { icon: '☕', name: 'Horká čokoláda', steps: ['☕ Natoč z hrnce (2 s)', '✋ Podej zákazníkovi'] },
+  kakao: { icon: '☕', name: 'Horká čokoláda', steps: ['☕ Drž E a natoč čokoládu po okraj (zastav v zelené)', '✋ Podej zákazníkovi'] },
 };
 
 function itemMesh(it){
@@ -79,7 +79,7 @@ export class Game {
     this.k = { dough: 0, fryer: null, pan: null, krapfen: 12, jam: 0, busy: 0 };
     this.money = 0; this.rep = 50; this.running = false; this.dayT = 0; this.spawnT = 3; this.chatWith = null;
     this.stats = { served: 0, perfect: 0, lost: 0, insults: 0, tips: 0 };
-    this.time = 0; this.idleTalk = 25; this.target = null; this._sig = '';
+    this.time = 0; this.idleTalk = 25; this.target = null; this._sig = ''; this.hold = null; this.crankOn = false; this.cv = { x: 1, y: 0 };
     // bouncing guide arrow
     const am = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd24a').multiplyScalar(1.6), toneMapped: false });
     this.arrow = new THREE.Group(); const cone = new THREE.Mesh(new THREE.ConeGeometry(.09, .2, 4), am); cone.rotation.x = Math.PI; this.arrow.add(cone);
@@ -90,24 +90,29 @@ export class Game {
   setStaff(hotak, dawid, player){ this.hotak = hotak; this.dawid = dawid; this.player = player; dawid.home = new THREE.Vector3(2.85, 0, .35); dawid.goal = dawid.home.clone(); }
   start(mode, dayCfg){
     this.mode = mode; this.day = dayCfg; this.running = true; this.ended = false;
-    this.menu = dayCfg.menu; this.dayLen = { easy: 600, normal: 480, hard: 360 }[this.settings.difficulty] || 480;
-    if (mode === 'sandbox') this.dayLen = Infinity;
-    this.dayT = 0; this.spawnT = 4; this.dayMoney = 0; this.specialsLeft = [...(dayCfg.special || [])];
-    this.stats = { served: 0, perfect: 0, lost: 0, insults: 0, tips: 0 };
-    for (const c of this.customers) this.scene.remove(c.char.group); this.customers = [];
+    this.menu = dayCfg.menu; this.quota = mode === 'story' ? (dayCfg.serve || 5) : Infinity; this.chatQuota = mode === 'story' ? (dayCfg.chat || 0) : 0;
+    this.dayT = 0; this.spawnT = 3; this.dayMoney = 0; this.specialsLeft = [...(dayCfg.special || [])]; this.spawned = 0; this.specialAt = Math.ceil(this.quota * .35);
+    this.stats = { served: 0, perfect: 0, lost: 0, insults: 0, tips: 0, chats: 0 };
+    for (const c of [...this.customers]) this.dropCustomer(c); this.customers = [];
     this.held = null; this.slots = [null, null, null]; this.syncSlotMeshes();
     this.k = { dough: 0, fryer: null, pan: null, krapfen: 12, jam: 0, busy: 0 };
-    this.restocking = 0; this.pressing = false; this.target = null; this._sig = ''; this._objSig = '';
+    this.restocking = 0; this.hold = null; this.endCrank(); this.target = null; this._sig = ''; this._objSig = '';
     this.player.reset(-1.2, -.1, Math.PI); this.player.locked = false;
     this.dawid.group.position.set(2.85, .18, .35); this.dawid.goal = this.dawid.home.clone();
+    this.stall.door.open = false; this.stall.door.t = 0;
     this.renderHeld(); this.renderOrders(); this.closeChat(); this.updateKrapfen();
-    $('hGoal').textContent = mode === 'story' ? `Cíl € ${dayCfg.goal}` : 'Sandbox – volná hra';
-    $('hDay').textContent = mode === 'story' ? dayCfg.title.split('·')[0].trim() : 'Sandbox';
-    $('hTimeBar').parentElement.style.display = mode === 'story' ? '' : 'none';
+    $('hDay').textContent = mode === 'story' ? dayCfg.title.split('·')[0].trim() : 'Volná hra';
     this.planCache = this.plan(); this.renderObjective(this.planCache);
     this.updateHud();
   }
-  stop(){ this.running = false; this.closeChat(); this.pressing = false; $('prompt').classList.add('hidden'); this.arrow.visible = false; }
+  stop(){ this.running = false; this.closeChat(); this.hold = null; this.endCrank(); $('prompt').classList.add('hidden'); this.arrow.visible = false; $('cross').classList.remove('on'); }
+  // customers claimed from the wandering crowd go back to wandering; special guests are removed
+  dropCustomer(c){
+    if (c.ped){ this.releasePed(c); } else this.scene.remove(c.char.group);
+  }
+  releasePed(c){
+    const ped = c.ped; if (!ped) return; ped.claimed = false; ped.t = null; ped.pause = 0; ped.clear = 45; c.char.lookTarget = null; c.char.working = false;
+  }
 
   // ---------- UI ----------
   buildUI(){
@@ -117,6 +122,11 @@ export class Game {
     document.querySelectorAll('.chat-quick button').forEach(b => b.onclick = () => this.quick(b.dataset.q));
     // option buttons in the prompt (event delegation – the prompt is re-rendered only when it changes)
     const P = $('prompt');
+    const cr = $('crank'); let cid = null;
+    cr.addEventListener('pointerdown', e => { cid = e.pointerId; cr.setPointerCapture(e.pointerId); this.crankPoint(e.clientX, e.clientY); e.preventDefault(); });
+    cr.addEventListener('pointermove', e => { if (e.pointerId === cid) this.crankPoint(e.clientX, e.clientY); });
+    cr.addEventListener('pointerup', () => { cid = null; }); cr.addEventListener('pointercancel', () => { cid = null; });
+    $('crankCut').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); this.crankCut(); });
     P.addEventListener('pointerdown', e => { const b = e.target.closest('button[data-i]'); if (!b || b.disabled) return; e.preventDefault(); this.useOption(+b.dataset.i); });
     const up = () => this.releaseHold();
     P.addEventListener('pointerup', up); P.addEventListener('pointerleave', up); P.addEventListener('pointercancel', up);
@@ -126,7 +136,15 @@ export class Game {
     const it = this.held; $('heldIco').textContent = it ? MENU[it.type].icon : '🤲'; $('heldTxt').innerHTML = heldDesc(it);
     $('heldTrash').style.display = it ? '' : 'none'; $('held').classList.toggle('full', !!it);
     if (this.heldMesh){ this.heldMesh.parent?.remove(this.heldMesh); this.heldMesh = null; }
-    if (this.hotak){ this.hotak.holding = !!it; if (it){ this.heldMesh = itemMesh(it); this.heldMesh.scale.setScalar(1.5); this.heldMesh.position.set(0, -.05, .06); this.hotak.hand.add(this.heldMesh); } }
+    if (this.hotak){
+      this.hotak.holding = !!it; this.player.holding = !!it;
+      if (it){
+        this.heldMesh = itemMesh(it);
+        const fp = this.player.mode === 'fp' && this.player.fp;
+        if (fp){ this.heldMesh.scale.setScalar(1.7); this.heldMesh.rotation.x = -1.25; this.heldMesh.position.set(0, .02, -.02); this.player.fp.R.grip.add(this.heldMesh); }
+        else { this.heldMesh.scale.setScalar(1.5); this.heldMesh.position.set(0, -.05, .06); this.hotak.hand.add(this.heldMesh); }
+      }
+    }
     this._sig = '';
   }
   syncSlotMeshes(){
@@ -137,35 +155,33 @@ export class Game {
     this._sig = '';
   }
 
-  // ---------- interaction targets ----------
+  // ---------- interaction targets (first person: whatever the crosshair points at) ----------
   interactables(){
-    const list = [];
-    for (const [k, s] of Object.entries(this.stall.stations)){
+    const list = [], st = this.stall.stations;
+    for (const [k, s] of Object.entries(st)){
       if (!STATIONS[k]) continue;
       if (NEEDS[k] && !this.menu.includes(NEEDS[k])) continue;
       if (k === 'sugar' && !this.menu.includes('churros') && !this.menu.includes('apfelkrapfen')) continue;
-      list.push({ kind: 'station', key: k, x: s.x, z: s.stand.z, wx: s.x, wz: s.z });
+      list.push({ kind: 'station', key: k, p: new THREE.Vector3(s.x, s.obj.position.y + (k === 'door' ? 0 : .22), s.z), reach: k === 'door' ? 2.2 : 1.9, rad: k === 'door' ? .7 : .36, x: s.x, z: s.z });
     }
     for (const c of this.customers){
       if (c.state !== 'wait' && c.state !== 'order') continue;
       const p = c.char.group.position;
-      list.push({ kind: 'cust', c, key: 'c' + c.id, x: p.x, z: .5, wx: p.x, wz: p.z, inside: true });
-      list.push({ kind: 'cust', c, key: 'c' + c.id, x: p.x, z: p.z, wx: p.x, wz: p.z, outside: true, r: 1.3 });
+      list.push({ kind: 'cust', c, key: 'c' + c.id, p: new THREE.Vector3(p.x, 1.2, p.z), reach: 3.6, rad: .6, x: p.x, z: p.z });
     }
+    const d = this.dawid.group.position;
+    list.push({ kind: 'dawid', key: 'dawid', p: new THREE.Vector3(d.x, d.y + 1.2, d.z), reach: 2.4, rad: .5, x: d.x, z: d.z });
     return list;
   }
   findTarget(){
-    const P = this.player.pos, fw = this.player.forward(), inside = insideStall(P);
-    let best = null, bd = 1e9;
+    const eye = this.player.eye(), dir = this.player.lookDir(), inside = insideStall(this.player.pos);
+    let best = null, bs = 1e9;
     for (const it of this.interactables()){
-      if (it.inside && !inside) continue; if (it.outside && inside) continue;
-      if (it.kind === 'station' && !inside) continue;
-      const d = Math.hypot(it.x - P.x, it.z - P.z);
-      if (d > (it.r || .85)) continue;
-      // the object must not be behind the player
-      const ox = it.wx - P.x, oz = it.wz - P.z, ol = Math.hypot(ox, oz) || 1;
-      const dot = (ox * fw.x + oz * fw.z) / ol; if (dot < -.35 && d > .3) continue;
-      const score = d - dot * .25; if (score < bd){ bd = score; best = it; }
+      if (it.kind !== 'cust' && it.key !== 'door' && !inside) continue;
+      const to = it.p.clone().sub(eye), dist = to.length(); if (dist > it.reach || dist < .05) continue;
+      const dot = to.dot(dir) / dist; if (dot < .5) continue;
+      const perp = dist * Math.sqrt(Math.max(0, 1 - dot * dot)); if (perp > it.rad + .24) continue;
+      const sc = perp / it.rad + dist * .04; if (sc < bs){ bs = sc; best = it; }
     }
     return best;
   }
@@ -174,22 +190,34 @@ export class Game {
     const K = this.k, h = this.held, need = this.planCache?.need, o = [];
     let info = '', meter = null;
     const add = (label, fn, dis, extra = {}) => o.push({ label, fn, dis: !!dis, ...extra });
+    if (t.kind === 'dawid'){
+      info = '👨 <b>Dawid Kazimierski</b> – tvůj táta';
+      add('💬 Popovídat s tátou', () => { this.dawidSay(pick([...DAWID.idle, ...DAWID.money])); this.dawid.setEmote('happy', 1.5); });
+      if (K.krapfen < 6 && !(this.restocking > 0) && this.menu.includes('apfelkrapfen')) add('🍩 Doplň vitrínu, tati!', () => this.restock());
+      return { o, info };
+    }
     if (t.kind === 'cust'){
       const c = t.c, ok = this.findServe(c);
       info = `${FLAGS[c.lang]} <b>${esc(c.name)}</b> chce: ` + c.order.map((x, i) => `<span class="${c.got[i] ? 'done' : ''}">${MENU[x.type].icon} ${itemLabel(x)}</span>`).join(' + ');
       if (c.state === 'wait') add(ok ? '✋ Podat ' + itemLabel(c.order[ok[1]]) : h && complete(h) ? '✋ Podat (tohle si neobjednal/a)' : '✋ Podat (nemáš hotové)', () => this.serve(c), !ok);
       else info += '<br><i>objednává…</i>';
-      add('💬 Mluvit / nadávat', () => this.openChat(c));
+      add('💬 Popovídat si / nadávat', () => this.openChat(c));
       return { o, info };
     }
     const k = t.key;
-    if (k === 'press'){
+    if (k === 'door'){
+      const d = this.stall.door; add(d.open ? '🚪 Zavřít dveře' : '🚪 Otevřít dveře', () => { d.open = !d.open; Audio.play('click'); });
+      info = 'Dveře vedou z pracovního prostoru ven na náměstí.';
+    } else if (k === 'press'){
       if (K.jam > 0) info = `⚠️ Lis se zasekl! Táta ho opravuje… ${Math.ceil(K.jam)} s`;
-      else if (K.dough <= 0) add('🥣 Naplnit těsto (4 porce)', () => this.doBusy(1.2, () => { K.dough = 4; Audio.play('pour'); }, 'Plním lis těstem…'));
+      else if (this.crankOn){
+        info = `🔄 <b>Toč pákou</b> – krouž ${this.app.isTouch ? 'prstem v kruhu' : 'myší dokola'} · v <b class="g">zelené</b> zmáčkni <b>E</b>`;
+        meter = { q: this.crankProg, a: .55, b: .85, max: 1.1 };
+        add('✂️ Odříznout churros', () => this.crankCut());
+      } else if (K.dough <= 0) add('🥣 Naplnit lis těstem (4 porce)', () => this.doBusy(1.2, () => { K.dough = 4; Audio.play('pour'); }, 'Plním lis těstem…'));
       else {
-        info = `Těsto: ${'●'.repeat(K.dough)}${'○'.repeat(4 - K.dough)} · drž a pusť v <b class="g">zelené</b>`;
-        meter = { q: this.pressQ || 0, a: .55, b: .85, max: 1.1 };
-        add(K.fryer ? '🍳 Fritéza je plná – vytáhni churros' : '⬇️ Držet = tlačit těsto', null, !!K.fryer, { hold: true });
+        info = `Těsto: ${'●'.repeat(K.dough)}${'○'.repeat(4 - K.dough)} · pákou se vytlačuje těsto do oleje`;
+        add(K.fryer ? '🍳 Fritéza je plná – vytáhni churros' : '🔄 Chytit pákou a točit', () => this.startCrank(), !!K.fryer);
       }
     } else if (k === 'fryer'){
       if (!K.fryer) info = 'Fritéza je prázdná. Vytlač těsto lisem 🔧 (vlevo).';
@@ -209,7 +237,8 @@ export class Game {
       } else info = 'Sem přijde churros obalené v cukru.';
     } else if (k === 'pan'){
       const p = K.pan;
-      if (!p) add('🫗 Nalít těsto do důlků', () => this.doBusy(1.4, () => { K.pan = { side: 'A', t: 0, qa: 0 }; Audio.play('pour'); }, 'Liju těsto…'));
+      if (this.hold?.kind === 'pan'){ info = '🫗 Lij těsto do důlků – <b>pusť E</b> v zelené'; meter = { q: this.hold.q, a: .7, b: 1, max: 1.25 }; add('⬆ Pusť = přestat lít', () => this.releaseHold()); }
+      else if (!p) add('🫗 Držet = lít těsto do důlků', () => this.startHold('pan'), false, { hold: true });
       else { const max = p.side === 'A' ? PAN_A : PAN_B, q = p.t / max; info = `Strana ${p.side === 'A' ? '1' : '2'}: <b>${qWord(q)}</b>`; meter = { q, a: PERF[0], b: PERF[1], max: 1.6 };
         if (p.side === 'A') add('🔄 Otočit vidličkou', () => this.doBusy(.9, () => { p.qa = q; p.side = 'B'; p.t = 0; Audio.play('click'); }, 'Otáčím…'), q < .4);
         else { add('🍽 Sundat na tácek', () => this.takePan(), !!h); if (h) info += ' · <i>nejdřív odlož, co držíš</i>'; } }
@@ -225,7 +254,8 @@ export class Game {
       add('🍩 Vzít 3 kusy', () => { K.krapfen -= 3; this.held = { type: 'apfelkrapfen', sugar: false, q: .95 }; this.renderHeld(); this.updateKrapfen(); Audio.play('click'); }, K.krapfen < 3 || !!h);
       if (K.krapfen < 6 && !(this.restocking > 0)) add('👨 Táto, doplň vitrínu!', () => this.restock());
     } else if (k === 'kakao'){
-      add('☕ Natočit horkou čokoládu', () => this.doBusy(2, () => { this.held = { type: 'kakao', v: 'none', q: .95 }; Audio.play('pour'); this.renderHeld(); }, 'Točím čokoládu…'), !!h);
+      if (this.hold?.kind === 'kakao'){ info = '☕ Plním hrnek – <b>pusť E</b> těsně před okrajem'; meter = { q: this.hold.q, a: .75, b: 1, max: 1.25 }; add('⬆ Pusť = zastavit', () => this.releaseHold()); }
+      else add('☕ Držet = natočit horkou čokoládu', () => this.startHold('kakao'), !!h, { hold: true });
     } else if (k === 'pass'){
       const free = this.slots.indexOf(null);
       if (h) add('📥 Odložit na výdej', () => { this.slots[free] = this.held; this.held = null; this.syncSlotMeshes(); this.renderHeld(); Audio.play('click'); }, free < 0);
@@ -237,18 +267,40 @@ export class Game {
   useOption(i){
     if (!this.running || !this.target || this.k.busy > 0) return;
     const opt = this.curOpts?.[i]; if (!opt || opt.dis) return;
-    if (opt.hold){ if (!this.pressing){ this.pressing = true; this.pressQ = 0; this.player.locked = true; this.hotak.working = true; Audio.play('press'); } return; }
     Audio.play('click'); opt.fn(); this._sig = '';
   }
-  releaseHold(){ if (!this.pressing) return; this.pressing = false; this.player.locked = false; this.hotak.working = false; this.extrude(this.pressQ); }
+  // --- hold-to-pour mechanics (pan, hot chocolate)
+  startHold(kind){ if (this.hold || this.k.busy > 0) return; this.hold = { kind, q: 0 }; this.player.locked = true; this.player.working = true; Audio.play('pour'); this._sig = ''; }
+  releaseHold(){
+    const h = this.hold; if (!h) return;
+    this.hold = null; this.player.locked = false; this.player.working = false; this._sig = '';
+    const q = h.q, good = q >= .7 && q <= 1.05, size = good ? 1 : q < .7 ? .6 + q * .5 : .8;
+    if (h.kind === 'pan'){ if (q < .15) return; this.k.pan = { side: 'A', t: 0, qa: 0, fill: Math.min(1, q / .9), size }; this.app.toast(good ? 'Pěkně naplněno! 👌' : q < .7 ? 'Málo těsta…' : 'Přetekla jsi to!', good ? 'good' : 'bad'); }
+    else if (h.kind === 'kakao'){ if (q < .15) return; this.held = { type: 'kakao', v: 'none', q: .95, size }; Audio.play('pour'); this.renderHeld(); this.app.toast(good ? 'Akorát! ☕' : q < .7 ? 'Poloprázdný hrnek…' : 'Přetekla… 💦', good ? 'good' : 'bad'); }
+  }
+  releaseHoldKey(){ if (this.hold) this.releaseHold(); }
   usePrimary(){ const i = (this.curOpts || []).findIndex(o => !o.dis); if (i >= 0) this.useOption(i); else if (this.target?.kind === 'cust') this.openChat(this.target.c); }
+  // --- crank (the press lever): circle the mouse / finger, cut at the right length
+  startCrank(){ if (this.crankOn || this.k.dough <= 0 || this.k.fryer) return; this.crankOn = true; this.crankAng = 0; this.crankTurn = 0; this.crankProg = 0; this.crankPrev = null; this.cv = { x: 1, y: 0 }; this.player.locked = true; this.player.working = false; $('crank').classList.remove('hidden'); this.crankUI(); this.app.uiCrank?.(true); Audio.play('press'); this._sig = ''; }
+  endCrank(){ if (!this.crankOn) return; this.crankOn = false; this.player.locked = false; this.player.arm.crank = null; $('crank').classList.add('hidden'); this.app.uiCrank?.(false); this._sig = ''; }
+  crankMove(dx, dy){ if (!this.crankOn) return; const c = this.cv; c.x += dx / 55; c.y += dy / 55; this._crank(); }
+  crankPoint(x, y){ if (!this.crankOn) return; const r = $('crank').getBoundingClientRect(); const c = this.cv; c.x = (x - (r.left + r.width / 2)) / (r.width * .35); c.y = (y - (r.top + r.height / 2)) / (r.height * .35); this._crank(); }
+  _crank(){
+    const c = this.cv, l = Math.hypot(c.x, c.y); if (l > 1){ c.x /= l; c.y /= l; }
+    if (l < .3){ this.crankPrev = null; this.crankUI(); return; }
+    const a = Math.atan2(c.y, c.x);
+    if (this.crankPrev != null){ let d = a - this.crankPrev; d = Math.atan2(Math.sin(d), Math.cos(d)); this.crankAng += d; this.crankTurn += Math.abs(d); this.crankProg = Math.min(1.1, this.crankTurn / (Math.PI * 2 * 3)); }
+    this.crankPrev = a; this.crankUI();
+  }
+  crankUI(){ const k = $('crankKnob'); if (k) k.style.transform = `translate(${this.cv.x * 44}px, ${this.cv.y * 44}px)`; }
+  crankCut(){ if (!this.crankOn) return; const q = this.crankProg; this.endCrank(); if (q < .08){ this.app.toast('Nejdřív zatoč pákou 🔄', 'gold'); return; } this.extrude(q); }
   renderPrompt(){
     const P = $('prompt'), t = this.target;
     if (!t || !this.running){ if (!P.classList.contains('hidden')) P.classList.add('hidden'); this.curOpts = null; this._sig = ''; return; }
     const busy = this.k.busy > 0;
     const { o, info, meter } = busy ? { o: [], info: `⏳ ${this.busyLabel || 'Pracuju…'}`, meter: null } : this.options(t);
     this.curOpts = o;
-    const head = t.kind === 'cust' ? '🧍 Zákazník' : `${STATIONS[t.key].e} ${STATIONS[t.key].n}`;
+    const head = t.kind === 'cust' ? '🧍 Zákazník' : t.kind === 'dawid' ? '👨 Táta' : `${STATIONS[t.key].e} ${STATIONS[t.key].n}`;
     const sig = t.key + '|' + busy + '|' + info.replace(/\d+ s/, '') + '|' + o.map(x => x.label + x.dis).join(',') + '|' + !!meter;
     if (sig !== this._sig){
       this._sig = sig;
@@ -266,11 +318,11 @@ export class Game {
     }
     if (busy && this.busyEl) this.busyEl.style.width = (100 - this.k.busy / this.busyMax * 100) + '%';
   }
-  doBusy(t, fn, label){ if (this.k.busy > 0) return; this.k.busy = t; this.busyMax = t; this.busyLabel = label; this.busyFn = fn; this.hotak.working = true; this.player.locked = true; this._sig = ''; }
+  doBusy(t, fn, label){ if (this.k.busy > 0) return; this.k.busy = t; this.busyMax = t; this.busyLabel = label; this.busyFn = fn; this.player.working = true; this.player.locked = true; this._sig = ''; }
   extrude(q){
     if (this.k.fryer || this.k.dough <= 0) return;
     this.k.dough--; const good = q >= .55 && q <= .85; const lenQ = good ? 1 : q < .55 ? .75 : .85;
-    this.k.fryer = { t: 0, len: lenQ }; this.pressQ = 0; Audio.play('pour'); Audio.sizzle(true);
+    this.k.fryer = { t: 0, len: lenQ }; Audio.play('pour'); Audio.sizzle(true);
     this.app.toast(good ? 'Pěkná porce! 👌' : q < .55 ? 'Krátké… (menší porce)' : 'Moc dlouhé!', good ? 'good' : 'bad');
     if (this.settings.vibe) navigator.vibrate?.(30);
     this._sig = '';
@@ -286,7 +338,7 @@ export class Game {
     const p = this.k.pan; if (!p || this.held) return;
     const qb = p.t / PAN_B; this.k.pan = null;
     const q = (p.qa > BURNT || qb > BURNT) ? 1.4 : (p.qa < RAW || qb < RAW) ? .6 : (p.qa + qb) / 2;
-    this.held = { type: 'poffertjes', v: null, q }; this.renderHeld(); this.app.toast('Lívanečky: ' + qWord(q), qScore(q) >= .9 ? 'good' : 'bad');
+    this.held = { type: 'poffertjes', v: null, q, size: p.size ?? 1 }; this.renderHeld(); this.app.toast('Lívanečky: ' + qWord(q), qScore(q) >= .9 ? 'good' : 'bad');
   }
   restock(){ if (this.restocking > 0) return; this.restocking = 8; this.dawidSay(pick(DAWID.restock)); this.dawid.goal = new THREE.Vector3(1.82, 0, -.4); }
   updateKrapfen(){ const kr = this.stall.stations.krapfen.obj.userData.anim.kr; kr.count = Math.max(0, Math.min(16, this.k.krapfen + 4)); }
@@ -296,25 +348,26 @@ export class Game {
     const waiting = this.customers.filter(c => c.state === 'wait').sort((a, b) => a.patience / a.patienceMax - b.patience / b.patienceMax);
     const h = this.held, K = this.k;
     for (const c of waiting){ const s = this.findServe(c); if (s) return { cust: c, need: c.order[s[1]], type: c.order[s[1]].type, stage: 99, target: { cust: c }, text: `✋ Podej ${itemLabel(c.order[s[1]])} – ${c.name} (dojdi k pultu, E)` }; }
+    for (const c of waiting){ if (!c.chatted && c.state === 'wait' && Math.random() < 0 ) return null; }
     let cust = null, need = null;
     for (const c of waiting){ const i = c.got.findIndex((g, j) => !g && !this.slots.some(s => matches(s, c.order[j]))); if (i >= 0){ cust = c; need = c.order[i]; break; } }
     if (h && complete(h)) return { cust, need, type: h.type, stage: 99, target: { key: 'pass' }, text: 'Tohle teď nikdo nechce – 🧺 odlož na výdej (nebo X = vyhodit)' };
     const type = h ? h.type : need?.type;
-    if (!type) return { text: this.customers.length ? 'Zákazník jde k pultu… připrav si těsto do lisu 🔧' : 'Čekáme na zákazníky – připrav si těsto do lisu 🔧', target: this.menu.includes('churros') && K.dough <= 0 ? { key: 'press' } : null, stage: -1 };
+    if (!type) return { text: this.customers.length ? 'Zákazník jde k pultu… zatím si připrav těsto do lisu 🔧' : 'Nikam nespěcháme. Připrav lis 🔧, popovídej s tátou 👨 nebo vyjdi dveřmi 🚪 na náměstí', target: this.menu.includes('churros') && K.dough <= 0 ? { key: 'press' } : null, stage: -1 };
     const R = { type, cust, need };
     if (type === 'churros'){
       if (h?.type === 'churros'){ R.stage = !h.sugar ? 3 : 4; R.target = { key: !h.sugar ? 'sugar' : 'cone' }; R.text = !h.sugar ? '🧂 Obal churros v cukru' : !h.cone ? '🍦 Dej churros do kornoutku' : `🍦 Přidej dip: ${need?.type === 'churros' ? (VARIANT_CS[need.v] || 'bez dipu') : 'podle chuti'}`; }
       else if (K.fryer){ const q = K.fryer.t / FRY_TIME; R.stage = 2; R.target = { key: 'fryer' }; R.text = q < PERF[0] ? '🍳 Smaží se… počkej na zelenou zónu' : '🍳 Vytáhni churros z fritézy – TEĎ!'; }
       else if (K.jam > 0){ R.stage = 1; R.target = { key: 'press' }; R.text = '⚙️ Lis se zasekl – mezitím udělej něco jiného'; }
-      else { R.stage = K.dough > 0 ? 1 : 0; R.target = { key: 'press' }; R.text = K.dough > 0 ? '🔧 Drž E u lisu a pusť v zelené zóně' : '🔧 Naplň lis těstem'; }
+      else { R.stage = K.dough > 0 ? 1 : 0; R.target = { key: 'press' }; R.text = K.dough > 0 ? '🔄 U lisu toč pákou (kroužení myší) a v zelené zmáčkni E' : '🔧 Naplň lis těstem'; }
     } else if (type === 'poffertjes'){
       if (h?.type === 'poffertjes'){ R.stage = 3; R.target = { key: 'topping' }; R.text = `🍓 Poleva: ${need?.type === 'poffertjes' ? VARIANT_CS[need.v] : 'podle chuti'}`; }
-      else if (!K.pan){ R.stage = 0; R.target = { key: 'pan' }; R.text = '🥞 Nalij těsto na pánev'; }
+      else if (!K.pan){ R.stage = 0; R.target = { key: 'pan' }; R.text = '🥞 Drž E u pánve a lij těsto do důlků'; }
       else { const q = K.pan.t / (K.pan.side === 'A' ? PAN_A : PAN_B); R.stage = K.pan.side === 'A' ? 1 : 2; R.target = { key: 'pan' }; R.text = q < PERF[0] ? '🥞 Peče se… počkej na zelenou' : K.pan.side === 'A' ? '🥞 Otoč lívanečky!' : '🥞 Sundej lívanečky na tácek!'; }
     } else if (type === 'apfelkrapfen'){
       if (h?.type === 'apfelkrapfen'){ R.stage = 1; R.target = { key: 'sugar' }; R.text = '🧂 Posyp Apfelkrapfen skořicovým cukrem'; }
       else { R.stage = 0; R.target = { key: 'krapfen' }; R.text = K.krapfen < 3 ? '🍩 Vitrína je prázdná – požádej tátu o doplnění' : '🍩 Vezmi 3 Apfelkrapfen z vitríny'; }
-    } else { R.stage = 0; R.target = { key: 'kakao' }; R.text = '☕ Natoč horkou čokoládu'; }
+    } else { R.stage = 0; R.target = { key: 'kakao' }; R.text = '☕ Drž E a natoč čokoládu po okraj'; }
     return R;
   }
   renderObjective(p){
@@ -330,12 +383,12 @@ export class Game {
     if (!tg) return null;
     if (tg.cust){ const p = tg.cust.char.group.position; return new THREE.Vector3(p.x, 2.25, p.z); }
     const s = this.stall.stations[tg.key]; if (!s) return null;
-    return new THREE.Vector3(s.x, (s.z < 0 ? 1.0 : 1.1) + .75, s.z);
+    return new THREE.Vector3(s.x, s.obj.position.y + .8, s.z);
   }
   // walk to a station / customer (click or tap in the world)
   walkToStation(k){
-    const s = this.stall.stations[k]; if (!s || !this.running || !STATIONS[k]) return;
-    this.player.goTo(new THREE.Vector3(s.x, 0, s.stand.z), s.z < 0 ? Math.PI : 0);
+    const s = this.stall.stations[k]; if (!s || !this.running || !STATIONS[k] || this.crankOn) return;
+    this.player.goTo(new THREE.Vector3(s.x, 0, s.stand.z), s.z < 0 ? Math.PI : 0, () => { const e = this.player.eye(), dz = Math.hypot(s.x - e.x, s.z - e.z) || 1; this.player.camPitch = Math.max(.1, Math.atan2(e.y - (s.obj.position.y + .8), dz)); });
   }
   walkToCustomer(c){
     const p = c.char.group.position;
@@ -344,33 +397,43 @@ export class Game {
   }
 
   // ---------- customers ----------
+  // pick one of the people strolling around the square and turn them into a customer
+  claimPed(){
+    const peds = (this.app.peds || []).filter(p => !p.claimed && p.c.group.visible);
+    if (!peds.length) return null;
+    const P = this.player.pos; let best = null, bd = 1e9;
+    for (const p of peds){ const d = p.c.group.position.distanceTo(P); if (d > 6 && d < bd){ bd = d; best = p; } }   // somebody who has to walk over
+    return best || pick(peds);
+  }
   spawnCustomer(special){
-    const busy = this.customers.filter(c => c.state !== 'leaving').length; if (!special && busy >= 5) return;
+    const busy = this.customers.filter(c => c.state !== 'leaving').length; if (!special && busy >= 3) return;
     const langs = this.settings.langs?.length ? this.settings.langs : ['de', 'pl', 'cs', 'en'];
-    let c;
+    let c, ped = null;
     if (special){
       const S = SPECIALS[special];
-      const look = randomLook(S.look); if (special === 'inspector'){ look.coat = { type: 'long', color: '#3a3a40', color2: '#2a2a2a' }; look.hat = { type: 'trilby', color: '#2a2a2a', color2: '#5a5a5a' }; look.glasses = true; look.bag = 'tote'; }
-      if (special === 'schulze'){ look.hat = { type: 'flatcap' }; look.coat = { type: 'peacoat', color: '#4a3a2a', color2: '#3a2a1a' }; look.glasses = true; look.mustache = true; }
-      if (special === 'influencer'){ look.hair = { style: 'ponytail', color: '#e8a0c0' }; look.coat = { type: 'puffer', color: '#ff6a9a', color2: '#ffffff' }; look.hat = { type: 'earmuffs', color: '#ffffff', color2: '#ff6a9a' }; }
-      if (special === 'mama'){ look.hair = { style: 'bob', color: '#a83a2a' }; look.coat = { type: 'fur', color: '#5a3a2a', color2: '#e8dcc8' }; look.hat = { type: 'none' }; look.scarf = '#c8202f'; }
+      const look = randomLook(S.look);
+      if (special === 'inspector'){ look.top = { type: 'coat', color: '#3a3a40', color2: '#2a2a2a', brand: null }; look.hat = { type: 'flatcap', color: '#2a2a2a', color2: '#5a5a5a' }; look.glasses = '#1a1a1a'; look.bag = 'tote'; look.scarf = '#8a8a8a'; }
+      if (special === 'schulze'){ look.hat = { type: 'flatcap' }; look.top = { type: 'wool', color: '#4a3a2a', color2: '#3a2a1a', brand: null }; look.glasses = '#6a4a2a'; look.mustache = true; }
+      if (special === 'influencer'){ look.hair = { style: 'ponytail', color: '#e8a0c0' }; look.top = { type: 'puffer', color: '#ff6a9a', color2: '#ffffff', brand: 'drip' }; look.hat = { type: 'earmuffs', color: '#ffffff', color2: '#ff6a9a' }; }
+      if (special === 'mama'){ look.hair = { style: 'bob', color: '#a83a2a' }; look.top = { type: 'parka', color: '#5a3a2a', color2: '#e8dcc8', brand: null, fur: true, hood: true }; look.hat = { type: 'none' }; look.scarf = '#c8202f'; }
       c = { special, name: S.name, lang: S.lang, persona: S.persona, kind: S.rude ? 'rude' : 'special', patienceF: S.patience, order: S.order.map(o => ({ ...o })), look, reward: S.reward, inspector: S.inspector, introLine: S.intro };
     } else {
-      const lang = pick(langs); const look = randomLook(); const [kind, persona, pf] = pick(PERSONAS);
+      ped = this.claimPed();
+      const lang = pick(langs); const look = ped ? ped.c.look : randomLook(); const [kind, persona, pf] = pick(PERSONAS);
       const nm = pick(NAMES[lang][look.female ? 'f' : 'm']);
-      if (/^(Oma|Opa|Babcia|Dziadek|Babička|Děda|Granny|Grandpa)/.test(nm)) look.age = 'senior';
       const n = (this.day === this.app.days[0] || Math.random() < .75) ? 1 : 2;
       const order = []; for (let i = 0; i < n; i++){ const t = pick(this.menu); order.push({ type: t, v: pick(MENU[t].variants) }); }
       c = { name: nm, lang, persona, kind, patienceF: pf, order, look };
     }
-    const ch = new Character(c.look, { name: c.name }); c.char = ch; ch.shadows(this.app.settings.quality !== 'low');
-    const [sx, sz] = pick(SPAWNS); ch.group.position.set(sx, 0, sz);
-    this.scene.add(ch.group);
+    let ch;
+    if (ped){ ch = ped.c; ped.claimed = true; c.ped = ped; ped.clear = 0; ch.holding = false; ch.hand.clear(); }
+    else { ch = new Character(c.look, { name: c.name }); ch.shadows(this.app.settings.quality !== 'low'); const [sx, sz] = pick(SPAWNS); ch.group.position.set(sx, 0, sz); this.scene.add(ch.group); }
+    ch.isCustomer = true; c.char = ch;
     c.state = 'walkin'; c.got = c.order.map(() => false); c.moodScore = c.kind === 'rude' ? -1 : 1; c.seed = Math.floor(Math.random() * 99);
-    const base = { easy: 170, normal: 125, hard: 85 }[this.settings.difficulty] || 125;
-    c.patienceMax = base * c.patienceF * (1 + (c.order.length - 1) * .6) * (this.rep > 70 ? 1.1 : 1); c.patience = c.patienceMax;
-    c.qualities = []; c.id = Math.random().toString(36).slice(2);
-    c.voice = { female: c.look.female, seed: c.seed, pitch: c.look.age === 'senior' ? .85 : c.look.age === 'teen' ? 1.2 : (c.look.female ? 1.1 : .92) + rand(-.05, .05), rate: c.kind === 'drunk' ? .85 : 1.02 };
+    // nobody is in a hurry: patience is measured in many minutes and never makes anyone storm off
+    c.patienceMax = 700 * c.patienceF; c.patience = c.patienceMax;
+    c.qualities = []; c.id = Math.random().toString(36).slice(2); this.spawned++;
+    c.voice = { female: c.look.female, seed: c.seed, pitch: c.look.age === 'senior' ? .85 : c.look.age === 'teen' ? 1.2 : c.look.age === 'child' ? 1.35 : (c.look.female ? 1.1 : .92) + rand(-.05, .05), rate: c.kind === 'drunk' ? .85 : 1.02 };
     this.customers.push(c); this.assign();
   }
   assign(){
@@ -412,7 +475,7 @@ export class Game {
   serve(c){
     if (c.state !== 'wait') return;
     const P = this.player.pos, cp = c.char.group.position;
-    const near = insideStall(P) ? (P.z > .05 && Math.abs(P.x - cp.x) < 1.6) : Math.hypot(P.x - cp.x, P.z - cp.z) < 1.8;
+    const near = Math.hypot(P.x - cp.x, P.z - cp.z) < 3.1;
     if (!near){ this.app.toast('Dojdi k pultu k zákazníkovi 🚶', 'gold'); this.walkToCustomer(c); return; }
     const found = this.findServe(c);
     if (!found){
@@ -450,15 +513,21 @@ export class Game {
   }
   leave(c, angry){
     if (c.state === 'leaving') return;
-    c.state = 'leaving'; c.spot = null; const [sx, sz] = pick(SPAWNS); c.target = new THREE.Vector3(sx, 0, sz); c.char.lookTarget = null;
-    if (angry){ this.stats.lost++; this.rep = Math.max(0, this.rep - 5); }
+    c.state = 'leaving'; c.spot = null; c.char.lookTarget = null;
+    if (c.ped){ c.gone = true; this.releasePed(c); }
+    else { const [sx, sz] = pick(SPAWNS); c.target = new THREE.Vector3(sx, 0, sz); }
+    if (angry){ this.stats.lost++; }
     if (this.chatWith === c) setTimeout(() => this.closeChat(), 1500);
+    this.spawnT = rand(5, 11);
     this.assign(); this.renderOrders(); this.updateHud();
   }
   updateHud(){
-    const m = this.mode === 'story' ? this.dayMoney : this.money;
-    $('hMoney').textContent = m.toFixed(2).replace('.', ','); $('hRep').textContent = Math.round(this.rep);
-    $('hGoalBar').style.width = this.mode === 'story' ? Math.max(0, Math.min(100, this.dayMoney / this.day.goal * 100)) + '%' : '100%';
+    const st = this.stats;
+    $('hMoney').textContent = (this.mode === 'story' ? this.dayMoney : this.money).toFixed(2).replace('.', ',');
+    if (this.mode === 'story'){
+      $('hProg').innerHTML = `👥 Zákazníci <b>${Math.min(st.served, this.quota)}/${this.quota}</b>` + (this.chatQuota ? ` &nbsp; 💬 Popovídáno <b>${Math.min(st.chats, this.chatQuota)}/${this.chatQuota}</b>` : '');
+      $('hGoalBar').style.width = Math.min(100, st.served / this.quota * 100) + '%';
+    } else { $('hProg').innerHTML = '👥 Obslouženo <b>' + st.served + '</b>'; $('hGoalBar').style.width = '100%'; }
   }
   dawidSay([pl, cs]){ if (!this.dawid) return; this.dawid.say(2.5); this.app.sub('Dawid', 'pl', pl, cs); TTS.speak(pl, 'pl', { female: false, seed: 1, pitch: .8, rate: .95 }); }
   hotakSay(text, tr, lang = 'pl', cls){ this.hotak.say(2); this.app.sub('Hoťák', lang, text, tr, 'me ' + (cls || '')); TTS.speak(text, lang, { female: false, seed: 2, pitch: 1.05 }); }
@@ -489,12 +558,12 @@ export class Game {
   // ---------- chat ----------
   openChat(c){
     if (!c || c.state === 'leaving' || c.state === 'walkin') return;
-    this.chatWith = c; $('chat').classList.remove('hidden'); $('chatWho').textContent = `${FLAGS[c.lang]} ${c.name}`;
+    this.chatWith = c; c.chatted = true; this.app.uiOpen?.(); $('chat').classList.remove('hidden'); $('chatWho').textContent = `${FLAGS[c.lang]} ${c.name}`;
     $('chatLog').innerHTML = ''; this.chatLog(`Objednávka: ${c.order.map(itemLabel).join(' + ')}`, null, false, true);
     c.char.setEmote('wave', 1.2);
     if (!this.app.isTouch) setTimeout(() => $('chatInput').focus(), 50);
   }
-  closeChat(){ this.chatWith = null; $('chat').classList.add('hidden'); $('chatInput').blur(); }
+  closeChat(){ const was = this.chatWith; this.chatWith = null; $('chat').classList.add('hidden'); $('chatInput').blur(); if (was) this.app.uiClose?.(); }
   chatLog(text, tr, me, sys){ const d = document.createElement('div'); d.className = 'm' + (me ? ' me' : '') + (sys ? ' typing' : ''); d.textContent = text; if (tr){ const i = document.createElement('i'); i.textContent = tr; d.appendChild(i); } $('chatLog').appendChild(d); $('chatLog').scrollTop = 1e6; return d; }
   quick(q){ const c = this.chatWith; if (!c) return; const [t, tr] = pick(PLAYER[q]); this.playerSay(t, tr, q === 'insult'); }
   async playerSay(text, tr, isInsult){
@@ -547,10 +616,27 @@ export class Game {
   update(dt){
     this.time += dt;
     const K = this.k, st = this.stall.stations;
-    if (K.busy > 0){ K.busy -= dt; if (K.busy <= 0){ K.busy = 0; this.hotak.working = false; this.player.locked = false; const f = this.busyFn; this.busyFn = null; f && f(); this._sig = ''; } }
-    const rack = st.press.obj.userData.anim.rack;
-    if (this.pressing){ if (this.target?.key !== 'press' || K.fryer){ this.pressing = false; this.player.locked = false; this.hotak.working = false; } else { this.pressQ = Math.min(1.1, (this.pressQ || 0) + dt * .42); rack.position.y = .66 - this.pressQ * .2; if (this.pressQ >= 1.1) this.releaseHold(); } }
-    else rack.position.y += (.66 - rack.position.y) * .1;
+    if (K.busy > 0){ K.busy -= dt; if (K.busy <= 0){ K.busy = 0; this.player.working = false; this.player.locked = false; const f = this.busyFn; this.busyFn = null; f && f(); this._sig = ''; } }
+    // press: the lever is cranked by the player
+    const pan_ = st.press.obj.userData.anim, rack = pan_.rack;
+    if (this.crankOn){
+      if (K.fryer) this.endCrank();
+      this.player.arm.crank = this.crankAng;
+      pan_.crank.rotation.x = this.crankAng;
+      const tgt = .66 - Math.min(1.1, this.crankProg) * .2; rack.position.y += (tgt - rack.position.y) * Math.min(1, dt * 12);
+      if (this.crankProg >= 1.1) this.crankCut();
+    } else rack.position.y += (.66 - rack.position.y) * .1;
+    if (this.hold){
+      const h = this.hold, rate = h.kind === 'pan' ? .55 : .5; h.q += dt * rate;
+      if (h.kind === 'pan'){ const pa2 = st.pan.obj.userData.anim; pa2.balls.visible = true; pa2.balls.count = Math.max(1, Math.ceil(35 * Math.min(1, h.q / .9))); }
+      if (h.q >= 1.25) this.releaseHold();
+    }
+    this.stall.updateDoor?.(dt);
+    { // door: auto-open while the player's path uses the doorway, auto-close shortly after
+      const P = this.player.pos, d = this.stall.door, near = Math.abs(P.z) < 1.1 && P.x < -2.2 && P.x > -4.6;
+      if (this.player.path && near && !d.open) d.open = true;
+      if (d.open && !near){ d.away = (d.away || 0) + dt; if (d.away > 3) { d.open = false; d.away = 0; } } else d.away = 0;
+    }
     if (K.jam > 0){ K.jam -= dt; if (K.jam <= 0){ this.dawidSay(['Naprawione! Niemiecka jakość, haha!', 'Opraveno! Německá kvalita, haha!']); this.dawid.goal = this.dawid.home.clone(); this.dawid.working = false; } }
     // fryer
     const fa = st.fryer.obj.userData.anim;
@@ -564,7 +650,7 @@ export class Game {
     if (K.pan){ K.pan.t += dt; pa.balls.visible = true; const max = K.pan.side === 'A' ? PAN_A : PAN_B; const q = K.pan.t / max;
       const c = new THREE.Color(K.pan.side === 'A' ? '#f2d690' : '#d89a40'); if (K.pan.side === 'B') c.lerp(new THREE.Color(q > 1.2 ? '#4a2208' : '#c8822e'), Math.min(1, q / 1.4)); else c.lerp(new THREE.Color('#f8e0a0'), Math.min(1, q)); pa.balls.material.color.copy(c);
       if (q > BURNT && !K.pan.smoked){ K.pan.smoked = true; this.app.toast('Lívanečky se pálí! 🔥', 'bad'); }
-    } else pa.balls.visible = false;
+    } else if (!this.hold) pa.balls.visible = false;
     Audio.sizzle(!!K.fryer || !!K.pan);
     // Dawid
     if (this.restocking > 0){ this.restocking -= dt; const d = this.dawid, dp = d.group.position; if (Math.hypot(dp.x - d.goal.x, dp.z - d.goal.z) < .2) d.working = true; if (this.restocking <= 0){ K.krapfen = 12; this.updateKrapfen(); d.working = false; d.goal = d.home.clone(); this._sig = ''; } }
@@ -573,25 +659,24 @@ export class Game {
     this.player.dyn = [{ x: this.dawid.group.position.x, z: this.dawid.group.position.z, r: .26 }];
     for (const c of this.customers) if (c.state !== 'leaving') this.player.dyn.push({ x: c.char.group.position.x, z: c.char.group.position.z, r: .28 });
     this.player.update(dt);
-    this.hotak.update(dt);
-    this.targetT = (this.targetT || 0) - dt;
-    if (this.targetT < 0){ this.targetT = .1; const t = this.findTarget(); if ((t?.key) !== (this.target?.key)){ this._sig = ''; if (this.pressing) this.releaseHold(); } this.target = t; }
+        this.targetT = (this.targetT || 0) - dt;
+    if (this.targetT < 0){ this.targetT = .1; const t = this.findTarget(); if ((t?.key) !== (this.target?.key) || t?.c !== this.target?.c){ this._sig = ''; if (this.hold) this.releaseHold(); if (this.crankOn && t?.key !== 'press') this.endCrank(); } this.target = t; $('cross').classList.toggle('on', !!t); }
     this.renderPrompt();
     // day timer / spawning
     if (this.running){
       this.dayT += dt;
-      if (this.mode === 'story'){ const f = Math.min(1, this.dayT / this.dayLen), mins = 16 * 60 + f * 6 * 60; $('hClock').textContent = `${Math.floor(mins / 60)}:${String(Math.floor(mins % 60)).padStart(2, '0')}`; $('hTimeBar').style.width = (f * 100) + '%'; }
-      else $('hClock').textContent = '∞';
-      if (this.dayT < this.dayLen){
-        const sp = (this.day.spawn || 1) * { easy: .8, normal: 1, hard: 1.25 }[this.settings.difficulty] * (this.mode === 'sandbox' ? (this.app.sandboxRate || 1) : 1) * (.75 + this.rep / 200);
-        this.spawnT -= dt * sp;
-        if (this.spawnT <= 0){ this.spawnT = rand(14, 24); this.spawnCustomer(); }
-        if (this.specialsLeft.length && this.dayT > this.dayLen * (.25 + (2 - this.specialsLeft.length) * .2)){
-          const s = this.specialsLeft.shift();
-          if (s === 'jam'){ K.jam = 20; this.app.toast('Lis se zasekl! ⚙️', 'bad'); this.dawidSay(['Kurde! Maszyna się zacięła! Daj mi chwilę.', 'Sakra! Lis se zasekl! Dej mi chvilku.']); this.dawid.goal = new THREE.Vector3(-2.2, 0, -.35); this.dawid.working = true; }
-          else this.spawnCustomer(s);
-        }
-      } else if (!this.ended && !this.customers.some(c => c.state !== 'leaving')){ this.ended = true; this.app.endDay(); }
+      const active = this.customers.filter(c => c.state !== 'leaving').length;
+      const more = this.mode === 'sandbox' || this.spawned < this.quota;
+      if (more && active < 3){
+        this.spawnT -= dt;
+        if (this.spawnT <= 0){ this.spawnT = rand(7, 13); this.spawnCustomer(); }
+      }
+      if (this.specialsLeft.length && this.stats.served >= this.specialAt * (1 + (2 - this.specialsLeft.length) * .8) && active < 3){
+        const s = this.specialsLeft.shift();
+        if (s === 'jam'){ K.jam = 20; this.app.toast('Lis se zasekl! ⚙️', 'bad'); this.dawidSay(['Kurde! Maszyna się zacięła! Daj mi chwilę.', 'Sakra! Lis se zasekl! Dej mi chvilku.']); this.dawid.goal = new THREE.Vector3(-2.2, 0, -.35); this.dawid.working = true; }
+        else this.spawnCustomer(s);
+      }
+      if (this.mode === 'story' && !this.ended && this.stats.served >= this.quota && this.stats.chats >= this.chatQuota && !this.customers.some(c => c.state !== 'leaving')){ this.ended = true; this.app.endDay(); }
       this.idleTalk -= dt; if (this.idleTalk < 0){ this.idleTalk = rand(40, 80); if (!this.customers.some(c => c.state === 'wait')) this.dawidSay(pick(DAWID.idle)); else if (this.customers.some(c => c.state === 'wait' && c.patience / c.patienceMax < .35)) this.dawidSay(pick(DAWID.slow)); }
       this.planT = (this.planT || 0) - dt; if (this.planT < 0){ this.planT = .25; this.planCache = this.plan(); this.renderObjective(this.planCache); }
     }
@@ -628,16 +713,16 @@ export class Game {
         if (c.changeAt && c.patience < c.changeAt){ c.changeAt = 0; const i = c.got.findIndex(g => !g); if (i >= 0){ const t = c.order[i].type; const vs = MENU[t].variants.filter(v => v !== c.order[i].v); if (vs.length){ c.order[i] = { type: t, v: pick(vs) }; const l = line('change', c.lang, { items: [c.order[i]] }); this.customerSay(c, l.text, l.tr); c.char.setEmote('think'); this.renderOrders(); this.app.toast('Změna objednávky!', 'gold'); } } }
         if (c.rudeAt && c.patience < c.rudeAt){ c.rudeAt = 0; const l = line(c.kind === 'haggler' ? 'haggle' : 'rude', c.lang); this.customerSay(c, l.text, l.tr, 'angry'); c.char.setEmote(c.kind === 'haggler' ? 'think' : 'angry'); }
         if (!c.warned && c.patience < c.patienceMax * .3){ c.warned = true; const l = line('wait', c.lang); this.customerSay(c, l.text, l.tr, 'angry'); c.char.setEmote('angry', 1.5); }
-        if (c.patience <= 0) this.leaveAngry(c);
+        if (c.patience <= 0){ c.patience = c.patienceMax * .5; c.warned = false; }
       }
       ch.update(dt);
     }
     const before = this.customers.length;
-    this.customers = this.customers.filter(c => { if (c.gone){ this.scene.remove(c.char.group); return false; } return true; });
+    this.customers = this.customers.filter(c => { if (c.gone){ if (!c.ped) this.scene.remove(c.char.group); return false; } return true; });
     if (before !== this.customers.length) this.assign();
     this.ordT = (this.ordT || 0) - dt; if (this.ordT < 0){ this.ordT = .4; this.updateOrderBars(); }
     const w = this.target?.kind === 'cust' ? this.target.c : null;
-    this.hotak.lookTarget = w ? w.char.group.position.clone().setY(1.6) : null;
+    
     const w2 = this.customers.find(c => c.state === 'wait');
     this.dawid.lookTarget = w2 ? w2.char.group.position.clone().setY(1.6) : null;
   }

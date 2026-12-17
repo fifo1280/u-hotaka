@@ -27,12 +27,12 @@ export function cyl(rt, rb, h, m, seg = 16, x = 0, y = 0, z = 0, parent){
 export class Bulbs {
   // every light bulb on the market in ONE draw call; twinkling happens in the vertex shader
   constructor(scene, max = 6000){
-    this.uTime = { value: 0 };
+    this.uTime = { value: 0 }; this.uBright = { value: 1 };
     this.mat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
-    const uT = this.uTime;
+    const uT = this.uTime, uB = this.uBright;
     this.mat.onBeforeCompile = sh => {
-      sh.uniforms.uTime = uT;
-      sh.vertexShader = 'uniform float uTime;\nattribute vec2 aTw;\n' + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n vColor *= 1.0 - aTw.y + aTw.y * (0.5 + 0.5 * sin(uTime * 2.2 + aTw.x));');
+      sh.uniforms.uTime = uT; sh.uniforms.uBright = uB;
+      sh.vertexShader = 'uniform float uTime;\nuniform float uBright;\nattribute vec2 aTw;\n' + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n vColor *= uBright * (1.0 - aTw.y + aTw.y * (0.5 + 0.5 * sin(uTime * 2.2 + aTw.x)));');
     };
     const geo = new THREE.SphereGeometry(1, 8, 6);
     this.tw = new Float32Array(max * 2);
@@ -102,6 +102,7 @@ export function building(o, ctx){
   const d = o.d || 10;
   const fac = T.facadeTexture({ ...o, h: o.h });
   const fm = new THREE.MeshStandardMaterial({ map: fac.map, emissiveMap: fac.emissive, emissive: new THREE.Color('#ffb060'), emissiveIntensity: 1.6, roughness: .92 });
+  ctx.glow?.push({ m: fm, night: 1.6, day: .05 });
   const side = mat(o.color, { roughness: .95 });
   const body = new THREE.Mesh(new THREE.BoxGeometry(o.w, o.h, d), [side, side, side, side, fm, side]);
   body.position.y = o.h / 2; body.receiveShadow = true; g.add(body);
@@ -121,6 +122,7 @@ export function building(o, ctx){
     box(1.1, 1.3, 1.4, mat(o.trim), 0, .55, 0, dg);
     const lit = Math.random() < .55;
     const wmat = lit ? new THREE.MeshStandardMaterial({ color: '#ffcf8a', emissive: '#ffa850', emissiveIntensity: 1.8 }) : mat('#1a2236', { roughness: .2, metalness: .5 });
+    if (lit) ctx.glow?.push({ m: wmat, night: 1.8, day: .1 });
     box(.6, .75, .05, wmat, 0, .55, .71, dg);
     const r = gableRoof(1.1, 1.4, .6, .1, ctx.slate); r.position.y = 1.2; r.rotation.y = Math.PI / 2; dg.add(r);
     g.add(dg);
@@ -134,7 +136,8 @@ export function building(o, ctx){
     const rr = gableRoof(1.6, pw, 1.4, .2, ctx.slate); rr.rotation.y = Math.PI / 2; rr.position.set(0, ph + .1, -1.2); pg.add(rr);
     for (const wx of [-.7, .7]){
       const lit = Math.random() < .7;
-      box(.65, 1.2, .06, lit ? new THREE.MeshStandardMaterial({ color: '#ffd090', emissive: '#ffa850', emissiveIntensity: 1.6 }) : mat('#1a2236'), wx, 1.35, .62, pg);
+      let pm = mat('#1a2236'); if (lit){ pm = new THREE.MeshStandardMaterial({ color: '#ffd090', emissive: '#ffa850', emissiveIntensity: 1.6 }); ctx.glow?.push({ m: pm, night: 1.6, day: .1 }); }
+      box(.65, 1.2, .06, pm, wx, 1.35, .62, pg);
       box(.85, .12, .14, mat(o.trim), wx, .7, .62, pg);
     }
     box(pw + .2, .25, 1.3, mat(o.trim), 0, ph, 0, pg);
@@ -245,14 +248,20 @@ export function banner(ctx, tex, w = 1, h = 2){
 }
 
 function lampPost(ctx){
+  const g0 = lampPost0(ctx); return g0;
+}
+function lampPost0(ctx){
   const g = new THREE.Group();
   const iron = mat('#1b1d22', { metalness: .6, roughness: .5 });
   cyl(.12, .18, .4, iron, 8, 0, .2, 0, g); cyl(.05, .07, 3.6, iron, 8, 0, 2, 0, g);
   const lan = new THREE.Group(); lan.position.y = 4;
-  cyl(.25, .12, .6, new THREE.MeshStandardMaterial({ color: '#ffe2a8', emissive: '#ffc070', emissiveIntensity: 2.5, transparent: true, opacity: .9 }), 6, 0, 0, 0, lan);
+  const lm = new THREE.MeshStandardMaterial({ color: '#ffe2a8', emissive: '#ffc070', emissiveIntensity: 2.5, transparent: true, opacity: .9 }); ctx.glow?.push({ m: lm, night: 2.5, day: .15 });
+  cyl(.25, .12, .6, lm, 6, 0, 0, 0, lan);
+  const wr = new THREE.Mesh(new THREE.TorusGeometry(.22, .05, 6, 16), mat('#1f4a2a', { roughness: 1 })); wr.position.y = 3.1; wr.rotation.x = Math.PI / 2; g.add(wr);
+  const bow = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), mat('#c8202f')); bow.position.set(0, 3.1, .22); g.add(bow);
   const cap = new THREE.Mesh(new THREE.ConeGeometry(.34, .3, 6), iron); cap.position.y = .44; lan.add(cap);
   g.add(lan);
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctx.glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .55 })); glow.scale.set(2.2, 2.2, 1); glow.position.y = 4; g.add(glow);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctx.glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .55 })); glow.scale.set(2.2, 2.2, 1); glow.position.y = 4; g.add(glow); ctx.glowSprites?.push({ s: glow, night: .55, day: 0 });
   return g;
 }
 
@@ -284,11 +293,12 @@ export function buildWorld(scene, ctx){
   ctx.glowTex = T.glowSprite();
 
   // sky dome
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), new THREE.MeshBasicMaterial({ map: T.skyTexture(), side: THREE.BackSide, fog: false, depthWrite: false }));
-  scene.add(sky);
+  ctx.skyNight = T.skyTexture(false); ctx.skyDay = T.skyTexture(true);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), new THREE.MeshBasicMaterial({ map: ctx.skyNight, side: THREE.BackSide, fog: false, depthWrite: false }));
+  scene.add(sky); ctx.sky = sky;
   // moon
   const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glowSprite('230,235,255'), fog: false, transparent: true, depthWrite: false }));
-  moon.scale.set(40, 40, 1); moon.position.set(-120, 180, -260); scene.add(moon);
+  moon.scale.set(40, 40, 1); moon.position.set(-120, 180, -260); scene.add(moon); ctx.moonSprite = moon;
 
   // ground: wet cobblestones
   const cob = T.cobbleTextures(18);
@@ -351,6 +361,7 @@ export function buildWorld(scene, ctx){
     { label: 'Oberlausitzer Käse', x: 9.6, z: -6.5, ry: -Math.PI / 3, inner: '#f0b868', w: 4 },
     { label: 'Pyramide & Räuchermann', x: -10, z: -6, ry: Math.PI / 4, inner: '#e8a060', w: 4.4 },
   ];
+  ctx.huts = huts;
   for (const h of huts){
     const m = marketHut(ctx, h); m.position.set(h.x, 0, h.z); m.rotation.y = h.ry; scene.add(m);
     ctx.colliders.push({ x: h.x, z: h.z, r: 2.4 });
@@ -389,6 +400,7 @@ export function buildWorld(scene, ctx){
   for (let i = 0; i < 40; i++){ const s = new THREE.Mesh(new THREE.SphereGeometry(Math.random() * .6 + .3, 8, 6), snowM); const side = i % 4; const t = Math.random() * 36 - 18;
     const p = side === 0 ? [t, -12.2] : side === 1 ? [t, 19.5] : side === 2 ? [-15.2, t] : [15.2, t]; s.position.set(p[0], -.1, p[1]); s.scale.y = .35; s.receiveShadow = true; scene.add(s); }
 
+  decorate(scene, ctx);
   return { ground, tree };
 }
 
@@ -415,4 +427,80 @@ function boxAround(x, z, ry, w, d){
   const c = Math.abs(Math.cos(ry)), sn = Math.abs(Math.sin(ry));
   const hw = (w * c + d * sn) / 2, hd = (w * sn + d * c) / 2;
   return { box: [x - hw, x + hw, z - hd, z + hd] };
+}
+
+// ---------- extra realism: pavements, skyline, Christmas pyramid, benches, barrels, trees, awnings ----------
+function decorate(scene, ctx){
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  // --- pavements + kerbs along the facades
+  const pave = new THREE.MeshStandardMaterial({ map: T.woodTexture('#6c675f', false, 26), color: '#9a948a', roughness: .8 });
+  const kerb = mat('#8d877d', { roughness: .8 });
+  const strips = [[0, -11.3, 34, 1.5, 0], [0, 18.8, 34, 1.5, 0], [-14.4, 3.5, 1.5, 31, 1], [14.4, 3.5, 1.5, 31, 1]];
+  for (const [x, z, w, d] of strips){ const m = new THREE.Mesh(new THREE.BoxGeometry(w, .09, d), pave); m.position.set(x, .045, z); m.receiveShadow = true; scene.add(m); }
+  for (const [x, z, w, d] of [[0, -10.5, 34, .14], [0, 18.0, 34, .14], [-13.6, 3.5, .14, 30], [13.6, 3.5, .14, 30]]){ const m = new THREE.Mesh(new THREE.BoxGeometry(w, .13, d), kerb); m.position.set(x, .065, z); scene.add(m); }
+  // --- distant skyline ring (hides the world edge)
+  const sk = new THREE.Mesh(new THREE.CylinderGeometry(78, 78, 46, 48, 1, true), new THREE.MeshBasicMaterial({ map: T.skylineTexture(), color: '#141c33', side: THREE.BackSide, transparent: true, alphaTest: .5, fog: true }));
+  sk.position.y = 22; scene.add(sk); ctx.skyline = sk.material;
+  // --- Upper-Lusatian Christmas pyramid
+  const py = new THREE.Group(); py.position.set(-1.6, 0, 12.5);
+  const wood = new THREE.MeshStandardMaterial({ map: ctx.woodLight, color: '#d8a868', roughness: .7 }), red = mat('#b5121b', { roughness: .6 }), gold = mat('#e6bd58', { metalness: .8, roughness: .3 });
+  cyl(1.35, 1.45, .45, new THREE.MeshStandardMaterial({ map: ctx.woodDark }), 8, 0, .22, 0, py);
+  cyl(1.2, 1.2, .08, red, 8, 0, .47, 0, py);
+  for (let i = 0; i < 4; i++){ const a = i * Math.PI / 2 + Math.PI / 4; cyl(.06, .06, 3.9, wood, 6, Math.cos(a) * 1.05, 2.45, Math.sin(a) * 1.05, py); }
+  cyl(.07, .07, 4.2, gold, 6, 0, 2.6, 0, py);
+  const rot = [];
+  for (let k = 0; k < 3; k++){
+    const y = .95 + k * 1.15, r = 1.05 - k * .1, tier = new THREE.Group(); tier.position.y = y; py.add(tier); rot.push([tier, k % 2 ? -1 : 1]);
+    cyl(r, r, .06, wood, 12, 0, 0, 0, tier); cyl(r * 1.02, r * 1.02, .03, red, 12, 0, .04, 0, tier);
+    for (let i = 0; i < 9; i++){ const a = i / 9 * Math.PI * 2, f = new THREE.Group(); f.position.set(Math.cos(a) * r * .72, .05, Math.sin(a) * r * .72); f.rotation.y = -a + Math.PI / 2;
+      const col = ['#b5121b', '#2a6a3a', '#2a4a8a', '#d8a838', '#7a3a8a'][(i + k) % 5];
+      const bd = new THREE.Mesh(new THREE.ConeGeometry(.09, .3, 8), mat(col)); bd.position.y = .17; f.add(bd);
+      const hd = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), mat('#f1cfb0')); hd.position.y = .36; f.add(hd);
+      const hat = new THREE.Mesh(new THREE.ConeGeometry(.05, .12, 6), mat(col)); hat.position.y = .44; f.add(hat); tier.add(f); }
+    for (let i = 0; i < 14; i++){ const a = i / 14 * Math.PI * 2; ctx.bulbs.add(new THREE.Vector3(Math.cos(a) * r * 1.02 + py.position.x, y + .11, Math.sin(a) * r * 1.02 + py.position.z), .035, '#ffe3a0', .2); }
+    tier.userData.dynamic = true;
+  }
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.15, .9, 8), red); roof.position.y = 4.3; roof.castShadow = true; py.add(roof);
+  const snowc = new THREE.Mesh(new THREE.ConeGeometry(1.12, .35, 8), mat('#f2f6fb', { roughness: 1 })); snowc.position.y = 4.58; py.add(snowc);
+  const rotor = new THREE.Group(); rotor.position.y = 4.95; rotor.userData.dynamic = true; py.add(rotor);
+  for (let i = 0; i < 4; i++){ const bl = new THREE.Mesh(new THREE.BoxGeometry(.9, .02, .16), wood); bl.position.x = .45; bl.rotation.x = .5; const h = new THREE.Group(); h.rotation.y = i * Math.PI / 2; h.add(bl); rotor.add(h); }
+  const stp = new THREE.Mesh(new THREE.SphereGeometry(.12, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd27a').multiplyScalar(3), toneMapped: false })); stp.position.y = 5.2; py.add(stp);
+  for (let i = 0; i < 24; i++){ const a = i / 24 * Math.PI * 2; ctx.bulbs.add(new THREE.Vector3(Math.cos(a) * 1.18 + py.position.x, 3.85, Math.sin(a) * 1.18 + py.position.z), .04, '#ffe3a0', .2); }
+  scene.add(py); ctx.solids.push({ x: py.position.x, z: py.position.z, r: 1.4 }); ctx.colliders.push({ x: py.position.x, z: py.position.z, r: 1.8 });
+  ctx.animated.push(t => { rot.forEach(([tr, d], i) => tr.rotation.y = t * .35 * d * (1 + i * .15)); rotor.rotation.y = t * 1.8; });
+  const pg = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctx.glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .5 })); pg.scale.set(7, 7, 1); pg.position.set(py.position.x, 2.4, py.position.z); scene.add(pg); ctx.glowSprites?.push({ s: pg, night: .5, day: 0 });
+  // --- benches
+  const benchM = new THREE.MeshStandardMaterial({ map: ctx.woodDark, color: '#9a6a44', roughness: .8 }), iron = mat('#1b1d22', { metalness: .6, roughness: .5 });
+  for (const [x, z, ry] of [[11.2, 13.4, Math.PI / 2], [-6.5, 13.4, 0], [3.2, 7.4, Math.PI], [-12.4, 1.5, -Math.PI / 2]]){
+    const b = new THREE.Group(); b.position.set(x, 0, z); b.rotation.y = ry;
+    box(1.6, .06, .42, benchM, 0, .46, 0, b); box(1.6, .38, .05, benchM, 0, .75, -.2, b);
+    for (const dx of [-.7, .7]) box(.06, .46, .4, iron, dx, .23, 0, b);
+    scene.add(b); ctx.solids.push({ x, z, r: .6 });
+  }
+  // --- fire barrels with glow
+  for (const [x, z] of [[-4.5, 7.8], [8.3, 9.2]]){
+    const bm = mat('#3a2a22', { metalness: .4, roughness: .7 }); cyl(.36, .32, .85, bm, 14, x, .42, z, scene);
+    for (const yy of [.2, .65]) cyl(.37, .37, .04, mat('#1b1d22', { metalness: .7 }), 14, x, yy, z, scene);
+    const fl = new THREE.Mesh(new THREE.ConeGeometry(.2, .5, 7), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff8a2a').multiplyScalar(2.2), toneMapped: false, transparent: true, opacity: .9 })); fl.position.set(x, 1.05, z); fl.userData.dynamic = true; scene.add(fl);
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctx.glowTex, color: '#ff8a40', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .8 })); gl.scale.set(4, 4, 1); gl.position.set(x, 1.2, z); scene.add(gl); ctx.glowSprites?.push({ s: gl, night: .8, day: .15 });
+    ctx.animated.push(t => { fl.scale.set(1 + Math.sin(t * 13 + x) * .12, 1 + Math.sin(t * 9 + z) * .2, 1); });
+    ctx.solids.push({ x, z, r: .45 }); ctx.colliders.push({ x, z, r: .9 });
+  }
+  // --- bistro tables with mugs
+  for (const [x, z] of [[-4.6, 6.4], [8.4, 7.6], [9.4, 10.8]]){
+    const tb = new THREE.Group(); cyl(.4, .4, .05, new THREE.MeshStandardMaterial({ map: ctx.woodDark }), 16, 0, 1.1, 0, tb); cyl(.05, .05, 1.1, mat('#3a2418'), 8, 0, .55, 0, tb); cyl(.3, .3, .04, mat('#3a2418'), 12, 0, .02, 0, tb);
+    for (let i = 0; i < 3; i++){ const a = i * 2.1; cyl(.045, .04, .1, mat(['#f2eadc', '#c8202f', '#2a6fb3'][i]), 10, Math.cos(a) * .2, 1.18, Math.sin(a) * .2, tb); }
+    tb.position.set(x, 0, z); scene.add(tb); ctx.solids.push({ x, z, r: .45 }); ctx.colliders.push({ x, z, r: .7 });
+  }
+  // --- lit fir trees in front of the north buildings and at the corners
+  for (const [x, z, h] of [[-12.5, -9.6, 4.2], [-9.2, -9.8, 3.4], [-0.5, -9.8, 3.8], [7.8, -9.9, 3.4], [12.2, -9.6, 4.4], [-12.8, 17.3, 3.6], [12.5, 17.3, 3.8], [-6.4, 17.6, 3]]){
+    const f = smallFir(h); f.position.set(x, 0, z); scene.add(f); ctx.solids.push({ x, z, r: h * .18 });
+    for (let i = 0; i < 22; i++){ const y = .5 + i / 22 * (h - .8), r = (1 - y / h) * h * .17 + .08, a = i * 2.4; ctx.bulbs.add(new THREE.Vector3(x + Math.cos(a) * r, y, z + Math.sin(a) * r), .032, ['#ffd890', '#ff6a5a', '#8ad0ff', '#ffe9a0'][i % 4], .35); }
+  }
+  // --- striped awnings + snow caps on the market huts
+  const aw = new THREE.MeshStandardMaterial({ map: T.stripeTexture('#c8202f', '#f6f0e4', 10), roughness: .9, side: THREE.DoubleSide });
+  for (const h of ctx.huts || []){
+    const w = h.w || 3.6, a = new THREE.Mesh(new THREE.PlaneGeometry(w + .2, .75), aw); a.position.set(0, 2.02, 1.55); a.rotation.x = -.62; const g = new THREE.Group(); g.add(a);
+    g.position.set(h.x, 0, h.z); g.rotation.y = h.ry; scene.add(g);
+  }
 }

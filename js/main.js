@@ -5,7 +5,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildWorld, makeSnow, Bulbs, mergeStatic } from './world.js';
 import { buildStall } from './stall.js';
-import { Character, randomLook, makeHotak, makeDawid } from './characters.js';
+import { Character, randomLook, makeHotak, makeDawid, makeFPArms, HOTAK_LOOK } from './characters.js';
 import { Game, RECIPES } from './game.js';
 import { Player } from './player.js';
 import { DAYS } from './story.js';
@@ -20,7 +20,7 @@ const $ = id => document.getElementById(id);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 document.body.classList.toggle('touch', isTouch);
 const DEFAULTS = {
-  quality: isTouch ? 'medium' : 'high', res: Math.min(window.devicePixelRatio || 1, isTouch ? 1.25 : 1.5), autoRes: true, shadows: true, bloom: true, snow: true, crowd: isTouch ? 6 : 12, fov: 60, fps: false,
+  quality: isTouch ? 'medium' : 'high', res: Math.min(window.devicePixelRatio || 1, isTouch ? 1.25 : 1.5), autoRes: true, shadows: true, bloom: true, snow: true, crowd: isTouch ? 8 : 14, fov: 68, tod: 'night', fps: false,
   musicVol: .5, sfxVol: .8, voiceVol: 1, tts: 'browser', elKey: '', elModel: 'eleven_multilingual_v2',
   aiOn: false, aiKey: '', aiModel: 'claude-opus-5-5', langs: ['de', 'pl', 'cs', 'en'],
   difficulty: 'normal', subs: true, hints: true, vibe: true, sens: 1,
@@ -51,8 +51,13 @@ Object.assign(moon.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, far:
 scene.add(moon); scene.add(moon.target); moon.target.position.set(0, 0, 2);
 const treeLight = new THREE.PointLight('#ffb060', 18, 14, 1.8); treeLight.position.set(-3.3, 4, -5); scene.add(treeLight);
 
+// first-person viewmodel (arms + held item) lives in its own scene, drawn on top with a cleared depth buffer
+const fpScene = new THREE.Scene(), fpCamera = new THREE.PerspectiveCamera(app.settings.fov, innerWidth / innerHeight, .02, 5);
+const fpHemi = new THREE.HemisphereLight('#c8d4ff', '#4a3a2a', 1.4); fpScene.add(fpHemi);
+const fpSun = new THREE.DirectionalLight('#ffe2b8', 1.6); fpSun.position.set(-.5, 1, .8); fpScene.add(fpSun);
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
+const fpPass = new RenderPass(fpScene, fpCamera); fpPass.clear = false; fpPass.clearDepth = true; composer.addPass(fpPass);
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .5, .45, .9);
 composer.addPass(bloom); composer.addPass(new OutputPass());
 
@@ -73,12 +78,13 @@ function applyGfx(){
 }
 function resize(){
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setSize(w, h);
-  camera.aspect = w / h; camera.fov = Math.min(95, app.settings.fov * (w / h < 1 ? 1.35 : 1)); camera.updateProjectionMatrix();
+  camera.aspect = w / h; camera.fov = Math.min(100, app.settings.fov * (w / h < 1 ? 1.35 : 1)); camera.updateProjectionMatrix();
+  fpCamera.aspect = camera.aspect; fpCamera.fov = camera.fov; fpCamera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
 
 // ---------- world ----------
-const ctx = { animated: [], colliders: app.colliders, solids: [], firs: [], quality: app.settings.quality };
+const ctx = { animated: [], colliders: app.colliders, solids: [], firs: [], quality: app.settings.quality, glow: [], glowSprites: [] };
 let bulbs, stall, game, hotak, dawid, player;
 const peds = [];
 
@@ -94,11 +100,13 @@ async function build(){
   hotak = makeHotak(); hotak.group.position.set(-1.2, .18, .4); scene.add(hotak.group);
   dawid = makeDawid(); dawid.group.position.set(2.85, .18, .35); scene.add(dawid.group);
   player = app.player = new Player(hotak, ctx.solids);
+  player.fp = makeFPArms(HOTAK_LOOK); fpScene.add(player.fp.group); player.fp.group.visible = false; player.mode = isTouch ? 'fp' : 'fp';
   setLoad(80, 'Na trh přicházejí lidé…'); await frame();
-  for (let i = 0; i < 20; i++){ const c = new Character(randomLook()); c.shadows(false); c.group.visible = false; scene.add(c.group); peds.push({ c, t: null }); }
+  for (let i = 0; i < 22; i++){ const c = new Character(randomLook()); c.shadows(false); c.group.visible = false; scene.add(c.group); peds.push({ c, t: null, pause: 0, claimed: false, clear: 0, placed: false }); }
+  app.peds = peds;
   game = app.game = new Game(app); game.setStaff(hotak, dawid, player);
   app.renderOrders = () => game.renderOrders();
-  applyGfx();
+  applyGfx(); applyTOD(app.settings.tod);
   setLoad(95, 'Zapínáme světýlka…'); await frame();
   renderer.compile(scene, camera);
 }
@@ -107,11 +115,17 @@ async function build(){
 const WANDER = [[-12, 4], [-12, 14], [10, 3], [9, 15], [-4, 10], [3, 7], [0, 15], [-14, -8], [13, -8], [6, -9], [-7, -9], [2, 18], [-5, 5.5], [6, 5]];
 const tmpV = new THREE.Vector3();
 function updatePeds(dt){
-  const n = Math.min(peds.length, app.settings.crowd);
+  const n = Math.min(peds.length, Math.max(app.settings.crowd, 0));
   peds.forEach((p, i) => {
-    const on = i < n; p.c.group.visible = on; if (!on) return;
+    const on = i < n || p.claimed; p.c.group.visible = on; if (!on) return;
+    if (p.claimed) return;                                   // the game moves customers itself
+    if (p.clear > 0){ p.clear -= dt; if (p.clear <= 0){ p.c.holding = false; p.c.isCustomer = false; p.c.hand.clear(); } }
     const g = p.c.group.position;
-    if (!p.t){ const a = WANDER[Math.floor(Math.random() * WANDER.length)]; g.set(a[0] + Math.random() * 2, 0, a[1] + Math.random() * 2); p.t = new THREE.Vector3(); p.pause = 0; }
+    if (!p.t){
+      const a = WANDER[Math.floor(Math.random() * WANDER.length)];
+      if (!p.placed){ g.set(a[0] + Math.random() * 2, 0, a[1] + Math.random() * 2); p.placed = true; }
+      p.t = new THREE.Vector3(a[0] + (Math.random() - .5) * 3, 0, a[1] + (Math.random() - .5) * 3); p.pause = 0;
+    }
     if (p.pause > 0){ p.pause -= dt; p.c.walk = Math.max(0, p.c.walk - dt * 4); }
     else {
       const d = tmpV.copy(p.t).sub(g); d.y = 0;
@@ -124,10 +138,34 @@ function updatePeds(dt){
         const yaw = Math.atan2(s.x, s.z); let dy = yaw - p.c.group.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); p.c.group.rotation.y += dy * Math.min(1, dt * 6);
       }
     }
-    // only animate pedestrians that are reasonably close to the camera
     if (g.distanceToSquared(camera.position) < 900) p.c.update(dt);
   });
 }
+
+// ---------- time of day ----------
+const TOD = {
+  night: { fog: '#3a4568', fd: .018, hemiS: '#7f93c8', hemiG: '#2a2018', hemi: .8, moon: '#a8b8ff', moonI: .9, moonP: [-10, 18, 12], exp: 1.05, bloom: .5, bright: 1, tree: 16, skyline: '#141c33', fpH: 1.2, fpS: 1.3 },
+  day:   { fog: '#c4d4e4', fd: .0085, hemiS: '#dbe8ff', hemiG: '#8a8274', hemi: 1.5, moon: '#fff0d4', moonI: 2.6, moonP: [14, 24, 9], exp: .95, bloom: .12, bright: .08, tree: 0, skyline: '#8294ae', fpH: 1.9, fpS: 2.4 },
+};
+function applyTOD(mode){
+  const T = TOD[mode] || TOD.night, day = mode === 'day'; app.settings.tod = day ? 'day' : 'night';
+  scene.fog.color.set(T.fog); scene.fog.density = T.fd;
+  hemi.color.set(T.hemiS); hemi.groundColor.set(T.hemiG); hemi.intensity = T.hemi;
+  moon.color.set(T.moon); moon.intensity = T.moonI; moon.position.set(...T.moonP);
+  renderer.toneMappingExposure = T.exp; bloom.strength = T.bloom; if (bulbs) bulbs.uBright.value = T.bright;
+  treeLight.visible = !day; treeBase = T.tree;
+  for (const g of ctx.glow) g.m.emissiveIntensity = day ? g.day : g.night;
+  for (const g of ctx.glowSprites) g.s.material.opacity = day ? g.day : g.night;
+  if (ctx.sky){ ctx.sky.material.map = day ? ctx.skyDay : ctx.skyNight; ctx.sky.material.needsUpdate = true; }
+  if (ctx.moonSprite) ctx.moonSprite.visible = !day;
+  if (ctx.skyline) ctx.skyline.color.set(T.skyline);
+  fpHemi.intensity = T.fpH; fpSun.intensity = T.fpS;
+  renderer.shadowMap.needsUpdate = true;
+  document.querySelectorAll('[data-tod]').forEach(b => b.classList.toggle('on', b.dataset.tod === app.settings.tod));
+  if ($('sTod')) $('sTod').value = app.settings.tod;
+}
+app.setTOD = m => { applyTOD(m); localStorage.setItem(LS_SET, JSON.stringify(app.settings)); };
+let treeBase = 16;
 
 // ---------- camera ----------
 const VIEWS = {
@@ -151,9 +189,23 @@ const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
 const ptrs = new Map(); let joyId = null, joyO = null;
 const joyEl = $('joy'), knob = joyEl.querySelector('i');
 const inGame = () => app.view === 'game' && game?.running;
+// --- pointer lock (desktop first-person look)
+const locked = () => document.pointerLockElement === canvas;
+let wantUnlock = false;
+const lockPtr = () => { try { const r = canvas.requestPointerLock?.(); r?.catch?.(() => {}); } catch {} };
+const unlockPtr = () => { if (locked()){ wantUnlock = true; document.exitPointerLock(); } };
+app.uiOpen = () => { unlockPtr(); };
+app.uiClose = () => {};
+app.uiCrank = () => {};
+const syncLockHint = () => $('lockHint')?.classList.toggle('on', !isTouch && inGame() && !locked() && !game.chatWith && $('modal').classList.contains('show') === false && $('book').classList.contains('hidden'));
+document.addEventListener('pointerlockchange', () => {
+  if (!locked() && inGame() && !wantUnlock && !game.chatWith) pause();
+  wantUnlock = false; syncLockHint();
+});
 canvas.addEventListener('pointerdown', e => {
   Audio.init(); Audio.resume();
   const touch = e.pointerType === 'touch';
+  if (!touch && inGame()){ if (!locked()){ lockPtr(); return; } e.preventDefault(); game.usePrimary(); return; }
   if (inGame() && touch && joyId == null && e.clientX < innerWidth * .45){
     joyId = e.pointerId; joyO = { x: e.clientX, y: e.clientY }; joyEl.style.left = e.clientX + 'px'; joyEl.style.top = e.clientY + 'px'; joyEl.classList.add('on'); knob.style.transform = '';
     player.path = null; return;
@@ -162,6 +214,7 @@ canvas.addEventListener('pointerdown', e => {
   canvas.setPointerCapture?.(e.pointerId);
 });
 canvas.addEventListener('pointermove', e => {
+  if (locked() && inGame()){ if (game.crankOn) game.crankMove(e.movementX, e.movementY); else player.look(e.movementX * app.settings.sens, e.movementY * app.settings.sens); return; }
   if (e.pointerId === joyId){
     let dx = e.clientX - joyO.x, dy = e.clientY - joyO.y; const l = Math.hypot(dx, dy), max = 55;
     if (l > max){ dx *= max / l; dy *= max / l; }
@@ -174,9 +227,10 @@ canvas.addEventListener('pointermove', e => {
   else if (inGame()){ const s = app.settings.sens * (e.pointerType === 'touch' ? 1.3 : 1); player.look(mx * s, my * s); }
 });
 const endPtr = e => {
+  if (e.pointerType !== 'touch' && locked()){ game.releaseHold(); return; }
   if (e.pointerId === joyId){ joyId = null; player.joy.set(0, 0); joyEl.classList.remove('on'); return; }
   const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId);
-  if (!p || e.type === 'pointercancel' || p.moved > 10 || performance.now() - p.t > 450 || !inGame()) return;
+  if (!p || e.type === 'pointercancel' || p.moved > 10 || performance.now() - p.t > 450 || !inGame() || e.pointerType !== 'touch') return;
   // tap / click → walk to the clicked station or talk to the clicked customer
   ptr.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ptr, camera);
   const custs = game.customers.filter(c => c.state === 'wait' || c.state === 'order');
@@ -230,17 +284,19 @@ app.sub = (name, lang, text, tr, cls = '') => {
 function renderBook(){
   const menu = game?.menu || ['churros', 'apfelkrapfen', 'kakao', 'poffertjes'];
   $('bookBody').innerHTML = Object.entries(RECIPES).map(([k, r]) => `<div class="recipe${menu.includes(k) ? '' : ' off'}"><h3>${r.icon} ${r.name} <small>${MENU[k].price.toFixed(2).replace('.', ',')} €${menu.includes(k) ? '' : ' · zatím ne v menu'}</small></h3><ol>${r.steps.map(s => `<li>${s}</li>`).join('')}</ol></div>`).join('') +
-    `<div class="recipe ctrl"><h3>🎮 Ovládání</h3>${isTouch ? '<p>Levý palec = joystick (chůze), pravá strana = otáčení kamery. Klepni na stanici = Hoťák k ní dojde. Velké tlačítko ✋ = použít (u lisu podrž).</p>' : '<p><kbd>W A S D</kbd> chůze · <kbd>Shift</kbd> běh · tažení myší = otáčení · kolečko = zoom<br><kbd>E</kbd>/<kbd>Mezerník</kbd> použít (u lisu podrž) · <kbd>1–7</kbd> volby · <kbd>X</kbd> vyhodit · <kbd>T</kbd> mluvit · <kbd>V</kbd> 1./3. osoba · <kbd>R</kbd> recepty · <kbd>Esc</kbd> pauza</p><p>Klik na stanici = Hoťák k ní sám dojde.</p>'}</div>`;
+    `<div class="recipe ctrl"><h3>🎮 Ovládání</h3>${isTouch ? '<p>Levý palec = joystick (chůze), pravá strana = rozhlížení. Zaměř křížek na věc a stiskni velké tlačítko ✋. U lisu toč pákou prstem v kroužku, nalévání = podrž tlačítko. Klepnutí na stanici = dojdeš k ní.</p>' : '<p><kbd>W A S D</kbd> chůze · <kbd>Shift</kbd> běh · myš = rozhlížení (klikni do scény = zamknout myš)<br><kbd>E</kbd> / levé tlačítko = použít (nalévání: <b>drž</b>) · <kbd>1–7</kbd> volby · <kbd>X</kbd> vyhodit · <kbd>T</kbd> popovídat · <kbd>V</kbd> 1./3. osoba · <kbd>R</kbd> recepty · <kbd>Esc</kbd> pauza</p><p>U lisu: klikni a <b>toč myší dokola</b> (jako klikou), pak ✂️ odřízni.</p>'}</div>`;
 }
-function toggleBook(on){ if (on){ renderBook(); $('book').classList.remove('hidden'); if (game){ game.running = false; player.keys.clear(); } } else { $('book').classList.add('hidden'); if (game && app.view === 'game' && !$('modal').classList.contains('show')) game.running = true; } }
+function toggleBook(on){ if (on){ unlockPtr(); renderBook(); $('book').classList.remove('hidden'); if (game){ game.running = false; player.keys.clear(); } } else { $('book').classList.add('hidden'); if (game && app.view === 'game' && !$('modal').classList.contains('show')) game.running = true; } syncLockHint(); }
 $('hudBook').onclick = () => toggleBook(true); $('bookClose').onclick = () => toggleBook(false);
-function toggleCam(){ player.mode = player.mode === 'tp' ? 'fp' : 'tp'; app.toast(player.mode === 'fp' ? '👁 Pohled 1. osoby' : '🎥 Pohled 3. osoby'); }
+function toggleCam(){ player.mode = player.mode === 'tp' ? 'fp' : 'tp'; game?.renderHeld(); app.toast(player.mode === 'fp' ? '👁 Pohled 1. osoby' : '🎥 Pohled 3. osoby'); }
 $('hudCam').onclick = toggleCam;
 
 // ---------- screens ----------
 function show(id){ for (const s of ['loading', 'auth', 'menu', 'settings', 'modal']) $(s).classList.toggle('show', s === id); }
 function enterMenu(){
   app.view = 'menu'; show('menu'); $('hud').classList.add('hidden'); $('chat').classList.add('hidden'); $('book').classList.add('hidden'); game?.stop();
+  for (const c of [...game.customers]) game.dropCustomer(c); game.customers = [];
+  unlockPtr(); syncLockHint();
   hotak.group.visible = true; hotak.group.position.set(-1.2, .18, .4); hotak.group.rotation.y = 0; hotak.walk = 0; dawid.group.position.set(2.85, .18, .35); dawid.group.rotation.y = 0;
   $('menuUser').textContent = `👤 ${Auth.user?.name || 'Host'}` + (app.save?.story?.day ? ` · Příběh: den ${Math.min(5, app.save.story.day + 1)}/5` : '');
 }
@@ -265,13 +321,13 @@ function showControls(){
   game.running = false;
   $('modalBody').innerHTML = `<h2>Jak se hraje</h2>
     <div class="ctrl-grid">${isTouch ? `
-      <div><b>🕹 Levý palec</b><span>chůze (joystick)</span></div><div><b>👆 Pravá strana</b><span>otáčení kamery</span></div>
-      <div><b>👆 Klepni na stanici</b><span>Hoťák k ní dojde</span></div><div><b>✋ Velké tlačítko</b><span>použít (u lisu podrž)</span></div>` : `
-      <div><b>W A S D</b><span>chůze (Shift = běh)</span></div><div><b>Myš (táhni)</b><span>otáčení kamery, kolečko = zoom</span></div>
-      <div><b>E / Mezerník</b><span>použít stanici (u lisu podrž)</span></div><div><b>1 – 7</b><span>další volby (dip, poleva…)</span></div>
-      <div><b>Klik na stanici</b><span>Hoťák k ní sám dojde</span></div><div><b>T · X · R · V</b><span>mluvit · vyhodit · recepty · kamera</span></div>`}
+      <div><b>🕹 Levý palec</b><span>chůze (joystick)</span></div><div><b>👆 Pravá strana</b><span>rozhlížení</span></div>
+      <div><b>🎯 Křížek</b><span>zaměř stánek / člověka</span></div><div><b>✋ Velké tlačítko</b><span>použít (nalévání = podrž)</span></div>` : `
+      <div><b>W A S D</b><span>chůze (Shift = běh)</span></div><div><b>Myš</b><span>rozhlížení (klikni = zamknout)</span></div>
+      <div><b>E / levé tlačítko</b><span>použít (nalévání = drž)</span></div><div><b>Lis</b><span>toč myší dokola jako klikou</span></div>
+      <div><b>T</b><span>popovídat si s člověkem</span></div><div><b>X · R · V</b><span>vyhodit · recepty · pohled</span></div>`}
     </div>
-    <p class="hint">🟡 <b>Žlutá šipka</b> ukazuje, kam jít dál. Vlevo nahoře je <b>úkol</b> s postupem receptu. Zákazníci čekají venku u pultu – dojdi k nim a podej jim jídlo.</p>
+    <p class="hint">Není to hra na čas – nikam nespěchej. Popovídej si s lidmi, dělej churros a užij si Görlitz. Zákazníci chodí po náměstí a sami si k tobě přijdou. Dveře do stánku otevřeš zaměřením a <b>E</b>.</p>
     <button class="btn primary" id="ctrlOk">Rozumím, jdeme na to!</button>`;
   show('modal');
   $('ctrlOk').onclick = () => { localStorage.setItem('uh_ctrl_seen', '1'); show(null); game.running = true; };
@@ -300,28 +356,28 @@ async function cutscene(lines){
 }
 $('stSkip').addEventListener('click', () => { skip = true; });
 app.endDay = () => {
-  const day = game.day, story = game.mode === 'story';
-  const ok = !story || game.dayMoney >= day.goal;
-  const stars = !story ? 0 : game.dayMoney >= day.goal * 1.5 ? 3 : game.dayMoney >= day.goal * 1.2 ? 2 : ok ? 1 : 0;
-  game.stop(); app.persist();
+  const day = game.day, story = game.mode === 'story', st = game.stats;
+  const ratio = st.served ? st.perfect / st.served : 0, stars = !story ? 0 : ratio > .7 ? 3 : ratio > .4 ? 2 : 1;
+  game.stop(); unlockPtr(); app.persist();
   $('modalBody').innerHTML = `<h2>${story ? day.title : 'Konec směny'}</h2>${story ? `<div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>` : ''}
-    <div class="stats"><span>Tržba dne</span><b>€ ${game.dayMoney.toFixed(2)}</b>${story ? `<span>Cíl</span><b>€ ${day.goal}</b>` : ''}<span>Obslouženo</span><b>${game.stats.served}</b><span>Perfektních</span><b>${game.stats.perfect}</b><span>Odešlo naštvaných</span><b>${game.stats.lost}</b><span>Dýška</span><b>€ ${game.stats.tips.toFixed(2)}</b><span>Nadávek</span><b>${game.stats.insults}</b><span>Reputace</span><b>★ ${Math.round(game.rep)}</b></div>
-    ${story && !ok ? '<p class="hint" style="text-align:center">Cíl nesplněn – zkus to znovu!</p>' : ''}
-    <button class="btn primary" id="mNext">${story ? (ok ? 'Pokračovat ▸' : 'Zkusit znovu ↻') : 'Do menu'}</button><button class="btn ghost" id="mMenu">Menu</button>`;
+    <p class="hint" style="text-align:center">${story ? 'Další klidný večer na Untermarktu je za námi. 🎄' : ''}</p>
+    <div class="stats"><span>Obslouženo</span><b>${st.served}</b><span>Popovídáno s lidmi</span><b>${st.chats}</b><span>Perfektních porcí</span><b>${st.perfect}</b><span>Dýška</span><b>€ ${st.tips.toFixed(2)}</b></div>
+    <button class="btn primary" id="mNext">${story ? 'Pokračovat ▸' : 'Do menu'}</button><button class="btn ghost" id="mMenu">Menu</button>`;
   show('modal');
   $('mMenu').onclick = enterMenu;
   $('mNext').onclick = async () => {
     if (!story) return enterMenu();
-    if (ok){ app.save.story.day++; Auth.save(app.save); await cutscene(day.outro); if (app.save.story.day >= DAYS.length){ app.save.story.done = true; Auth.save(app.save); return enterMenu(); } }
+    app.save.story.day++; Auth.save(app.save); await cutscene(day.outro);
+    if (app.save.story.day >= DAYS.length){ app.save.story.done = true; Auth.save(app.save); return enterMenu(); }
     startStory();
   };
 };
 function pause(){
   if (app.view !== 'game') return;
-  game.running = false; player.keys.clear(); game.releaseHold();
+  game.running = false; player.keys.clear(); game.releaseHold(); game.endCrank(); unlockPtr();
   $('modalBody').innerHTML = `<h2>Pauza</h2><button class="btn primary" id="pRes">▶ Pokračovat</button><button class="btn" id="pBook">📖 Recepty a ovládání</button>${game.mode === 'sandbox' ? `<label class="hint" style="display:block;margin:8px 0">Nával zákazníků <input type="range" id="pRate" min=".3" max="3" step=".1" value="${app.sandboxRate || 1}" style="width:100%"></label><button class="btn" id="pEnd">Ukončit směnu</button>` : ''}<button class="btn" id="pSet">⚙ Nastavení</button><button class="btn ghost" id="pMenu">Odejít do menu</button>`;
   show('modal');
-  $('pRes').onclick = () => { show(null); game.running = true; };
+  $('pRes').onclick = () => { show(null); game.running = true; if (!isTouch) lockPtr(); };
   $('pBook').onclick = () => { show(null); toggleBook(true); };
   $('pSet').onclick = () => openSettings(() => pause());
   $('pMenu').onclick = () => { app.persist(); enterMenu(); };
@@ -334,12 +390,12 @@ $('hudMenu').onclick = pause;
 let setBack = null;
 function openSettings(back){
   setBack = back || null; const s = app.settings; show('settings');
-  $('sQuality').value = s.quality; $('sRes').value = s.res; $('sResV').textContent = s.res + '×'; $('sAutoRes').checked = s.autoRes; $('sShadows').checked = s.shadows; $('sBloom').checked = s.bloom; $('sSnow').checked = s.snow;
+  $('sQuality').value = s.quality; $('sRes').value = s.res; $('sResV').textContent = Number(s.res).toFixed(2) + '×'; $('sAutoRes').checked = s.autoRes; $('sShadows').checked = s.shadows; $('sBloom').checked = s.bloom; $('sSnow').checked = s.snow;
   $('sCrowd').value = s.crowd; $('sCrowdV').textContent = s.crowd; $('sFov').value = s.fov; $('sFovV').textContent = s.fov + '°'; $('sFps').checked = s.fps; $('sSens').value = s.sens;
   $('sMusic').value = s.musicVol; $('sSfx').value = s.sfxVol; $('sVoice').value = s.voiceVol; $('sTts').value = s.tts; $('sElKey').value = s.elKey; $('sElModel').value = s.elModel;
   $('sAiOn').checked = s.aiOn; $('sAiKey').value = s.aiKey; $('sAiModel').value = s.aiModel;
   document.querySelectorAll('.sLang').forEach(c => c.checked = s.langs.includes(c.value));
-  $('sDiff').value = s.difficulty; $('sSubs').checked = s.subs; $('sHints').checked = s.hints; $('sVibe').checked = s.vibe;
+  $('sDiff').value = s.difficulty; if ($('sTod')) $('sTod').value = s.tod; $('sSubs').checked = s.subs; $('sHints').checked = s.hints; $('sVibe').checked = s.vibe;
   $('accInfo').innerHTML = `<p>Přihlášen: <b>${Auth.user?.name || 'Host'}</b> ${Auth.user?.email ? '(' + Auth.user.email + ')' : ''}</p><p class="hint">${Auth.modeText()}</p>`;
   elToggle();
 }
@@ -350,9 +406,9 @@ function readSettings(){
   s.musicVol = +$('sMusic').value; s.sfxVol = +$('sSfx').value; s.voiceVol = +$('sVoice').value; s.tts = $('sTts').value; s.elKey = $('sElKey').value.trim(); s.elModel = $('sElModel').value;
   s.aiOn = $('sAiOn').checked; s.aiKey = $('sAiKey').value.trim(); s.aiModel = $('sAiModel').value;
   s.langs = [...document.querySelectorAll('.sLang')].filter(c => c.checked).map(c => c.value); if (!s.langs.length) s.langs = ['de'];
-  s.difficulty = $('sDiff').value; s.subs = $('sSubs').checked; s.hints = $('sHints').checked; s.vibe = $('sVibe').checked;
+  s.difficulty = $('sDiff').value; if ($('sTod') && $('sTod').value !== s.tod) applyTOD($('sTod').value); s.subs = $('sSubs').checked; s.hints = $('sHints').checked; s.vibe = $('sVibe').checked;
   localStorage.setItem(LS_SET, JSON.stringify(s)); Audio.setVolumes(s);
-  $('sResV').textContent = s.res + '×'; $('sCrowdV').textContent = s.crowd; $('sFovV').textContent = s.fov + '°';
+  $('sResV').textContent = Number(s.res).toFixed(2) + '×'; $('sCrowdV').textContent = s.crowd; $('sFovV').textContent = s.fov + '°';
 }
 document.querySelectorAll('#settings input, #settings select').forEach(el => el.addEventListener('change', () => { readSettings(); elToggle(); if (el.closest('[data-sp="gfx"]') && el.id !== 'sSens') applyGfx(); }));
 $('sQuality').addEventListener('change', () => { const q = $('sQuality').value; const p = { low: [false, false, true, .85, 3], medium: [true, true, true, 1.25, 6], high: [true, true, true, 1.5, 12], ultra: [true, true, true, 2, 20] }[q];
@@ -387,6 +443,7 @@ $('btnPhoto').onclick = () => {
   exitPhoto = () => { back.remove(); exitPhoto = null; enterMenu(); }; back.onclick = exitPhoto;
 };
 $('btnSettings').onclick = () => openSettings();
+document.querySelectorAll('[data-tod]').forEach(b => b.onclick = () => app.setTOD(b.dataset.tod));
 
 // ---------- loop ----------
 const clock = new THREE.Clock(); let fpsT = 0, fpsN = 0, frameN = 0, perfT = 0, perfN = 0, settle = 2;
@@ -396,15 +453,20 @@ function loop(){
   for (const f of ctx.animated) f(t);
   bulbs?.update(t);
   if (snow) snow.userData.update(dt, t);
-  treeLight.intensity = 16 + Math.sin(t * 3) * 1.5;
+  treeLight.intensity = treeBase + Math.sin(t * 3) * 1.5;
   if (game){
     if (app.view === 'game' && game.running) game.update(dt);
     else { hotak.update(dt); dawid.update(dt); for (const c of game.customers) c.char.update(dt); }
   }
   updatePeds(dt);
   updateCamera(dt, t);
+  if (player?.fp){ const on = app.view === 'game' && player.mode === 'fp'; player.fp.group.visible = on; if (on) player.animateArms(dt, !!game.held); }
   if (renderer.shadowMap.enabled && (frameN++ & 1) === 0) renderer.shadowMap.needsUpdate = true;
-  if (bloom.enabled) composer.render(); else renderer.render(scene, camera);
+  if ((frameN & 7) === 0){ document.body.classList.toggle('in-game', app.view === 'game'); syncLockHint(); }
+  const fpOn = player?.fp?.group.visible;
+  if (bloom.enabled) composer.render();
+  else if (fpOn){ renderer.autoClear = false; renderer.clear(); renderer.render(scene, camera); renderer.clearDepth(); renderer.render(fpScene, fpCamera); renderer.autoClear = true; }
+  else renderer.render(scene, camera);
   fpsN++; fpsT += raw; if (fpsT > .5){ $('fps').textContent = Math.round(fpsN / fpsT) + ' fps · ' + renderer.getPixelRatio().toFixed(2) + '×'; fpsN = 0; fpsT = 0; }
   // dynamic resolution: keep the game smooth on weaker devices
   if (app.settings.autoRes && !document.hidden){

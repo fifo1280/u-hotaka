@@ -2,14 +2,14 @@
 // line: [who, lang, text, czech translation]
 export const DAYS = [
   {
-    title: 'Den 1 · Pierwszy dzień', goal: 60, menu: ['churros'], spawn: 1, special: [],
+    title: 'Den 1 · Pierwszy dzień', serve: 4, chat: 2, menu: ['churros'], spawn: 1, special: [],
     intro: [
       ['narr', 'cs', 'Görlitz, Untermarkt. 13. prosince. Nad střechami se stmívá a na náměstí se rozsvěcí vánoční trh.', null],
       ['dawid', 'pl', 'No, synku. Nasza budka stoi! „U Hoťáka". Ładnie brzmi, co?', 'Tak, synku. Naše budka stojí! „U Hoťáka". Zní to hezky, ne?'],
       ['hotak', 'pl', 'Tato, przecież to mój pseudonim… ale niech będzie!', 'Tati, vždyť je to moje přezdívka… ale budiž!'],
       ['dawid', 'pl', 'Słuchaj. Ciasto do maszyny, wyciskasz do oleju, czekasz aż będzie złote.', 'Poslouchej. Těsto do lisu, vytlačíš do oleje a počkáš, až bude zlatavé.'],
       ['dawid', 'pl', 'Potem w cukrze z cynamonem, do rożka, i dip – czekolada, Nutella, Oreo, co kto chce.', 'Pak obalit v cukru se skořicí, do kornoutku a dip – čokoláda, Nutella, Oreo, co kdo chce.'],
-      ['dawid', 'pl', 'Dziś zarobimy sześćdziesiąt euro. Na początek wystarczy. Do roboty!', 'Dneska vyděláme šedesát euro. Na začátek to stačí. Do práce!'],
+      ['dawid', 'pl', 'Nie spiesz się. Pogadaj z ludźmi, to najważniejsze. Do roboty, synku!', 'Nikam nespěchej. Popovídej si s lidmi, to je nejdůležitější. Do práce, synku!'],
     ],
     outro: [
       ['dawid', 'pl', 'Nieźle, synku! Pierwszy dzień i już ludzie wracają.', 'Nebylo to špatný, synku! První den a lidi se už vracejí.'],
@@ -18,7 +18,7 @@ export const DAYS = [
     ],
   },
   {
-    title: 'Den 2 · Apfelkrapfen', goal: 110, menu: ['churros', 'apfelkrapfen', 'kakao'], spawn: 1.15, special: ['schulze'],
+    title: 'Den 2 · Apfelkrapfen', serve: 5, chat: 3, menu: ['churros', 'apfelkrapfen', 'kakao'], spawn: 1.15, special: ['schulze'],
     intro: [
       ['narr', 'cs', 'Druhý den. Na pultu přibyla vitrína s Apfelkrapfen a hrnec horké čokolády.', null],
       ['dawid', 'pl', 'Krapfen są już gotowe w witrynie. Bierzesz trzy, posypujesz cukrem z cynamonem i gotowe.', 'Krapfen jsou hotové ve vitríně. Vezmeš tři, posypeš skořicovým cukrem a hotovo.'],
@@ -32,7 +32,7 @@ export const DAYS = [
     ],
   },
   {
-    title: 'Den 3 · Inspekce a lívanečky', goal: 170, menu: ['churros', 'apfelkrapfen', 'kakao', 'poffertjes'], spawn: 1.3, special: ['inspector'],
+    title: 'Den 3 · Inspekce a lívanečky', serve: 6, chat: 3, menu: ['churros', 'apfelkrapfen', 'kakao', 'poffertjes'], spawn: 1.3, special: ['inspector'],
     intro: [
       ['dawid', 'pl', 'Patrz, co kupiłem od Holendra! Patelnia do poffertjes. Małe naleśniczki.', 'Koukej, co jsem koupil od Holanďana! Pánev na poffertjes. Malé lívanečky.'],
       ['dawid', 'pl', 'Lejesz ciasto do dziurek, obracasz jak się zarumienią, i na talerzyk. Cukier puder i masło!', 'Naleješ těsto do důlků, otočíš, až zezlátnou, a na tácek. Moučkový cukr a máslo!'],
@@ -46,7 +46,7 @@ export const DAYS = [
     ],
   },
   {
-    title: 'Den 4 · Influencerka', goal: 230, menu: ['churros', 'apfelkrapfen', 'kakao', 'poffertjes'], spawn: 1.5, special: ['influencer', 'jam'],
+    title: 'Den 4 · Influencerka', serve: 7, chat: 4, menu: ['churros', 'apfelkrapfen', 'kakao', 'poffertjes'], spawn: 1.5, special: ['influencer', 'jam'],
     intro: [
       ['narr', 'cs', 'Sobota. Na trh se valí davy z Drážďan, Vratislavi i Prahy.', null],
       ['hotak', 'pl', 'Tato! Ta influencerka z TikToka tu dziś przyjdzie! Milion followersów!', 'Tati! Ta influencerka z TikToku sem dneska přijde! Milion followerů!'],
@@ -58,7 +58,7 @@ export const DAYS = [
     ],
   },
   {
-    title: 'Den 5 · Wigilia', goal: 320, menu: ['churros', 'apfelkrapfen', 'kakao', 'poffertjes'], spawn: 1.8, special: ['mama'],
+    title: 'Den 5 · Wigilia', serve: 8, chat: 5, menu: ['churros', 'apfelkrapfen', 'kakao', 'poffertjes'], spawn: 1.8, special: ['mama'],
     intro: [
       ['narr', 'cs', 'Štědrý den. Poslední den trhu. Nad Görlitzem padá hustý sníh a z věže radnice zní koledy.', null],
       ['dawid', 'pl', 'Synku… dziękuję, że ze mną stoisz w tej budce. Mama będzie dumna.', 'Synku… díky, že se mnou v té budce stojíš. Máma bude pyšná.'],

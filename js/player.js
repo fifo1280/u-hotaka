@@ -1,24 +1,25 @@
-// Player controller: WASD / joystick movement with collisions, third/first-person camera, auto-walk
+// Player controller v3: first-person by default (V = third person), WASD / joystick, collisions, auto-walk, viewmodel arms
 import * as THREE from 'three';
 
 const R = .27;                       // player radius
 const BOUNDS = [-17, 17, -12.5, 20.5];
 const STALL = { x0: -3.25, x1: 3.25, z0: -1.55, z1: 1.55 }; // floor of the stall (raised .18)
-const DOOR_OUT = new THREE.Vector3(-3.95, 0, 0), DOOR_IN = new THREE.Vector3(-2.75, 0, 0);
+const DOOR_OUT = new THREE.Vector3(-4.1, 0, 0), DOOR_IN = new THREE.Vector3(-2.75, 0, 0);
 const v = new THREE.Vector3(), tmp = new THREE.Vector3();
+const EYE = 1.6;
 
 export const insideStall = p => p.x > STALL.x0 && p.x < STALL.x1 && p.z > STALL.z0 && p.z < STALL.z1;
 
 export class Player {
   constructor(char, solids){
     this.char = char; this.solids = solids; this.pos = char.group.position;
-    this.yaw = Math.PI;               // character facing (0 = +z)
-    this.camYaw = 0; this.camPitch = .42; this.camDist = 2.5; this.mode = 'tp';
+    this.yaw = Math.PI;               // body facing (0 = +z)
+    this.camYaw = 0; this.camPitch = .12; this.camDist = 2.6; this.mode = 'fp';
     this.keys = new Set(); this.joy = new THREE.Vector2(); this.path = null; this.locked = false; this.speed = 0;
     this.camPos = new THREE.Vector3(0, 2.4, 4); this.camLook = new THREE.Vector3();
-    this.dyn = [];                    // dynamic circles (Dawid, customers)
+    this.dyn = []; this.bob = 0; this.fp = null; this.arm = { work: 0, crank: null, t: 0 };
   }
-  reset(x, z, yaw = Math.PI){ this.pos.set(x, insideStall({ x, z }) ? .18 : 0, z); this.yaw = yaw; this.camYaw = yaw + Math.PI; this.path = null; this.snapCam = true; }
+  reset(x, z, yaw = Math.PI){ this.pos.set(x, insideStall({ x, z }) ? .18 : 0, z); this.yaw = yaw; this.camYaw = yaw + Math.PI; this.camPitch = .12; this.path = null; this.snapCam = true; this.speed = 0; }
   // walk automatically to a point (through the stall door if needed)
   goTo(target, faceYaw, onArrive){
     const pts = [], tIn = insideStall(target), pIn = insideStall(this.pos);
@@ -39,52 +40,52 @@ export class Player {
     return dir.normalize().multiplyScalar(m);
   }
   update(dt){
-    const k = this.keys;
+    const k = this.keys, fp = this.mode === 'fp';
     if (k.has('ArrowLeft')) this.camYaw += dt * 2.2; if (k.has('ArrowRight')) this.camYaw -= dt * 2.2;
     let dir = this.locked ? null : this.inputDir();
     if (dir){ this.path = null; this.camFollow = 0; }
+    let heading = null;
     if (!dir && this.path && !this.locked){
       const p = this.path, tgt = p.pts[0]; v.set(tgt.x - this.pos.x, 0, tgt.z - this.pos.z); p.t += dt;
       const d = v.length();
-      if (d < (p.pts.length > 1 ? .25 : .06) || p.t > 12){ p.pts.shift(); p.t = 0; if (!p.pts.length){ this.path = null; if (p.faceYaw != null){ this.faceTo = p.faceYaw; this.camFollow = 1.2; } p.onArrive?.(); } }
-      else dir = v.normalize().multiplyScalar(Math.min(1, d * 3 + .35));
+      if (d < (p.pts.length > 1 ? .25 : .06) || p.t > 14){ p.pts.shift(); p.t = 0; if (!p.pts.length){ this.path = null; if (p.faceYaw != null){ this.faceTo = p.faceYaw; this.camFollow = 1.4; } p.onArrive?.(); } }
+      else { dir = v.normalize().multiplyScalar(Math.min(1, d * 3 + .35)); heading = Math.atan2(dir.x, dir.z); }
     }
     const run = k.has('ShiftLeft') || k.has('ShiftRight') || this.joy.length() > .92;
-    const maxV = run ? 3.6 : 2.3;
+    const maxV = run ? 3.8 : 2.3;
     if (dir){
       this.speed = Math.min(maxV * dir.length(), this.speed + dt * 12);
       const n = dir.clone().normalize();
       this.pos.x += n.x * this.speed * dt; this.pos.z += n.z * this.speed * dt;
-      this.turnTo(Math.atan2(n.x, n.z), dt, 12); this.faceTo = null;
-    } else {
-      this.speed = Math.max(0, this.speed - dt * 14);
-      if (this.faceTo != null){ if (this.turnTo(this.faceTo, dt, 9)) this.faceTo = null; }
-    }
-    // when walking automatically (or turning to a station) the camera swings behind Hoťák
+      if (!fp){ this.turnTo(Math.atan2(n.x, n.z), dt, 12); this.faceTo = null; }
+    } else this.speed = Math.max(0, this.speed - dt * 14);
+    // camera swings to the walking direction / facing target during auto-walk
     if (this.camFollow > 0) this.camFollow -= dt;
-    if (this.path || this.camFollow > 0){ const want = (this.faceTo ?? this.yaw) + Math.PI; let d = want - this.camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.camYaw += d * Math.min(1, dt * 3.5); }
+    let want = null;
+    if (this.path && heading != null) want = heading + Math.PI; else if (this.camFollow > 0 && this.faceTo != null) want = this.faceTo + Math.PI;
+    if (want != null){ let d = want - this.camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.camYaw += d * Math.min(1, dt * 4.5); this.camPitch += (.12 - this.camPitch) * Math.min(1, dt * 2); if (Math.abs(d) < .03 && !this.path) this.faceTo = null; }
+    if (fp) this.yaw = this.camYaw + Math.PI;
+    else if (!dir && this.faceTo != null){ if (this.turnTo(this.faceTo, dt, 9)) this.faceTo = null; }
     this.collide();
-    // floor height (stall floor is raised)
     const fy = insideStall(this.pos) ? .18 : 0; this.pos.y += (fy - this.pos.y) * Math.min(1, dt * 14);
     this.char.group.rotation.y = this.yaw;
     this.char.walk = THREE.MathUtils.clamp(this.speed / 2.3, 0, 1.25);
     this.moving = this.speed > .05;
+    if (this.moving) this.bob += dt * (run ? 11 : 8) * Math.min(1.2, this.speed / 2.3);
   }
   turnTo(y, dt, rate){ let d = y - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.yaw += d * Math.min(1, dt * rate); return Math.abs(d) < .03; }
   collide(){
     const p = this.pos;
     for (let it = 0; it < 3; it++){
       for (const s of this.solids){
+        if (s.off) continue;
         if (s.box){
           const [x0, x1, z0, z1] = s.box;
           const cx = Math.max(x0, Math.min(p.x, x1)), cz = Math.max(z0, Math.min(p.z, z1));
           const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
           if (d2 < R * R){
             if (d2 > 1e-8){ const d = Math.sqrt(d2); p.x = cx + dx / d * R; p.z = cz + dz / d * R; }
-            else { // centre inside the box: push out along the smallest axis
-              const pen = [p.x - x0, x1 - p.x, p.z - z0, z1 - p.z], i = pen.indexOf(Math.min(...pen));
-              if (i === 0) p.x = x0 - R; else if (i === 1) p.x = x1 + R; else if (i === 2) p.z = z0 - R; else p.z = z1 + R;
-            }
+            else { const pen = [p.x - x0, x1 - p.x, p.z - z0, z1 - p.z], i = pen.indexOf(Math.min(...pen)); if (i === 0) p.x = x0 - R; else if (i === 1) p.x = x1 + R; else if (i === 2) p.z = z0 - R; else p.z = z1 + R; }
           }
         } else this.pushCircle(s.x, s.z, s.r);
       }
@@ -96,37 +97,53 @@ export class Player {
     const p = this.pos, dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), m = r + R;
     if (d < m){ if (d > 1e-5){ p.x = x + dx / d * m; p.z = z + dz / d * m; } else p.x += m; }
   }
-  look(dx, dy){
-    this.camYaw -= dx * .0055;
-    this.camPitch = THREE.MathUtils.clamp(this.camPitch + dy * .0045 * (this.mode === 'fp' ? -1 : 1), this.mode === 'fp' ? -1.2 : -.15, this.mode === 'fp' ? 1.2 : 1.25);
+  look(dx, dy, sens = 1){
+    if (this.locked) return;
+    this.camYaw -= dx * .0024 * sens; this.path = null;
+    this.camPitch = THREE.MathUtils.clamp(this.camPitch + dy * .0022 * sens, this.mode === 'fp' ? -1.35 : -.15, this.mode === 'fp' ? 1.35 : 1.25);
   }
   zoom(d){ this.camDist = THREE.MathUtils.clamp(this.camDist + d, 1.2, 6); }
-  forward(){ return new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
+  forward(){ return new THREE.Vector3(-Math.sin(this.camYaw), 0, -Math.cos(this.camYaw)); }
+  eye(){ return new THREE.Vector3(this.pos.x, this.pos.y + EYE, this.pos.z); }
+  lookDir(){ const c = Math.cos(this.camPitch); return new THREE.Vector3(-Math.sin(this.camYaw) * c, -Math.sin(this.camPitch), -Math.cos(this.camYaw) * c); }
+
+  // viewmodel: arms hang in front of the camera, sway while walking, and mimic crank / work
+  animateArms(dt, held){
+    const f = this.fp; if (!f) return;
+    f.group.visible = this.mode === 'fp';
+    const A = this.arm, t = (A.t += dt), sp = Math.min(1.2, this.speed / 2.3);
+    A.work += ((this.working ? 1 : 0) - A.work) * Math.min(1, dt * 8);
+    const bx = Math.sin(this.bob * .5) * .012 * sp, by = Math.abs(Math.sin(this.bob)) * .016 * sp, idle = Math.sin(t * 1.4) * .004;
+    const hold = held ? 1 : 0;
+    // right arm
+    let rx = 1.3 + hold * .15, ry = .22, rz = 0, px = .2 + bx, py = -.2 + by + idle, pz = -.25;
+    let lx = 1.25, ly = -.22, lz = 0, lpx = -.2 - bx, lpy = -.2 + by + idle, lpz = -.25;
+    if (A.crank != null){ // right hand turns the crank: circle in the view plane
+      const a = A.crank; rx = 1.25 + Math.sin(a) * .22; ry = .2 + Math.cos(a) * .28; px = .13 + Math.cos(a) * .05; py = -.2 + Math.sin(a) * .06; pz = -.28;
+      lx = 1.2; ly = -.35; lpx = -.15; lpy = -.28; lpz = -.25;
+    } else if (A.work > .01){ const w = A.work, k = Math.sin(t * 9) * .06; rx += w * (.35 + k); lx += w * (.3 - k); px -= w * .04; lpx += w * .04; }
+    const R_ = f.R.pivot, L_ = f.L.pivot, kk = Math.min(1, dt * 14);
+    const s = (o, x, y, z, ax, ay, az) => { o.position.x += (x - o.position.x) * kk; o.position.y += (y - o.position.y) * kk; o.position.z += (z - o.position.z) * kk; o.rotation.x += (ax - o.rotation.x) * kk; o.rotation.y += (ay - o.rotation.y) * kk; o.rotation.z += (az - o.rotation.z) * kk; };
+    s(R_, px, py, pz, rx, ry, rz); s(L_, lpx, lpy, lpz, lx, ly, lz);
+  }
   updateCamera(camera, dt){
     const p = this.pos, inside = insideStall(p);
     this.char.group.visible = this.mode !== 'fp';
     let cp, cl;
     if (this.mode === 'fp'){
-      const eye = new THREE.Vector3(p.x, p.y + 1.62, p.z);
-      const dir = new THREE.Vector3(-Math.sin(this.camYaw) * Math.cos(this.camPitch), -Math.sin(this.camPitch), -Math.cos(this.camYaw) * Math.cos(this.camPitch));
-      // in first person the body turns with the camera
-      if (!this.moving) this.yaw += Math.atan2(Math.sin(this.camYaw + Math.PI - this.yaw), Math.cos(this.camYaw + Math.PI - this.yaw)) * Math.min(1, dt * 10);
-      cp = eye; cl = eye.clone().add(dir);
+      const sp = Math.min(1.2, this.speed / 2.3);
+      const eye = new THREE.Vector3(p.x, p.y + EYE + Math.abs(Math.sin(this.bob)) * .018 * sp - .01, p.z);
+      eye.x += Math.cos(this.camYaw) * Math.sin(this.bob * .5) * .012 * sp; eye.z += -Math.sin(this.camYaw) * Math.sin(this.bob * .5) * .012 * sp;
+      cp = eye; cl = eye.clone().add(this.lookDir());
       camera.position.copy(cp); camera.lookAt(cl); this.camPos.copy(cp); this.camLook.copy(cl); return;
     }
     const dist = inside ? Math.min(this.camDist, 2.2) : this.camDist;
-    const pitch = inside ? Math.max(this.camPitch, .5) : this.camPitch, cpit = Math.cos(pitch);
-    // inside the stall look over Hoťák's shoulder at the counter in front of him
+    const pitch = inside ? Math.max(this.camPitch, .5) : Math.max(.1, this.camPitch), cpit = Math.cos(pitch);
     const fx = -Math.sin(this.camYaw), fz = -Math.cos(this.camYaw);
     cl = inside ? new THREE.Vector3(p.x + fx * .55, p.y + 1.0, p.z + fz * .55) : new THREE.Vector3(p.x, p.y + 1.4, p.z);
     cp = new THREE.Vector3(cl.x + Math.sin(this.camYaw) * cpit * dist, cl.y + Math.sin(pitch) * dist, cl.z + Math.cos(this.camYaw) * cpit * dist);
-    if (inside){ // keep the camera under the roof and out of the walls
-      cp.x = THREE.MathUtils.clamp(cp.x, -3.0, 3.0); cp.z = Math.max(cp.z, -1.3); cp.y = THREE.MathUtils.clamp(cp.y, .9, 2.25);
-    } else {
-      // don't clip into the stall from outside
-      if (cp.x > STALL.x0 - .2 && cp.x < STALL.x1 + .2 && cp.z > STALL.z0 - .2 && cp.z < STALL.z1 + .5) cp.y = Math.max(cp.y, 3.6);
-      cp.y = Math.max(cp.y, .5);
-    }
+    if (inside){ cp.x = THREE.MathUtils.clamp(cp.x, -3.0, 3.0); cp.z = Math.max(cp.z, -1.3); cp.y = THREE.MathUtils.clamp(cp.y, .9, 2.25); }
+    else { if (cp.x > STALL.x0 - .2 && cp.x < STALL.x1 + .2 && cp.z > STALL.z0 - .2 && cp.z < STALL.z1 + .5) cp.y = Math.max(cp.y, 3.6); cp.y = Math.max(cp.y, .5); }
     if (this.snapCam){ this.camPos.copy(cp); this.camLook.copy(cl); this.snapCam = false; }
     const kk = 1 - Math.pow(.0005, dt);
     this.camPos.lerp(cp, kk); this.camLook.lerp(cl, Math.min(1, kk * 1.5));

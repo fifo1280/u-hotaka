@@ -321,11 +321,31 @@ export function clockTexture(){
   g.lineWidth = 4; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 - 8, 128 - 80); g.stroke();
   return tex(c);
 }
-export function skyTexture(){
-  const [c, g] = cv(8, 512);
-  const gr = g.createLinearGradient(0, 0, 0, 512);
-  gr.addColorStop(0, '#0b1430'); gr.addColorStop(.45, '#2c4373'); gr.addColorStop(.7, '#6d7fa6'); gr.addColorStop(.85, '#c79a8a'); gr.addColorStop(1, '#e8b48a');
-  g.fillStyle = gr; g.fillRect(0, 0, 8, 512); return tex(c);
+export function skyTexture(day = false){
+  const W = 1024, H = 512, [c, g] = cv(W, H);
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  if (day){ gr.addColorStop(0, '#4f8fe0'); gr.addColorStop(.45, '#8fbcf0'); gr.addColorStop(.7, '#cfe4f8'); gr.addColorStop(1, '#f4f1e6'); }
+  else { gr.addColorStop(0, '#070d22'); gr.addColorStop(.45, '#1c2c55'); gr.addColorStop(.7, '#4c5f8c'); gr.addColorStop(.85, '#a8808a'); gr.addColorStop(1, '#d8a07c'); }
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const R = rng(day ? 5 : 9);
+  if (!day){ for (let i = 0; i < 260; i++){ const y = R() * H * .55; g.fillStyle = `rgba(255,255,240,${.25 + R() * .7})`; const r = R() < .1 ? 2 : 1; g.fillRect(R() * W, y, r, r); } }
+  else { for (let i = 0; i < 26; i++){ const x = R() * W, y = 60 + R() * 200, w = 90 + R() * 160; g.fillStyle = 'rgba(255,255,255,.55)'; for (let k = 0; k < 7; k++){ g.beginPath(); g.ellipse(x + (k - 3) * w / 8, y + Math.sin(k * 1.7) * 8, w / 6, 14 + R() * 10, 0, 0, 7); g.fill(); } } }
+  return tex(c);
+}
+export function stripeTexture(c1 = '#c8202f', c2 = '#f6f0e4', n = 8){
+  const [c, g] = cv(256, 64);
+  for (let i = 0; i < n; i++){ g.fillStyle = i % 2 ? c2 : c1; g.fillRect(i * 256 / n, 0, 256 / n + 1, 64); }
+  const sh = g.createLinearGradient(0, 0, 0, 64); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.28)'); g.fillStyle = sh; g.fillRect(0, 0, 256, 64);
+  return tex(c);
+}
+export function skylineTexture(){
+  const W = 2048, H = 256, [c, g] = cv(W, H); g.clearRect(0, 0, W, H); const R = rng(77);
+  g.fillStyle = '#fff';
+  let x = 0; while (x < W){ const w = 40 + R() * 90, h = 50 + R() * 90; g.fillRect(x, H - h, w, h);
+    if (R() < .5){ g.beginPath(); g.moveTo(x - 4, H - h); g.lineTo(x + w / 2, H - h - 30 - R() * 30); g.lineTo(x + w + 4, H - h); g.fill(); }
+    if (R() < .12){ g.fillRect(x + w / 2 - 5, H - h - 110, 10, 110); g.beginPath(); g.moveTo(x + w / 2 - 10, H - h - 110); g.lineTo(x + w / 2, H - h - 160); g.lineTo(x + w / 2 + 10, H - h - 110); g.fill(); }
+    x += w + R() * 6; }
+  return tex(c);
 }
 export function faceTexture(o){
   // o: skin, eyes, brows, beard, lips, blush, freckles, glasses(drawn in mesh)
