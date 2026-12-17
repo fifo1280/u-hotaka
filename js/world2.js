@@ -15,6 +15,9 @@ export const GOODS = {
   'Feuerzangenbowle': [['🔥', 'Feuerzangenbowle', 5.5], ['🍷', 'Glühwein s rumem', 4.5]],
   'Oberlausitzer Käse': [['🧀', 'Oberlausitzer Käse', 6], ['🧀', 'Grillovaný sýr', 5]],
   'Pyramide & Räuchermann': [['🪵', 'Räuchermann (kuřák)', 18], ['🎠', 'Mini pyramida', 24]],
+  'Maronen': [['🌰', 'Pečené kaštany', 4], ['🥜', 'Gebrannte Mandeln', 4]],
+  'Waffeln': [['🧇', 'Belgická vafle', 4.5], ['🍓', 'Vafle s jahodami', 5.5]],
+  'Quarkkeulchen': [['🥞', 'Quarkkeulchen', 5], ['🍎', 'Quarkkeulchen s jablky', 5.5]],
   'Corndogs': [['🌭', 'Corndog klasik', 5], ['🧀', 'Cheese corndog', 6], ['🌶', 'Corndog s hořčicí a chilli', 5.5], ['🥤', 'Limonáda', 3]],
   'Brusle': [['⛸', 'Půjčit brusle (zdarma, jen jeď!)', 0], ['☕', 'Horká čokoláda s rumem', 4.5], ['🍷', 'Glühwein', 3.5]],
 };
@@ -144,7 +147,7 @@ export function buildExtras(scene, ctx){
   rink(ctx, scene);
 
   // lamp posts, firs and light chains on the Obermarkt
-  for (const [x, z] of [[-20, 44], [-6, 44], [10, 44], [-20, 76], [-6, 76], [10, 76], [-6, 40], [14, 62], [-22, 60], [0, 30], [-3, 24]]){ const l = lampPost(ctx); l.position.set(x, 0, z); scene.add(l); ctx.solids.push({ x, z, r: .25 }); ctx.colliders.push({ x, z, r: .4 }); }
+  for (const [x, z] of [[-20, 44], [-6, 44], [10, 44], [-20, 76], [-6, 76], [10, 76], [-6, 40], [14, 62], [0, 30], [-3, 24]]){ const l = lampPost(ctx); l.position.set(x, 0, z); scene.add(l); ctx.solids.push({ x, z, r: .25 }); ctx.colliders.push({ x, z, r: .4 }); }
   for (const [x, z, h] of [[-24, 40, 3.4], [16, 40, 3], [-24, 80, 3.6], [16, 80, 3.2], [-12, 50, 2.6], [10, 70, 2.8]]){ const f = smallFir(h); f.position.set(x, 0, z); scene.add(f); ctx.firs?.push(f); ctx.solids.push({ x, z, r: h * .3 }); }
   for (const zz of [42, 52, 68, 78]) ctx.bulbs.addCurve(new THREE.Vector3(-26, 9, zz), new THREE.Vector3(18.5, 9, zz + 1), 2.4, 70, .06, i => i % 3 ? '#ffd890' : '#fff4e0', .3);
   for (const xx of [-16, 4]) ctx.bulbs.addCurve(new THREE.Vector3(xx, 9, 40), new THREE.Vector3(xx, 9, 83), 2.4, 70, .06, i => i % 3 ? '#ffd890' : '#fff4e0', .3);
@@ -152,18 +155,25 @@ export function buildExtras(scene, ctx){
 
   // new market huts: Obermarkt row + rink rental + the Corndog stall near the Neptune fountain
   const more = [
-    { label: 'Brusle', x: -16.8, z: 52, ry: Math.PI / 2 + .0, inner: '#6aa8f0' },
-    { label: 'Glühwein', x: -16.8, z: 66, ry: Math.PI / 2, inner: '#e06a40' },
-    { label: 'Bratwurst', x: 12.5, z: 56, ry: -Math.PI / 2, inner: '#f0a050' },
-    { label: 'Crêpes', x: 12.5, z: 66, ry: -Math.PI / 2, inner: '#f0c070' },
+    // Brüderstraße ("Trhy nové" along the lane between Untermarkt and Obermarkt) – box solids keep a walkway free
+    { label: 'Corndogs', x: .2, z: 23.5, ry: -Math.PI / 2, inner: '#ffc83a', w: 3.8, corndog: true, lane: true },
+    { label: 'Glühwein', x: -5.1, z: 26, ry: Math.PI / 2, inner: '#e06a40', lane: true },
+    { label: 'Maronen', x: .2, z: 29.5, ry: -Math.PI / 2, inner: '#f0a050', lane: true },
+    { label: 'Waffeln', x: -5.1, z: 31.5, ry: Math.PI / 2, inner: '#f0c070', lane: true },
+    { label: 'Quarkkeulchen', x: .2, z: 35, ry: -Math.PI / 2, inner: '#e89850', lane: true, w: 3.4 },
+    // Obermarkt
+    { label: 'Brusle', x: 5.8, z: 62, ry: -Math.PI / 2, inner: '#6aa8f0' },
+    { label: 'Glühwein', x: -16.8, z: 75, ry: Math.PI / 2, inner: '#e06a40' },
+    { label: 'Bratwurst', x: 12.5, z: 52, ry: -Math.PI / 2, inner: '#f0a050' },
+    { label: 'Crêpes', x: 12.5, z: 70, ry: -Math.PI / 2, inner: '#f0c070' },
     { label: 'Lebkuchen', x: -2, z: 79.5, ry: Math.PI, inner: '#e89850' },
     { label: 'Langos', x: 6, z: 79.5, ry: Math.PI, inner: '#f0b060' },
-    { label: 'Corndogs', x: 12.6, z: 13.8, ry: -Math.PI / 2, inner: '#ffc83a', w: 3.8, corndog: true },
+    { label: 'Kunsthandwerk', x: -10, z: 79.5, ry: Math.PI, inner: '#d8a060', w: 4.2 },
   ];
   for (const h of more){
     ctx.huts.push(h);
     const m = marketHut(ctx, h); m.position.set(h.x, 0, h.z); m.rotation.y = h.ry; scene.add(m);
-    ctx.colliders.push({ x: h.x, z: h.z, r: 2.4 }); ctx.solids.push({ x: h.x, z: h.z, r: (h.w || 3.6) / 2 + .2 });
+    if (h.lane) ctx.solids.push(boxAround(h.x, h.z, h.ry, h.w || 3.6, 2.6)); else { ctx.colliders.push({ x: h.x, z: h.z, r: 2.4 }); ctx.solids.push({ x: h.x, z: h.z, r: (h.w || 3.6) / 2 + .2 }); }
     const w = h.w || 3.6, yA = new THREE.Vector3(0, 1, 0);
     const a = new THREE.Vector3(-w / 2 - .1, 2.42, 1.55).applyAxisAngle(yA, h.ry).add(m.position), b = new THREE.Vector3(w / 2 + .1, 2.42, 1.55).applyAxisAngle(yA, h.ry).add(m.position);
     ctx.bulbs.addCurve(a, b, .12, 14, .035, '#ffd890', .2);

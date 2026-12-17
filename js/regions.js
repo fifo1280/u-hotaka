@@ -1,11 +1,11 @@
 // walkable regions: Untermarkt, the lane (Brüderstraße) and the Obermarkt with the ice rink
 export const REGIONS = [
   [-17, 17, -12.5, 20.5],     // Untermarkt
-  [-6, 1, 19, 39],            // lane
+  [-6.2, 1.2, 19, 39],        // lane
   [-25.5, 18.5, 38, 83.5],    // Obermarkt
   [18.5, 26, 74.5, 83.5],     // Obermarkt – behind the church
 ];
-export const RINK = { x: -2, z: 60, w: 24, d: 13 };
+export const RINK = { x: -10, z: 62, w: 24, d: 13 };
 export const inRegion = (x, z, m = 0) => REGIONS.some(r => x > r[0] + m && x < r[1] - m && z > r[2] + m && z < r[3] - m);
 export const inRink = (x, z) => Math.abs(x - RINK.x) < RINK.w / 2 - .2 && Math.abs(z - RINK.z) < RINK.d / 2 - .2;
 export function clampRegion(p){   // pull a point into the nearest region
