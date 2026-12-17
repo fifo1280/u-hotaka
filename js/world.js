@@ -1,6 +1,7 @@
 // Görlitz – Untermarkt Christmas market environment
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as T from './textures.js';
 
 const M = {}; // material cache
@@ -24,22 +25,31 @@ export function cyl(rt, rb, h, m, seg = 16, x = 0, y = 0, z = 0, parent){
 
 // Instanced bulbs collection – every light bulb in the market goes through here (1 draw call)
 export class Bulbs {
-  constructor(scene, max = 4000){
-    this.geo = new THREE.SphereGeometry(1, 8, 6);
+  // every light bulb on the market in ONE draw call; twinkling happens in the vertex shader
+  constructor(scene, max = 6000){
+    this.uTime = { value: 0 };
     this.mat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
-    this.mesh = new THREE.InstancedMesh(this.geo, this.mat, max);
-    this.mesh.count = 0; this.n = 0; this.max = max; this.phase = [];
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    scene.add(this.mesh); this._m = new THREE.Matrix4(); this._c = new THREE.Color();
-    this.base = [];
+    const uT = this.uTime;
+    this.mat.onBeforeCompile = sh => {
+      sh.uniforms.uTime = uT;
+      sh.vertexShader = 'uniform float uTime;\nattribute vec2 aTw;\n' + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n vColor *= 1.0 - aTw.y + aTw.y * (0.5 + 0.5 * sin(uTime * 2.2 + aTw.x));');
+    };
+    const geo = new THREE.SphereGeometry(1, 8, 6);
+    this.tw = new Float32Array(max * 2);
+    geo.setAttribute('aTw', new THREE.InstancedBufferAttribute(this.tw, 2));
+    this.mesh = new THREE.InstancedMesh(geo, this.mat, max);
+    this.mesh.count = 0; this.n = 0; this.max = max; this.mesh.frustumCulled = false;
+    scene.add(this.mesh); this._m = new THREE.Matrix4();
+    this.mesh.setColorAt(0, new THREE.Color());
   }
   add(pos, r = .035, color = '#ffcf7a', twinkle = .15){
     if (this.n >= this.max) return;
     this._m.makeScale(r, r, r).setPosition(pos);
     this.mesh.setMatrixAt(this.n, this._m);
-    const c = new THREE.Color(color).multiplyScalar(2.6);
-    this.base[this.n] = c; this.phase[this.n] = [Math.random() * 6.28, twinkle];
-    this.mesh.setColorAt(this.n, c); this.n++; this.mesh.count = this.n;
+    this.mesh.setColorAt(this.n, new THREE.Color(color).multiplyScalar(2.6));
+    this.tw[this.n * 2] = Math.random() * 6.28; this.tw[this.n * 2 + 1] = twinkle;
+    this.n++; this.mesh.count = this.n;
+    this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true; this.mesh.geometry.attributes.aTw.needsUpdate = true;
   }
   addCurve(a, b, sag, count, r, color, twinkle){
     for (let i = 0; i <= count; i++){
@@ -47,15 +57,31 @@ export class Bulbs {
       this.add(p, r, typeof color === 'function' ? color(i) : color, twinkle);
     }
   }
-  update(t){
-    if (!this.n) return;
-    for (let i = 0; i < this.n; i += 1){
-      const [ph, tw] = this.phase[i]; if (!tw) continue;
-      const f = 1 - tw + tw * (0.5 + 0.5 * Math.sin(t * 2.2 + ph));
-      this._c.copy(this.base[i]).multiplyScalar(f); this.mesh.setColorAt(i, this._c);
-    }
-    this.mesh.instanceColor.needsUpdate = true;
+  update(t){ this.uTime.value = t; }
+}
+
+// Merge all static meshes that share a material into one mesh each (massively fewer draw calls)
+export function mergeStatic(root){
+  root.updateMatrixWorld(true);
+  const groups = new Map(), remove = [];
+  root.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material) || !o.visible || !o.material.visible) return;
+    for (let p = o; p; p = p.parent) if (p.userData.dynamic || p.userData.station) return;
+    const k = o.material.uuid + (o.castShadow ? 's' : '');
+    if (!groups.has(k)) groups.set(k, { mat: o.material, cast: o.castShadow, geos: [] });
+    let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a);
+    if (!g.attributes.normal) g.computeVertexNormals();
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    g.applyMatrix4(o.matrixWorld);
+    groups.get(k).geos.push(g); remove.push(o);
+  });
+  for (const o of remove) o.parent.remove(o);
+  let n = 0;
+  for (const { mat, cast, geos } of groups.values()){
+    const m = new THREE.Mesh(mergeGeometries(geos), mat); m.castShadow = cast; m.receiveShadow = true; m.userData.merged = true; root.add(m); n++;
   }
+  return { removed: remove.length, meshes: n };
 }
 
 // ---------- building ----------
@@ -78,7 +104,8 @@ export function building(o, ctx){
   const fm = new THREE.MeshStandardMaterial({ map: fac.map, emissiveMap: fac.emissive, emissive: new THREE.Color('#ffb060'), emissiveIntensity: 1.6, roughness: .92 });
   const side = mat(o.color, { roughness: .95 });
   const body = new THREE.Mesh(new THREE.BoxGeometry(o.w, o.h, d), [side, side, side, side, fm, side]);
-  body.position.y = o.h / 2; body.castShadow = body.receiveShadow = true; g.add(body);
+  body.position.y = o.h / 2; body.receiveShadow = true; g.add(body);
+  g.userData.noShadow = true;
   // cornice moulding
   box(o.w + .3, .35, .5, mat(o.trim), 0, o.h - .1, d / 2, g);
   box(o.w + .1, .5, .2, mat('#5a5048'), 0, .25, d / 2 + .05, g); // plinth
@@ -169,7 +196,7 @@ function christmasTree(ctx, h = 13, off = new THREE.Vector3()){
   const s = new THREE.Shape();
   for (let i = 0; i < 16; i++){ const a = i / 16 * Math.PI * 2 + Math.PI / 2, rr = i % 2 ? .22 : .55; i ? s.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : s.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
   const star = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: .12, bevelEnabled: true, bevelSize: .03, bevelThickness: .03 }), new THREE.MeshStandardMaterial({ color: '#ffe9a0', emissive: '#ffcc55', emissiveIntensity: 4, toneMapped: false }));
-  star.position.set(0, h + .1, 0); g.add(star); ctx.animated.push(t => { star.rotation.y = Math.sin(t * .5) * .3; });
+  star.position.set(0, h + .1, 0); star.userData.dynamic = true; g.add(star); ctx.animated.push(t => { star.rotation.y = Math.sin(t * .5) * .3; });
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glowSprite('255,220,140'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .9 }));
   glow.scale.set(4, 4, 1); glow.position.y = h + .1; g.add(glow);
   return g;
@@ -214,7 +241,7 @@ export function banner(ctx, tex, w = 1, h = 2){
   const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: .8 }));
   const base = geo.attributes.position.array.slice();
   ctx.animated.push(t => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++){ const x = base[i * 3], y = base[i * 3 + 1]; const k = (x + w / 2) / w; p.setZ(i, Math.sin(t * 2.4 + x * 3 + y * .8) * .09 * k); } p.needsUpdate = true; geo.computeVertexNormals(); });
-  m.castShadow = true; return m;
+  m.castShadow = true; m.userData.dynamic = true; return m;
 }
 
 function lampPost(ctx){
@@ -271,7 +298,7 @@ export function buildWorld(scene, ctx){
   const walk = mat('#5c5852', { roughness: .7 });
 
   // ---------- buildings ----------
-  const B = (o, x, z, ry) => { const b = building(o, ctx); b.position.set(x, 0, z); b.rotation.y = ry; scene.add(b); return b; };
+  const B = (o, x, z, ry) => { const b = building(o, ctx); b.position.set(x, 0, z); b.rotation.y = ry; b.traverse(m => { if (m.isMesh) m.castShadow = false; }); scene.add(b); ctx.solids.push(boxAround(x, z, ry, o.w, o.d || 10)); return b; };
   // North side (behind stall, like in the photo)
   B({ w: 8.5, h: 14, d: 10, floors: 4, cols: 5, color: '#e9e6de', trim: '#f6f3ec', windowStyle: 'pediment', lit: .35, dormers: 3, seed: 3, roofH: 5, quoins: true }, -5.5, -17, 0);
   B({ w: 9, h: 10.5, d: 10, floors: 3, cols: 7, color: '#e3d6b8', trim: '#f2ead6', windowStyle: 'flat', lit: .55, dormers: 2, pediment: 3.4, seed: 7, roofH: 4 }, 3.4, -18, 0);
@@ -296,20 +323,20 @@ export function buildWorld(scene, ctx){
 
   // ---------- Christmas tree (behind the stall, left – like the photo) ----------
   const treePos = new THREE.Vector3(-3.3, 0, -6.2);
-  const tree = christmasTree(ctx, 13.5, treePos); tree.position.copy(treePos); scene.add(tree);
+  const tree = christmasTree(ctx, 13.5, treePos); tree.position.copy(treePos); scene.add(tree); ctx.solids.push({ x: treePos.x, z: treePos.z, r: 2.6 }); ctx.colliders.push({ x: treePos.x, z: treePos.z, r: 3 });
 
   // Fountain in the square
   ctx._tmpOff = new THREE.Vector3(6, 0, 13);
   const ft = fountain(ctx); ft.position.set(6, 0, 13); scene.add(ft);
-  ctx.colliders.push({ x: 6, z: 13, r: 3 });
+  ctx.colliders.push({ x: 6, z: 13, r: 3 }); ctx.solids.push({ x: 6, z: 13, r: 2.6 });
 
   // pale hut to the left of the stall (photo) and small trees to the right
-  const h1 = marketHut(ctx, { light: true, w: 3.4, snowRoof: false }); h1.position.set(-5.6, 0, -.2); h1.rotation.y = .12; scene.add(h1);
-  ctx.colliders.push({ x: -5.6, z: -.2, r: 2.2 });
-  for (const [x, z, h] of [[4.4, -1.2, 2.6], [5.4, .4, 2.1], [-4.2, 1.9, 1.6], [6.6, -2.4, 3]]){ const f = smallFir(h); f.position.set(x, 0, z); scene.add(f); ctx.firs.push(f); }
+  const h1 = marketHut(ctx, { light: true, w: 3.4, snowRoof: false }); h1.position.set(-6.4, 0, -.6); h1.rotation.y = .12; scene.add(h1);
+  ctx.colliders.push({ x: -6.4, z: -.6, r: 2.2 }); ctx.solids.push({ x: -6.4, z: -.6, r: 1.9 });
+  for (const [x, z, h] of [[4.6, -1.6, 2.6], [5.6, .6, 2.1], [-4.4, 2.4, 1.6], [6.8, -2.6, 3]]){ const f = smallFir(h); f.position.set(x, 0, z); scene.add(f); ctx.firs.push(f); ctx.solids.push({ x, z, r: h * .3 }); }
   // high bistro table (right)
   const tb = new THREE.Group(); cyl(.38, .38, .05, new THREE.MeshStandardMaterial({ map: ctx.woodDark }), 16, 0, 1.1, 0, tb); cyl(.05, .05, 1.1, mat('#3a2418'), 8, 0, .55, 0, tb); cyl(.3, .3, .04, mat('#3a2418'), 12, 0, .02, 0, tb);
-  tb.position.set(6.2, 0, 2.6); scene.add(tb); ctx.colliders.push({ x: 6.2, z: 2.6, r: .6 });
+  tb.position.set(6.2, 0, 2.6); scene.add(tb); ctx.colliders.push({ x: 6.2, z: 2.6, r: .6 }); ctx.solids.push({ x: 6.2, z: 2.6, r: .45 });
 
   // other vendors around the square (facing into the square)
   const huts = [
@@ -331,12 +358,12 @@ export function buildWorld(scene, ctx){
     const w = h.w || 3.6; const a = new THREE.Vector3(-w / 2 - .1, 2.42, 1.55), b = new THREE.Vector3(w / 2 + .1, 2.42, 1.55);
     a.applyAxisAngle(new THREE.Vector3(0, 1, 0), h.ry).add(m.position); b.applyAxisAngle(new THREE.Vector3(0, 1, 0), h.ry).add(m.position);
     ctx.bulbs.addCurve(a, b, .12, 14, .035, '#ffd890', .2);
-    const glow = new THREE.PointLight('#ffae5a', 4, 6, 2); const gp = new THREE.Vector3(0, 1.6, 1.8).applyAxisAngle(new THREE.Vector3(0, 1, 0), h.ry).add(m.position); glow.position.copy(gp);
-    if (ctx.quality !== 'low') scene.add(glow);
+    m.traverse(o => { if (o.isMesh) o.castShadow = false; });
+    ctx.solids.push({ x: h.x, z: h.z, r: (h.w || 3.6) / 2 + .2 });
   }
 
   // lamp posts
-  for (const [x, z] of [[-7.5, 3], [8, -3.5], [-6, 21], [16, 20], [-16, -10], [15.5, 12], [-3, 14]]){ const l = lampPost(ctx); l.position.set(x, 0, z); scene.add(l); ctx.colliders.push({ x, z, r: .4 }); }
+  for (const [x, z] of [[-7.5, 3], [8, -3.5], [-6, 21], [16, 20], [-16, -10], [15.5, 12], [-3, 14]]){ const l = lampPost(ctx); l.position.set(x, 0, z); scene.add(l); ctx.colliders.push({ x, z, r: .4 }); ctx.solids.push({ x, z, r: .25 }); }
 
   // light chains across the square (catenaries between facades)
   const chains = [
@@ -354,7 +381,7 @@ export function buildWorld(scene, ctx){
       const sp = new THREE.Mesh(new THREE.ConeGeometry(.12, .45, 4), m); sp.position.copy(v.clone().multiplyScalar(.42)); sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v); g.add(sp); }
     return g; };
   const hs = [[0, 6.8, 1], [-8, 6.8, 9], [8, 6.8, 9], [0, 6.8, 17], [-8, 6.8, -5], [8, 6.8, -5], [0, 6.8, 9]];
-  hs.forEach(([x, y, z], i) => { const s = makeHerrnhut(i % 3 === 1 ? redStar : starMat); s.position.set(x, y, z); scene.add(s); ctx.animated.push(t => s.rotation.y = t * .2 + i);
+  hs.forEach(([x, y, z], i) => { const s = makeHerrnhut(i % 3 === 1 ? redStar : starMat); s.userData.dynamic = true; s.position.set(x, y, z); scene.add(s); ctx.animated.push(t => s.rotation.y = t * .2 + i);
     const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctx.glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .6 })); gl.scale.set(3, 3, 1); gl.position.set(x, y, z); scene.add(gl); });
 
   // snow piles along facades
@@ -365,13 +392,27 @@ export function buildWorld(scene, ctx){
   return { ground, tree };
 }
 
-// Snow particles
+// Snow particles – animated entirely on the GPU
 export function makeSnow(scene, count){
   const geo = new THREE.BufferGeometry(); const p = new Float32Array(count * 3), v = new Float32Array(count);
   for (let i = 0; i < count; i++){ p[i * 3] = (Math.random() - .5) * 50; p[i * 3 + 1] = Math.random() * 20; p[i * 3 + 2] = (Math.random() - .5) * 50 + 4; v[i] = .4 + Math.random() * .7; }
-  geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
-  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: .09, map: T.snowSprite(), transparent: true, depthWrite: false, opacity: .9, color: '#ffffff' }));
-  pts.frustumCulled = false;
-  pts.userData.update = (dt, t) => { for (let i = 0; i < count; i++){ p[i * 3 + 1] -= v[i] * dt; p[i * 3] += Math.sin(t * .7 + i) * dt * .25; if (p[i * 3 + 1] < 0) p[i * 3 + 1] = 20; } geo.attributes.position.needsUpdate = true; };
+  geo.setAttribute('position', new THREE.BufferAttribute(p, 3)); geo.setAttribute('aV', new THREE.BufferAttribute(v, 1));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uMap: { value: T.snowSprite() }, uScale: { value: innerHeight * .5 } },
+    vertexShader: `uniform float uTime; uniform float uScale; attribute float aV; varying float vA;
+      void main(){ vec3 q = position; q.y = mod(q.y - uTime * aV, 20.0); q.x += sin(uTime * .7 + position.z) * .4;
+        vec4 mv = modelViewMatrix * vec4(q, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = min(.09 * uScale / -mv.z, 9.0); vA = smoothstep(40.0, 8.0, -mv.z) * smoothstep(.8, 2.5, -mv.z); }`,
+    fragmentShader: `uniform sampler2D uMap; varying float vA; void main(){ vec4 c = texture2D(uMap, gl_PointCoord); gl_FragColor = vec4(1.0, 1.0, 1.0, c.a * .9 * vA); }`,
+    transparent: true, depthWrite: false,
+  });
+  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false;
+  pts.userData.update = (dt, t) => { mat.uniforms.uTime.value = t; mat.uniforms.uScale.value = innerHeight * .5; };
   scene.add(pts); return pts;
+}
+
+function boxAround(x, z, ry, w, d){
+  // axis-aligned box for a building rotated by multiples of ~90°
+  const c = Math.abs(Math.cos(ry)), sn = Math.abs(Math.sin(ry));
+  const hw = (w * c + d * sn) / 2, hd = (w * sn + d * c) / 2;
+  return { box: [x - hw, x + hw, z - hd, z + hd] };
 }

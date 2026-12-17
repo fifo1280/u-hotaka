@@ -19,10 +19,18 @@ a otevři `http://localhost:8080`.
 3. Za minutu hra poběží na `https://<uživatel>.github.io/<repo>/`.
 
 ## Ovládání
-- **Akční lišta dole** (nebo klepnutí na stroj ve 3D) otevře stanici. Klávesy `1–8`, `E` = odložit, `C` = kamera, `Esc` = pauza.
-- Churros: 🔧 Lis (naplnit, **držet a pustit v zelené zóně**) → 🍳 Fritéza (vytáhnout, až je zlatá) → 🧂 Cukr → 🍦 Kornout + dip → **Podat** na lístku objednávky.
+**PC:** `W A S D` chůze (`Shift` běh), tažení myší = otáčení kamery, kolečko = zoom, `E`/`Mezerník` = použít stanici
+(u lisu **podržet**), `1–7` další volby (dip, poleva…), `X` vyhodit, `T` mluvit se zákazníkem, `V` 1./3. osoba,
+`R` recepty, `Esc` pauza. Kliknutí na stanici = Hoťák k ní sám dojde.
+
+**Mobil / tablet:** levý palec = joystick, pravá strana = kamera, klepnutí na stanici = dojít k ní, velké tlačítko ✋ = použít.
+
+- Stánek má **dveře vlevo** – Hoťák může vyjít na náměstí. Stanice jsou na zadním pultu, výdej a pokladna vpředu.
+- **Žlutá šipka** ukazuje další krok, panel **Úkol** vlevo nahoře ukazuje postup receptu, 📖 recepty kdykoli.
+- Churros: 🔧 Lis (naplnit, **držet a pustit v zelené zóně**) → 🍳 Fritéza (vytáhnout v zelené zóně) → 🧂 Cukr → 🍦 Kornout + dip → dojdi k zákazníkovi u pultu → **Podat**.
 - Lívanečky: 🥞 nalít → otočit → sundat → 🍓 poleva. Apfelkrapfen: 🍩 vzít 3 ks → 🧂 posypat. Kakao: ☕.
-- Klepni na zákazníka (nebo jeho lístek) → **chat**: pozdravit, pokecat, smlouvat… nebo **🤬 vynadat**. Nadávat drzým je OK, slušným ne!
+- Hotové jídlo lze odložit na 🧺 **výdej** a podat odtud. Zákazníkovi → **chat**: pozdravit, pokecat, smlouvat… nebo **🤬 vynadat**. Nadávat drzým je OK, slušným ne!
+- Směna trvá 10 / 8 / 6 minut (podle obtížnosti), zákazníci jsou trpěliví ~2 minuty.
 
 ## AI zákazníci (volitelné)
 Nastavení → **AI zákazníci** → vlož Anthropic API klíč (claude.com / console). Zákazníci pak odpovídají volně pomocí Claude

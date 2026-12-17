@@ -125,14 +125,13 @@ function poffertjesPan(){
 function krapfenDisplay(){
   const g = new THREE.Group();
   box(.6, .06, .42, steel(), 0, .03, 0, g);
-  const glass = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .05, transmission: .85, transparent: true, opacity: .35, thickness: .01 });
+  const glass = new THREE.MeshStandardMaterial({ color: '#dfefff', roughness: .05, metalness: .2, transparent: true, opacity: .22, depthWrite: false });
   box(.58, .45, .01, glass, 0, .3, .2, g); box(.01, .45, .4, glass, -.29, .3, 0, g); box(.01, .45, .4, glass, .29, .3, 0, g);
   box(.6, .05, .42, steel(), 0, .55, 0, g);
   box(.56, .01, .38, chrome(), 0, .28, 0, g); // shelf
   const heat = new THREE.Mesh(new THREE.PlaneGeometry(.5, .3), new THREE.MeshBasicMaterial({ color: '#ff9040', transparent: true, opacity: .25, blending: THREE.AdditiveBlending }));
   heat.rotation.x = Math.PI / 2; heat.position.y = .52; g.add(heat);
-  const lightK = new THREE.PointLight('#ffa040', 0.6, .8); lightK.position.y = .45; g.add(lightK);
-  const kg = new THREE.SphereGeometry(.045, 12, 8); kg.scale(1, .6, 1);
+    const kg = new THREE.SphereGeometry(.045, 12, 8); kg.scale(1, .6, 1);
   const km = new THREE.MeshStandardMaterial({ color: '#c8822e', roughness: .6 });
   const kr = new THREE.InstancedMesh(kg, km, 16); const m = new THREE.Matrix4();
   for (let i = 0; i < 16; i++){ m.makeRotationY(Math.random() * 3).setPosition(-.21 + (i % 8) * .06, i < 8 ? .09 : .31, -.06 + (i % 2) * .1); kr.setMatrixAt(i, m); }
@@ -155,7 +154,7 @@ function register(){
   const screen = box(.2, .12, .01, new THREE.MeshStandardMaterial({ color: '#0a2030', emissive: '#4ad0ff', emissiveIntensity: .6 }), 0, .2, -.05, g); screen.rotation.x = -.3;
   box(.24, .02, .14, mat('#444'), 0, .13, .05, g);
   // tip jar
-  cyl(.05, .05, .12, new THREE.MeshPhysicalMaterial({ color: '#fff', transmission: .9, transparent: true, opacity: .4, roughness: .05 }), 16, .24, .06, .05, g);
+  cyl(.05, .05, .12, new THREE.MeshStandardMaterial({ color: '#e8f4ff', transparent: true, opacity: .35, roughness: .05, depthWrite: false }), 16, .24, .06, .05, g);
   const lbl = new THREE.Mesh(new THREE.PlaneGeometry(.08, .03), new THREE.MeshBasicMaterial({ map: T.labelTexture('TIPS ♥', '#fff', '#c8202f', 128, 48, '700 26px Fredoka') })); lbl.position.set(.24, .07, .101); g.add(lbl);
   return g;
 }
@@ -163,159 +162,152 @@ function register(){
 export function buildStall(scene, ctx){
   const g = new THREE.Group(); scene.add(g);
   const W = 6.4, D = 3, EAVE = 2.62;
+  const BACK_Y = .95, BACK_Z = -1.17, FRONT_Y = 1.06;
   const dark = new THREE.MeshStandardMaterial({ map: ctx.woodDark, color: '#8a5a40', roughness: .8 });
   const darker = new THREE.MeshStandardMaterial({ color: '#3b2216', roughness: .75 });
   const maroon = mat('#4a2a26', { roughness: .8 });
-  const orange = new THREE.MeshStandardMaterial({ color: '#f39a40', emissive: '#e8742a', emissiveIntensity: .55, roughness: .9 });
+  const orange = new THREE.MeshStandardMaterial({ color: '#f39a40', emissive: '#e8742a', emissiveIntensity: .32, roughness: .9 });
+  const stainless = mat('#b8bcc2', { metalness: .55, roughness: .35 });
+  const counterTop = new THREE.MeshStandardMaterial({ map: ctx.woodDark, color: '#7a4a30', roughness: .55 });
 
   // floor + skirt
   box(W, .18, D, darker, 0, .09, 0, g);
-  box(W + .1, .62, .08, maroon, 0, .31, D / 2 + .06, g);
-  // lower front panel with X braces (sides) and pictures (center)
-  box(W, .82, .08, dark, 0, 1.0 - .38, D / 2, g);
-  const brace = (cx) => { const bg = new THREE.Group(); bg.position.set(cx, .65, D / 2 + .05);
+  box(W + .1, .62, .08, maroon, 0, .31, D / 2 + .1, g);
+  // ---------- FRONT: lower panel with X braces and pictures, counter top ----------
+  box(W, .84, .08, dark, 0, .62, D / 2 + .05, g);
+  const brace = cx => { const bg = new THREE.Group(); bg.position.set(cx, .65, D / 2 + .1);
     const fw = 1.15, fh = .62; box(fw, .06, .05, darker, 0, fh / 2, 0, bg); box(fw, .06, .05, darker, 0, -fh / 2, 0, bg); box(.06, fh, .05, darker, -fw / 2, 0, 0, bg); box(.06, fh, .05, darker, fw / 2, 0, 0, bg);
-    const len = Math.hypot(fw, fh), ang = Math.atan2(fh, fw);
-    const a = box(len, .06, .05, darker, 0, 0, 0, bg); a.rotation.z = ang; const b = box(len, .06, .05, darker, 0, 0, 0, bg); b.rotation.z = -ang; g.add(bg); };
+    const len = Math.hypot(fw, fh), ang = Math.atan2(fh, fw); box(len, .06, .05, darker, 0, 0, 0, bg).rotation.z = ang; box(len, .06, .05, darker, 0, 0, 0, bg).rotation.z = -ang; g.add(bg); };
   brace(-2.55); brace(2.55);
-  const pics = [['churros', 'CHURROS'], ['poffertjes', 'POFFERTJES'], ['apfelkrapfen', 'APFELKRAPFEN'], ['kakao', 'HEISSE SCHOKO']];
-  pics.forEach(([t, l], i) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(.78, .64), new THREE.MeshStandardMaterial({ map: T.panelTexture(t, l), roughness: .7, emissive: '#ffffff', emissiveMap: T.panelTexture(t, l), emissiveIntensity: .12 })); p.position.set(-1.38 + i * .92, .66, D / 2 + .05); g.add(p);
-    box(.82, .03, .04, darker, -1.38 + i * .92, .99, D / 2 + .05, g); });
-  // counter top
-  const counterTop = new THREE.MeshStandardMaterial({ map: ctx.woodDark, color: '#7a4a30', roughness: .55 });
-  box(W + .1, .06, .75, counterTop, 0, 1.06, D / 2 - .25, g);
-  // posts
-  for (const x of [-W / 2 + .06, -.35, W / 2 - .06]) box(.13, EAVE, .13, dark, x, EAVE / 2, D / 2 + .02, g);
+  [['churros', 'CHURROS'], ['poffertjes', 'POFFERTJES'], ['apfelkrapfen', 'APFELKRAPFEN'], ['kakao', 'HEISSE SCHOKO']].forEach(([t, l], i) => {
+    const tx = T.panelTexture(t, l);
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(.78, .64), new THREE.MeshStandardMaterial({ map: tx, roughness: .7, emissive: '#ffffff', emissiveMap: tx, emissiveIntensity: .12 }));
+    p.position.set(-1.38 + i * .92, .66, D / 2 + .1); g.add(p); box(.82, .03, .04, darker, -1.38 + i * .92, .99, D / 2 + .1, g); });
+  box(W - .1, .84, .55, darker, 0, .6, D / 2 - .23, g); // front counter body (inside)
+  box(W + .1, .06, .78, counterTop, 0, FRONT_Y, D / 2 - .22, g);
+  // ---------- posts, walls (door in the left wall) ----------
+  for (const x of [-W / 2 + .06, -.45, W / 2 - .06]) box(.13, EAVE, .13, dark, x, EAVE / 2, D / 2 + .08, g);
   for (const x of [-W / 2 + .06, W / 2 - .06]) box(.13, EAVE, .13, dark, x, EAVE / 2, -D / 2 + .06, g);
-  // side & back walls (outside dark wood, inside orange)
-  box(.08, EAVE, D, dark, -W / 2, EAVE / 2, 0, g); box(.08, EAVE, D, dark, W / 2, EAVE / 2, 0, g);
+  box(.08, EAVE, D, dark, W / 2, EAVE / 2, 0, g);
+  box(.08, EAVE, .75, dark, -W / 2, EAVE / 2, -D / 2 + .375, g);          // left wall – back part
+  box(.08, EAVE, .7, dark, -W / 2, EAVE / 2, D / 2 - .35, g);              // left wall – front part
+  box(.08, EAVE - 2.1, 1.6, dark, -W / 2, 2.1 + (EAVE - 2.1) / 2, -.07, g); // header above the door
+  box(.1, .06, 1.6, darker, -W / 2 - .02, 2.08, -.07, g);
   box(W, EAVE, .08, dark, 0, EAVE / 2, -D / 2, g);
-  const backIn = box(W - .2, EAVE - .2, .02, orange, 0, EAVE / 2 + .05, -D / 2 + .06, g); backIn.castShadow = false;
-  box(.02, EAVE - .2, D - .2, orange, -W / 2 + .06, EAVE / 2 + .05, 0, g).castShadow = false;
+  box(W - .2, EAVE - .2, .02, orange, 0, EAVE / 2 + .05, -D / 2 + .06, g).castShadow = false;
   box(.02, EAVE - .2, D - .2, orange, W / 2 - .06, EAVE / 2 + .05, 0, g).castShadow = false;
-  box(W - .1, .05, D, mat('#3a2418'), 0, EAVE - .05, 0, g); // ceiling
-  // fascia beam (front)
-  const fascia = box(W + .5, .32, .1, darker, 0, EAVE + .08, D / 2 + .32, g);
+  box(.02, EAVE - .2, .6, orange, -W / 2 + .06, EAVE / 2 + .05, -D / 2 + .4, g).castShadow = false;
+  box(.02, EAVE - .2, .55, orange, -W / 2 + .06, EAVE / 2 + .05, D / 2 - .37, g).castShadow = false;
+  box(W - .1, .05, D, mat('#3a2418'), 0, EAVE - .05, 0, g);
+  // ---------- BACK work counter (stainless) ----------
+  box(W - .2, BACK_Y - .05, .62, stainless, 0, (BACK_Y - .05) / 2 + .1, BACK_Z, g);
+  box(W - .16, .05, .66, mat('#d8dce0', { metalness: .7, roughness: .25 }), 0, BACK_Y + .02, BACK_Z, g);
+  for (let i = 0; i < 6; i++) box(.02, .5, .01, mat('#8a8e94', { metalness: .7 }), -2.6 + i * 1.04, .55, BACK_Z + .315, g); // cabinet seams
+  // shelf with supplies (only above the right part so the press fits)
+  box(4.6, .03, .26, dark, .75, 2.12, -D / 2 + .17, g);
+  const sup = ['#f2e2b0', '#c8202f', '#f7f1e3', '#2a6fb3', '#7a4a2a'];
+  for (let i = 0; i < 12; i++) box(.15, .16 + (i % 3) * .05, .12, mat(sup[i % 5]), -1.3 + i * .37, 2.22 + (i % 3) * .025, -D / 2 + .17, g);
+  // poster on the right inside wall
+  const pt = T.posterTexture();
+  const poster = new THREE.Mesh(new THREE.PlaneGeometry(.55, 1.0), new THREE.MeshStandardMaterial({ map: pt, roughness: .8, emissive: '#ffffff', emissiveMap: pt, emissiveIntensity: .15 }));
+  poster.position.set(W / 2 - .08, 1.65, .2); poster.rotation.y = -Math.PI / 2; g.add(poster);
+  // fascia + roof
+  box(W + .5, .32, .1, darker, 0, EAVE + .08, D / 2 + .32, g);
   box(W + .5, .05, .45, darker, 0, EAVE - .06, D / 2 + .12, g);
-  // roof
   const roofG = new THREE.Group(); roofG.position.y = EAVE + .2; g.add(roofG);
   const slopeL = Math.hypot(D / 2 + .5, .7);
   for (const s of [1, -1]){
     const r = new THREE.Mesh(new THREE.BoxGeometry(W + .6, .06, slopeL), ctx.slate);
     r.position.set(0, .35, s * (D / 2 + .5) / 2); r.rotation.x = s * Math.atan2(.7, D / 2 + .5); r.castShadow = r.receiveShadow = true; roofG.add(r);
-    // snow dusting on roof
-    const sn = new THREE.Mesh(new THREE.BoxGeometry(W + .6, .015, slopeL * .9), mat('#eef2f8', { roughness: 1, transparent: true, opacity: .5 })); sn.position.copy(r.position).add(new THREE.Vector3(0, .04, 0)); sn.rotation.copy(r.rotation); roofG.add(sn);
+    const sn = new THREE.Mesh(new THREE.BoxGeometry(W + .6, .015, slopeL * .9), mat('#eef2f8', { roughness: 1 })); sn.position.copy(r.position).add(new THREE.Vector3(0, .04, 0)); sn.rotation.copy(r.rotation); roofG.add(sn);
   }
-  box(W + .6, .08, .12, darker, 0, .72, 0, roofG); // ridge
-  // gable ends
+  box(W + .6, .08, .12, darker, 0, .72, 0, roofG);
   for (const x of [-W / 2 - .02, W / 2 + .02]){ const tri = new THREE.Shape(); tri.moveTo(-D / 2, 0); tri.lineTo(0, .7); tri.lineTo(D / 2, 0); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(tri, { depth: .06, bevelEnabled: false }), dark); m.rotation.y = Math.PI / 2; m.position.set(x - .03, 0, 0); roofG.add(m); }
-
-  // fascia light bulbs (the row of warm bulbs on the photo)
-  for (let i = 0; i <= 26; i++){ const x = -W / 2 - .2 + i * (W + .4) / 26; ctx.bulbs.add(new THREE.Vector3(x, EAVE + .18, D / 2 + .39), .045, '#ffc870', .12); }
-  // eave edge going up the side
+  // fascia bulbs
+  for (let i = 0; i <= 26; i++) ctx.bulbs.add(new THREE.Vector3(-W / 2 - .2 + i * (W + .4) / 26, EAVE + .18, D / 2 + .39), .045, '#ffc870', .12);
   for (let i = 0; i <= 8; i++){ ctx.bulbs.add(new THREE.Vector3(W / 2 + .3, EAVE + .25 + i * .06, D / 2 + .3 - i * .25), .035, '#ffc870', .12); ctx.bulbs.add(new THREE.Vector3(-W / 2 - .3, EAVE + .25 + i * .06, D / 2 + .3 - i * .25), .035, '#ffc870', .12); }
-
-  // fir garland with baubles under the fascia
-  const garlandPts = []; for (let i = 0; i <= 40; i++){ const t = i / 40; garlandPts.push(new THREE.Vector3(-W / 2 - .1 + t * (W + .2), EAVE - .12 - Math.abs(Math.sin(t * Math.PI * 4)) * .12, D / 2 + .36)); }
+  // garland with baubles
+  const garlandPts = []; for (let i = 0; i <= 40; i++){ const t = i / 40; garlandPts.push(new THREE.Vector3(-W / 2 - .1 + t * (W + .2), EAVE - .12 - Math.abs(Math.sin(t * Math.PI * 4)) * .12, D / 2 + .38)); }
   const gc = new THREE.CatmullRomCurve3(garlandPts);
   const gm = new THREE.MeshStandardMaterial({ color: '#1f4a2a', roughness: 1, flatShading: true });
-  const garland = new THREE.Mesh(new THREE.TubeGeometry(gc, 160, .085, 7), gm); g.add(garland);
-  // needles fuzz
-  const fz = new THREE.InstancedMesh(new THREE.ConeGeometry(.03, .12, 4), gm, 500); const mm = new THREE.Matrix4(), q = new THREE.Quaternion();
-  for (let i = 0; i < 500; i++){ const p = gc.getPoint(Math.random()); const dir = new THREE.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(); q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); mm.compose(p.add(dir.clone().multiplyScalar(.08)), q, new THREE.Vector3(1, 1, 1)); fz.setMatrixAt(i, mm); }
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(gc, 120, .085, 7), gm));
+  const fz = new THREE.InstancedMesh(new THREE.ConeGeometry(.03, .12, 4), gm, 450); const mm = new THREE.Matrix4(), q = new THREE.Quaternion();
+  for (let i = 0; i < 450; i++){ const p = gc.getPoint(Math.random()); const dir = new THREE.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(); q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); mm.compose(p.add(dir.clone().multiplyScalar(.08)), q, new THREE.Vector3(1, 1, 1)); fz.setMatrixAt(i, mm); }
   g.add(fz);
-  const baubleCols = ['#b5121b', '#d8a838', '#8a0e16', '#f0d27a', '#b5121b'];
-  for (let i = 0; i < 30; i++){ const p = gc.getPoint((i + .5) / 30); const b = new THREE.Mesh(new THREE.SphereGeometry(.045 + Math.random() * .03, 14, 10), new THREE.MeshStandardMaterial({ color: baubleCols[i % 5], metalness: .7, roughness: .2 })); b.position.copy(p).add(new THREE.Vector3(0, -.12, .05)); g.add(b); }
-  // pine cones & ornaments on post tops
-  for (const x of [-W / 2, W / 2]){ for (let i = 0; i < 6; i++){ const b = new THREE.Mesh(new THREE.SphereGeometry(.05, 10, 8), new THREE.MeshStandardMaterial({ color: baubleCols[i % 5], metalness: .6, roughness: .25 })); b.position.set(x + (Math.random() - .5) * .3, EAVE - .2 - Math.random() * .3, D / 2 + .3); g.add(b); } }
-
-  // pendant lamps inside
-  const lamps = [];
-  for (const x of [-1.9, -.7, .6, 1.8]){
-    cyl(.004, .004, .55, black(), 4, x, EAVE - .32, .2, g);
-    const shade = new THREE.Mesh(new THREE.ConeGeometry(.09, .11, 16, 1, true), mat('#1b1b1b', { side: THREE.DoubleSide, metalness: .5, roughness: .4 })); shade.position.set(x, EAVE - .6, .2); g.add(shade);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd9a0').multiplyScalar(3), toneMapped: false })); bulb.position.set(x, EAVE - .66, .2); g.add(bulb);
-    lamps.push(bulb);
+  const baubleMats = ['#b5121b', '#d8a838', '#8a0e16', '#f0d27a'].map(c => new THREE.MeshStandardMaterial({ color: c, metalness: .7, roughness: .2 }));
+  const bg = new THREE.SphereGeometry(1, 14, 10);
+  for (let i = 0; i < 30; i++){ const p = gc.getPoint((i + .5) / 30); const b = new THREE.Mesh(bg, baubleMats[i % 4]); b.scale.setScalar(.045 + (i % 3) * .012); b.position.copy(p).add(new THREE.Vector3(0, -.12, .05)); g.add(b); }
+  // pendant lamps + lights (only 2 point lights + 1 spot for the whole stall)
+  for (const x of [-2.1, -.7, .7, 2.1]){
+    cyl(.004, .004, .45, black(), 4, x, EAVE - .27, -.1, g);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(.09, .11, 16, 1, true), mat('#1b1b1b', { side: THREE.DoubleSide, metalness: .5, roughness: .4 })); shade.position.set(x, EAVE - .52, -.1); g.add(shade);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd9a0').multiplyScalar(3), toneMapped: false })); bulb.position.set(x, EAVE - .58, -.1); g.add(bulb);
   }
-  const l1 = new THREE.PointLight('#ffb26a', 4, 6, 1.6); l1.position.set(-1.4, EAVE - .35, 1.15); g.add(l1);
-  const l2 = new THREE.PointLight('#ffb26a', 4, 6, 1.6); l2.position.set(1.4, EAVE - .35, 1.15); g.add(l2);
-  const spill = new THREE.SpotLight('#ffb070', 30, 10, .9, .7, 1.5); spill.position.set(0, EAVE - .3, .6); spill.target.position.set(0, 0, 4); g.add(spill); g.add(spill.target);
-  ctx.stallLights = [l1, l2, spill];
-  // small box light above the counter (photo)
-  box(.2, .14, .14, black(), -.9, EAVE - .2, D / 2 + .2, g);
-
-  // back counter with kettles and cabinet (seen in the photo through the opening)
-  box(W - .3, .9, .6, mat('#c9ccd0', { metalness: .6, roughness: .35 }), 0, .45 + .18, -D / 2 + .4, g);
-  for (const [x, c] of [[-1.6, '#c8c8c8'], [-1.2, '#b03030'], [-.75, '#d0d0d0']]) cyl(.11, .12, .32, mat(c, { metalness: .7, roughness: .25 }), 16, x, 1.25, -D / 2 + .4, g);
-  const mw = rbox(.5, .32, .38, .02, steel(), 1.0, 1.24, -D / 2 + .4, g);
-  const cabinet = new THREE.Group(); cabinet.position.set(.2, 1.08, -D / 2 + .42); g.add(cabinet);
-  box(.5, .6, .4, steel(), 0, .3, 0, cabinet);
-  box(.44, .5, .01, new THREE.MeshStandardMaterial({ color: '#ffcf8a', emissive: '#ff9a40', emissiveIntensity: .7, transparent: true, opacity: .7 }), 0, .3, .205, cabinet);
-  // shelf + supplies
-  box(W - .6, .03, .25, dark, 0, 1.95, -D / 2 + .2, g);
-  for (let i = 0; i < 10; i++) rbox(.16, .2 + Math.random() * .1, .14, .01, mat(['#f2e2b0', '#c8202f', '#f7f1e3', '#2a6fb3'][i % 4]), -2.6 + i * .52, 2.08, -D / 2 + .2, g);
-  // poster with pattern on back wall right
-  const poster = new THREE.Mesh(new THREE.PlaneGeometry(.55, 1.35), new THREE.MeshStandardMaterial({ map: T.posterTexture(), roughness: .8, emissive: '#ffffff', emissiveMap: T.posterTexture(), emissiveIntensity: .15 }));
-  poster.position.set(2.45, 1.55, -D / 2 + .08); g.add(poster);
-
-  // SIGN – CHURROS on the roof + name board "U HOŤÁKA"
+  const l1 = new THREE.PointLight('#ffb26a', 5, 7, 1.5); l1.position.set(-1.5, EAVE - .4, -.2); g.add(l1);
+  const l2 = new THREE.PointLight('#ffb26a', 5, 7, 1.5); l2.position.set(1.5, EAVE - .4, -.2); g.add(l2);
+  const spill = new THREE.SpotLight('#ffb070', 30, 10, .9, .7, 1.5); spill.position.set(0, EAVE - .3, .9); spill.target.position.set(0, 0, 4); g.add(spill); g.add(spill.target);
+  // SIGN + name board
   const st = T.churrosSignTexture();
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 1.5), new THREE.MeshStandardMaterial({ map: st.map, emissive: '#ffffff', emissiveMap: st.emissive, emissiveIntensity: 1.4, transparent: true, alphaTest: .4, side: THREE.DoubleSide, roughness: .5 }));
   sign.position.set(-.1, EAVE + 1.3, D / 2 - .15); g.add(sign);
   const nb = T.nameBoardTexture('U HOŤÁKA');
   const name = new THREE.Mesh(new THREE.BoxGeometry(2.1, .32, .06), [darker, darker, darker, darker, new THREE.MeshStandardMaterial({ map: nb.map, emissive: '#ffffff', emissiveMap: nb.emissive, emissiveIntensity: 1.2 }), darker]);
-  name.position.set(-.1, EAVE + .52, D / 2 - .1); name.castShadow = true; g.add(name);
+  name.position.set(-.1, EAVE + .52, D / 2 - .1); g.add(name);
   box(.06, .5, .06, darker, -.9, EAVE + .4, D / 2 - .16, g); box(.06, .5, .06, darker, .7, EAVE + .4, D / 2 - .16, g);
-  const signGlow = new THREE.PointLight('#ffb030', 3, 4, 2); signGlow.position.set(0, EAVE + 1.1, D / 2 + .5); g.add(signGlow);
-
-  // menu boards on both sides ("SÜSSES MENÜ")
-  const menuL = T.menuBoardTexture('SÜSSES MENÜ', [
-    { name: 'CHURROS', img: 'churros', rows: [['mit Zucker', '5,00 €'], ['+ Dip (Schoko, Nutella…)', '+1,00 €']] },
-    { name: 'TRINKEN', img: 'kakao', rows: [['Heiße Schokolade', '3,50 €']] },
-  ]);
-  const menuR = T.menuBoardTexture('SÜSSES MENÜ', [
-    { name: 'POFFERTJES', img: 'poffertjes', rows: [['Puderzucker & Butter', '5,00 €'], ['Nutella / Erdbeeren', '5,50 €']] },
-    { name: 'APFELKRAPFEN', img: 'apfelkrapfen', rows: [['3 Stück, Zimtzucker', '4,50 €']] },
-  ]);
-  const mb = (t, x, ry) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.72, 1.0, .04), [darker, darker, darker, darker, new THREE.MeshStandardMaterial({ map: t.map, emissive: '#fff7e6', emissiveMap: t.map, emissiveIntensity: .35 }), darker]); m.position.set(x, 1.72, D / 2 + .12); m.rotation.y = ry; m.castShadow = true; g.add(m); };
-  mb(menuL, -W / 2 - .28, .12); mb(menuR, W / 2 + .28, -.12);
-
-  // POFFERTJES flag on pole (right of stall, photo)
-  const pole = cyl(.03, .03, 3.4, mat('#6a6a6a', { metalness: .6 }), 6, 0, 0, 0); pole.rotation.z = -.55; pole.position.set(W / 2 + .9, 3.4, D / 2 + .2); g.add(pole);
+  // menu boards
+  const menuL = T.menuBoardTexture('SÜSSES MENÜ', [{ name: 'CHURROS', img: 'churros', rows: [['mit Zucker', '5,00 €'], ['+ Dip (Schoko, Nutella…)', '+1,00 €']] }, { name: 'TRINKEN', img: 'kakao', rows: [['Heiße Schokolade', '3,50 €']] }]);
+  const menuR = T.menuBoardTexture('SÜSSES MENÜ', [{ name: 'POFFERTJES', img: 'poffertjes', rows: [['Puderzucker & Butter', '5,00 €'], ['Nutella / Erdbeeren', '5,50 €']] }, { name: 'APFELKRAPFEN', img: 'apfelkrapfen', rows: [['3 Stück, Zimtzucker', '4,50 €']] }]);
+  const mb = (t, x, ry) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.72, 1.0, .04), [darker, darker, darker, darker, new THREE.MeshStandardMaterial({ map: t.map, emissive: '#fff7e6', emissiveMap: t.map, emissiveIntensity: .35 }), darker]); m.position.set(x, 1.72, D / 2 + .16); m.rotation.y = ry; g.add(m); };
+  mb(menuL, -W / 2 - .3, .12); mb(menuR, W / 2 + .3, -.12);
+  // flags
+  const pole = cyl(.03, .03, 3.4, mat('#6a6a6a', { metalness: .6 }), 6); pole.rotation.z = -.55; pole.position.set(W / 2 + .9, 3.4, D / 2 + .2); g.add(pole);
   const fl = banner(ctx, T.bannerTexture('POFFERTJES', '#e04a1a', 'poffertjes'), .8, 1.35); fl.position.set(W / 2 + 1.55, 3.6, D / 2 + .2); fl.rotation.z = -.4; g.add(fl);
-  // little flag on the left (photo: red flag at top-left)
-  const pole2 = cyl(.03, .03, 2.6, mat('#6a6a6a', { metalness: .6 }), 6, 0, 0, 0); pole2.rotation.z = .5; pole2.position.set(-W / 2 - .7, 3.3, D / 2 + .2); g.add(pole2);
+  const pole2 = cyl(.03, .03, 2.6, mat('#6a6a6a', { metalness: .6 }), 6); pole2.rotation.z = .5; pole2.position.set(-W / 2 - .7, 3.3, D / 2 + .2); g.add(pole2);
   const fl2 = banner(ctx, T.bannerTexture('CHURROS', '#c8202f', 'churros'), .6, 1.2); fl2.position.set(-W / 2 - 1.1, 3.4, D / 2 + .2); fl2.rotation.z = .45; g.add(fl2);
 
-  // ---------- equipment on the counter (stations) ----------
-  const CY = 1.09, CZ = D / 2 - .32;
+  // ---------- STATIONS on the back counter (spaced so nothing overlaps) ----------
   const stations = {};
-  const place = (key, obj, x, z = CZ, ry = 0) => { obj.position.set(x, CY, z); obj.rotation.y = ry; g.add(obj); obj.traverse(o => { o.userData.station = key; if (o.isMesh) o.castShadow = true; }); stations[key] = { obj, x, z }; return obj; };
-  place('press', churrosPress(), -2.65, CZ - .02, Math.PI);
-  place('fryer', fryer(), -1.95, CZ);
-  place('sugar', sugarTray(), -1.25, CZ);
-  place('cone', coneDipStation(), -.6, CZ);
-  place('pan', poffertjesPan(), .35, CZ);
-  place('topping', (() => { const t = new THREE.Group(); // topping caddy for poffertjes
-    rbox(.3, .05, .2, .01, steel(), 0, .025, 0, t);
-    for (const [i, c] of [['#3a1a0a', 0], ['#e03040', 1], ['#fff8e8', 2]].map((a, i) => [i, a[0]])) cyl(.045, .04, .08, chrome(), 12, -.1 + i * .1, .09, 0, t);
-    const cols = ['#5a2e12', '#d82a3a', '#fffdf6']; cols.forEach((c, i) => { const top = new THREE.Mesh(new THREE.CircleGeometry(.04, 12), mat(c)); top.rotation.x = -Math.PI / 2; top.position.set(-.1 + i * .1, .131, 0); t.add(top); });
-    return t; })(), .95, CZ);
-  place('krapfen', krapfenDisplay(), 1.7, CZ - .05);
-  place('kakao', cocoaPot(), 2.55, CZ - .05);
-  place('register', register(), 2.95, CZ + .15, -.4);
-  // serving tray area (counter slots)
-  const slotPos = [[-.15, 1.12, D / 2 - .05], [.25, 1.12, D / 2 - .05], [.65, 1.12, D / 2 - .05]];
-  // napkin dispenser, straws
-  rbox(.12, .14, .1, .01, chrome(), 1.2, 1.16, D / 2 - .05, g);
+  const place = (key, obj, x, y, z, ry = 0, label) => {
+    obj.position.set(x, y, z); obj.rotation.y = ry; g.add(obj);
+    obj.traverse(o => { o.userData.station = key; if (o.isMesh){ o.castShadow = false; o.receiveShadow = true; } });
+    // where the player stands to use it
+    const facing = z < 0 ? -1 : 1;
+    stations[key] = { obj, x, z, stand: new THREE.Vector3(x, 0, z < 0 ? -.45 : .5), face: facing, label };
+    return obj;
+  };
+  place('press', churrosPress(), -2.72, BACK_Y + .045, BACK_Z, Math.PI / 2);
+  place('fryer', fryer(), -1.92, BACK_Y + .045, BACK_Z);
+  place('sugar', sugarTray(), -1.18, BACK_Y + .045, BACK_Z + .04);
+  place('cone', coneDipStation(), -.42, BACK_Y + .045, BACK_Z + .02);
+  place('pan', poffertjesPan(), .42, BACK_Y + .045, BACK_Z);
+  place('topping', (() => { const t = new THREE.Group();
+    rbox(.34, .05, .22, .01, steel(), 0, .025, 0, t);
+    ['#5a2e12', '#d82a3a', '#fffdf6'].forEach((c, i) => { cyl(.045, .04, .08, chrome(), 12, -.11 + i * .11, .09, 0, t); const top = new THREE.Mesh(new THREE.CircleGeometry(.04, 12), mat(c)); top.rotation.x = -Math.PI / 2; top.position.set(-.11 + i * .11, .131, 0); t.add(top); });
+    return t; })(), 1.12, BACK_Y + .045, BACK_Z + .05);
+  place('krapfen', krapfenDisplay(), 1.82, BACK_Y + .045, BACK_Z - .04);
+  place('kakao', cocoaPot(), 2.68, BACK_Y + .045, BACK_Z - .02);
+  // front counter: pass (serving tray area) and register
+  const pass = new THREE.Group(); rbox(1.0, .02, .36, .01, mat('#f4efe0', { roughness: .6 }), 0, .01, 0, pass);
+  const passLbl = new THREE.Mesh(new THREE.PlaneGeometry(.5, .08), new THREE.MeshBasicMaterial({ map: T.labelTexture('VÝDEJ', '#c8202f', '#ffffff', 256, 48, '700 30px Fredoka, Arial') })); passLbl.rotation.x = -Math.PI / 2; passLbl.position.set(0, .022, -.13); pass.add(passLbl);
+  place('pass', pass, -1.2, FRONT_Y + .03, D / 2 - .3);
+  place('register', register(), 2.6, FRONT_Y + .03, D / 2 - .3, Math.PI);
+  const slotPos = [[-1.52, FRONT_Y + .05, D / 2 - .27], [-1.2, FRONT_Y + .05, D / 2 - .27], [-.88, FRONT_Y + .05, D / 2 - .27]];
+  rbox(.14, .1, .1, .01, mat('#f4f1ea', { roughness: .9 }), 1.0, FRONT_Y + .08, D / 2 - .15, g); // napkins
 
-  // clickable invisible hitboxes for stations (easier tapping on mobile)
+  // invisible hit boxes for clicking/tapping
   for (const [k, s] of Object.entries(stations)){
-    const hb = new THREE.Mesh(new THREE.BoxGeometry(.6, .7, .6), new THREE.MeshBasicMaterial({ visible: false })); hb.position.set(s.x, CY + .3, s.z); hb.userData.station = k; g.add(hb); s.hit = hb;
+    const hb = new THREE.Mesh(new THREE.BoxGeometry(.55, .6, .55), new THREE.MeshBasicMaterial({ visible: false })); hb.position.set(s.x, (s.z < 0 ? BACK_Y : FRONT_Y) + .3, s.z); hb.userData.station = k; g.add(hb); s.hit = hb;
   }
-  // outer hit-boxes for "photo" view
-  g.traverse(o => { if (o.isMesh && !o.userData.station) o.receiveShadow = true; });
-
+  // world colliders: NPCs see one box, the player sees walls/counters
   ctx.colliders.push({ x: 0, z: 0, box: [-W / 2 - .4, W / 2 + .4, -D / 2 - .3, D / 2 + .5] });
-  return { group: g, stations, slotPos, W, D, sign, lamps };
+  ctx.solids.push(
+    { box: [-W / 2 - .05, W / 2 + .05, -D / 2 - .1, -D / 2 + .05] },          // back wall
+    { box: [-W / 2, W / 2, -D / 2, BACK_Z + .33] },                            // back counter
+    { box: [-W / 2, W / 2, D / 2 - .62, D / 2 + .15] },                        // front counter
+    { box: [W / 2 - .05, W / 2 + .05, -D / 2, D / 2 + .15] },                  // right wall
+    { box: [-W / 2 - .05, -W / 2 + .05, -D / 2, -D / 2 + .75] },               // left wall back part
+    { box: [-W / 2 - .05, -W / 2 + .05, D / 2 - .7, D / 2 + .15] },            // left wall front part
+    { x: -W / 2 - .3, z: D / 2 + .16, r: .4 }, { x: W / 2 + .3, z: D / 2 + .16, r: .4 },
+  );
+  return { group: g, stations, slotPos, W, D, sign, inside: { x0: -W / 2 + .1, x1: W / 2 - .1, z0: -D / 2 + .1, z1: D / 2 - .1 } };
 }
