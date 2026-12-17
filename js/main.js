@@ -13,6 +13,7 @@ import { FLAGS, MENU } from './dialogue.js';
 import { TTS } from './tts.js';
 import { Audio } from './audio.js';
 import { Auth } from './auth.js';
+import { preloadLocal, localSupported } from './ai.js';
 
 // localStorage may be unavailable (sandboxed frames / private mode) – fall back to memory
 try { localStorage.setItem('_t', '1'); localStorage.removeItem('_t'); } catch { const mem = {}; Object.defineProperty(window, 'localStorage', { value: { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } } }); }
@@ -22,12 +23,12 @@ document.body.classList.toggle('touch', isTouch);
 const DEFAULTS = {
   quality: isTouch ? 'medium' : 'high', res: Math.min(window.devicePixelRatio || 1, 1.5), autoRes: true, shadows: true, bloom: !isTouch, snow: true, crowd: isTouch ? 5 : 9, fov: 68, tod: 'night', fps: false,
   musicVol: .5, sfxVol: .8, voiceVol: 1, tts: 'browser', elKey: '', elModel: 'eleven_multilingual_v2',
-  aiOn: true, aiProvider: 'free', aiKey: '', aiModel: 'claude-opus-5-5', langs: ['de', 'pl', 'cs', 'en'],
+  aiOn: true, aiProvider: (!isTouch && navigator.gpu) ? 'local' : 'free', aiKey: '', aiModel: 'claude-opus-5-5', langs: ['de', 'pl', 'cs', 'en'],
   difficulty: 'normal', subs: true, hints: true, vibe: true, sens: 1,
 };
 const LS_SET = 'uh_settings2';
 const app = window.app = {
-  settings: (() => { const sv = JSON.parse(localStorage.getItem(LS_SET) || '{}'); if (sv.v !== 6){ delete sv.res; delete sv.crowd; delete sv.bloom; delete sv.quality; if (!sv.aiKey) delete sv.aiOn; sv.v = 6; } return { ...DEFAULTS, ...sv }; })(),
+  settings: (() => { const sv = JSON.parse(localStorage.getItem(LS_SET) || '{}'); if (sv.v !== 7){ delete sv.res; delete sv.crowd; delete sv.bloom; delete sv.quality; if (!sv.aiKey){ delete sv.aiOn; delete sv.aiProvider; } sv.v = 7; } return { ...DEFAULTS, ...sv }; })(),
   days: DAYS, colliders: [], save: null, view: 'menu', isTouch,
 };
 TTS.settings = app.settings;
@@ -316,7 +317,14 @@ async function startStory(){
   await cutscene(day.intro);
   beginPlay('story', day);
 }
+app.loadAI = () => {
+  const s = app.settings; if (!s.aiOn || s.aiProvider !== 'local') return;
+  if (!localSupported()){ app.toast('Tvůj prohlížeč nemá WebGPU – AI zákazníci použijí vestavěné fráze'); return; }
+  let last = -1; preloadLocal(p => { const pc = Math.round((p.progress || 0) * 100); if (pc !== last && pc % 10 === 0){ last = pc; if ($('aiStatus')) $('aiStatus').textContent = `AI model: ${p.text || pc + ' %'}`; if (pc < 100) app.toast(`🧠 Stahuji AI model do GPU… ${pc} %`); } })
+    .then(() => { app.toast('🧠 AI zákazníci připraveni (běží na tvé GPU)', 'good'); if ($('aiStatus')) $('aiStatus').textContent = 'AI model: připraven ✓'; }).catch(() => app.toast('AI model se nepodařilo načíst – použijí se vestavěné fráze', 'bad'));
+};
 function beginPlay(mode, day){
+  app.loadAI();
   show(null); app.view = 'game';
   $('hud').classList.remove('hidden');
   game.money = app.save.money || 0; game.rep = app.save.rep ?? 50;
@@ -415,7 +423,7 @@ function readSettings(){
   s.aiProvider = $('sAiProv').value; s.aiOn = $('sAiOn').checked; s.aiKey = $('sAiKey').value.trim(); s.aiModel = $('sAiModel').value;
   s.langs = [...document.querySelectorAll('.sLang')].filter(c => c.checked).map(c => c.value); if (!s.langs.length) s.langs = ['de'];
   s.difficulty = $('sDiff').value; if ($('sTod') && $('sTod').value !== s.tod) applyTOD($('sTod').value); s.subs = $('sSubs').checked; s.hints = $('sHints').checked; s.vibe = $('sVibe').checked;
-  localStorage.setItem(LS_SET, JSON.stringify(s)); Audio.setVolumes(s);
+  localStorage.setItem(LS_SET, JSON.stringify(s)); Audio.setVolumes(s); if (app.view === 'game') app.loadAI();
   $('sResV').textContent = Number(s.res).toFixed(2) + '×'; $('sCrowdV').textContent = s.crowd; $('sFovV').textContent = s.fov + '°';
 }
 document.querySelectorAll('#settings input, #settings select').forEach(el => el.addEventListener('change', () => { readSettings(); elToggle(); if (el.closest('[data-sp="gfx"]') && el.id !== 'sSens') applyGfx(); }));
