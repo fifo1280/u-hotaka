@@ -23,6 +23,8 @@ try { localStorage.setItem('_t', '1'); localStorage.removeItem('_t'); } catch { 
 const $ = id => document.getElementById(id);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 document.body.classList.toggle('touch', isTouch);
+{ const ob = document.getElementById('objective'); if (ob){ if (localStorage.getItem('uh_objMini') === '1') ob.classList.add('mini');
+  ob.addEventListener('click', e => { e.stopPropagation(); const m = ob.classList.toggle('mini'); localStorage.setItem('uh_objMini', m ? '1' : '0'); }); } }
 const DEFAULTS = {
   quality: isTouch ? 'medium' : 'high', res: Math.min(window.devicePixelRatio || 1, 1.5), autoRes: true, shadows: true, bloom: !isTouch, snow: true, crowd: isTouch ? 5 : 9, fov: 68, tod: 'night', fps: false,
   musicVol: .5, sfxVol: .8, voiceVol: 1, tts: 'browser', elKey: '', elModel: 'eleven_multilingual_v2',

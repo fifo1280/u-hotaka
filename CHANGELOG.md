@@ -2,6 +2,12 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v6.1 – Menší UI na mobilu
+
+- Na telefonu je celé HUD výrazně menší: statistiky, úkol, objednávky, „držíš v ruce“, nabídka u stanice, tlačítka Použít/Mluvit, klika lisu i titulky. Je vidět mnohem víc ze hry.
+- Na šířku (landscape): „držíš v ruce“ vlevo dole, tlačítka vpravo dole, nabídka mezi nimi, nic se nepřekrývá. Hlavní menu je ve dvou sloupcích, aby se vešlo.
+- Panel s úkolem jde ťuknutím sbalit/rozbalit (pamatuje si to).
+
 ## v6.0 – Index lidí, vzácní zákazníci, údržba stolků a nová AI
 
 - **📖 Index lidí** (v hlavním menu): sbírej vzácné zákazníky – **furíci** (Foxy, Grey Paws, Mochi, Blizzard, drak Ember), **femboyové**, **celebrity** a **parta: Calin, Ben, Bryce a Ace**. Mají vzácnost (vzácný / epický / legendární), vlastní objednávku a hlášku. Ukládá se do účtu.
