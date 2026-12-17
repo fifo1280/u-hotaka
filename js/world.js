@@ -412,9 +412,6 @@ export function buildWorld(scene, ctx){
   const h1 = marketHut(ctx, { light: true, w: 3.4, snowRoof: false }); h1.position.set(-6.4, 0, -.6); h1.rotation.y = .12; scene.add(h1);
   ctx.colliders.push({ x: -6.4, z: -.6, r: 2.2 }); ctx.solids.push({ x: -6.4, z: -.6, r: 1.9 });
   for (const [x, z, h] of [[4.6, -1.6, 2.6], [5.6, .6, 2.1], [-4.4, 2.4, 1.6], [6.8, -2.6, 3]]){ const f = smallFir(h); f.position.set(x, 0, z); scene.add(f); ctx.firs.push(f); ctx.solids.push({ x, z, r: h * .3 }); }
-  // high bistro table (right)
-  const tb = new THREE.Group(); cyl(.38, .38, .05, new THREE.MeshStandardMaterial({ map: ctx.woodDark }), 16, 0, 1.1, 0, tb); cyl(.05, .05, 1.1, mat('#3a2418'), 8, 0, .55, 0, tb); cyl(.3, .3, .04, mat('#3a2418'), 12, 0, .02, 0, tb);
-  tb.position.set(6.2, 0, 2.6); scene.add(tb); ctx.colliders.push({ x: 6.2, z: 2.6, r: .6 }); ctx.solids.push({ x: 6.2, z: 2.6, r: .45 });
 
   // other vendors around the square (facing into the square)
   const huts = [
@@ -553,12 +550,6 @@ function decorate(scene, ctx){
     const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctx.glowTex, color: '#ff8a40', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .8 })); gl.scale.set(4, 4, 1); gl.position.set(x, 1.2, z); scene.add(gl); ctx.glowSprites?.push({ s: gl, night: .8, day: .15 });
     ctx.animated.push(t => { fl.scale.set(1 + Math.sin(t * 13 + x) * .12, 1 + Math.sin(t * 9 + z) * .2, 1); if (fmap){ fmap.offset.y = -t * .35; fmap.offset.x = Math.sin(t + x) * .05; } });
     ctx.solids.push({ x, z, r: .45 }); ctx.colliders.push({ x, z, r: .9 });
-  }
-  // --- bistro tables with mugs
-  for (const [x, z] of [[-4.6, 6.4], [8.4, 7.6], [9.4, 10.8]]){
-    const tb = new THREE.Group(); cyl(.4, .4, .05, new THREE.MeshStandardMaterial({ map: ctx.woodDark }), 16, 0, 1.1, 0, tb); cyl(.05, .05, 1.1, mat('#3a2418'), 8, 0, .55, 0, tb); cyl(.3, .3, .04, mat('#3a2418'), 12, 0, .02, 0, tb);
-    for (let i = 0; i < 3; i++){ const a = i * 2.1; cyl(.045, .04, .1, mat(['#f2eadc', '#c8202f', '#2a6fb3'][i]), 10, Math.cos(a) * .2, 1.18, Math.sin(a) * .2, tb); }
-    tb.position.set(x, 0, z); scene.add(tb); ctx.solids.push({ x, z, r: .45 }); ctx.colliders.push({ x, z, r: .7 });
   }
   // --- lit fir trees in front of the north buildings and at the corners
   for (const [x, z, h] of [[-12.5, -9.6, 4.2], [-9.2, -9.8, 3.4], [-0.5, -9.8, 3.8], [7.8, -9.9, 3.4], [12.2, -9.6, 4.4], [-12.8, 17.3, 3.6], [12.5, 17.3, 3.8], [-6.4, 17.6, 3]]){

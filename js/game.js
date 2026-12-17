@@ -1,7 +1,7 @@
 // Core gameplay v2: walk around, use stations by proximity, customers, orders, hints, chat
 import * as THREE from 'three';
 import { Character, randomLook } from './characters.js';
-import { MENU, NAMES, FLAGS, itemPrice, itemLabel, line, PLAYER, DAWID, pick, VARIANT_CS } from './dialogue.js';
+import { MENU, NAMES, FLAGS, itemPrice, itemLabel, line, PLAYER, DAWID, pick, VARIANT_CS, offlineReply } from './dialogue.js';
 import { paperCone } from './stall.js';
 import { TTS } from './tts.js';
 import { Audio } from './audio.js';
@@ -9,6 +9,7 @@ import { aiReply, aiOrderLine, aiReady } from './ai.js';
 import { SPECIALS } from './story.js';
 import * as T from './textures.js';
 import { GOODS } from './world2.js';
+import { RARES, RARE_CHANCE, pickRare, rareLook, RARITY } from './rares.js';
 import { insideStall } from './player.js';
 
 const $ = id => document.getElementById(id);
@@ -50,6 +51,14 @@ const INSTA_ASK = {
   cs: [['Máte Instagram? Chtěl/a bych vás označit!', 'Máte Instagram? Chtěl/a bych vás označit!'], ['Máš nějaký Insta? Stánek je super!', 'Máš nějaký Insta? Stánek je super!']],
   en: [['Do you guys have Instagram? I would love to tag you!', 'Máte Instagram? Rád/a bych vás označil/a!'], ['Do you have Insta? This stall is so cool!', 'Máš Insta? Tenhle stánek je skvělý!']],
 };
+const CRUSH_ASK = {
+  de: [['Ähm… darf ich dich was fragen? Hast du Insta? Also… dein eigenes? Du bist echt süß.', 'Ehm… můžu se na něco zeptat? Máš Instu? Jako… tvoji vlastní? Jsi fakt roztomilý.'], ['Ich komme jeden Tag nur wegen dir hierher. Gibst du mir deinen Insta?', 'Chodím sem každý den jen kvůli tobě. Dáš mi svou Instu?']],
+  pl: [['Słuchaj… a masz swojego Insta? Chętnie bym cię gdzieś zaprosił/a.', 'Hele… a máš svou Instu? Rád/a bych tě někam pozval/a.'], ['Jesteś słodki, wiesz? Dasz mi swojego Instagrama?', 'Jsi sladký, víš to? Dáš mi svůj Instagram?']],
+  cs: [['Hele… nedal bys mi svou Instu? Jako tvoji, ne stánku. Šli bychom někdy ven?', null], ['Já sem chodím jen kvůli tobě, víš? Dáš mi svůj IG?', null]],
+  en: [['Okay this is awkward but… can I get YOUR Insta? Not the stall\'s. Maybe we could hang out?', 'Dobře, tohle je trapný, ale… můžu dostat TVOU Instu? Ne stánku. Mohli bychom někam zajít?'], ['You\'re really cute, you know that? What\'s your Instagram?', 'Jsi fakt roztomilý, víš to? Jaký máš Instagram?']],
+};
+const CRUSH_OK = { de: ['Echt?! Ich schreib dir heute Abend! 😳', 'Fakt?! Napíšu ti dneska večer! 😳'], pl: ['Serio?! Napiszę do ciebie wieczorem! 😳', 'Vážně?! Napíšu ti večer! 😳'], cs: ['Fakt?! Napíšu ti večer! 😳', null], en: ['No way! I\'ll text you tonight! 😳', 'Vážně?! Napíšu ti dneska večer! 😳'] };
+const CRUSH_NO = { de: ['Oh… okay. Schade. Trotzdem schönen Abend.', 'Aha… dobře. Škoda. I tak hezký večer.'], pl: ['Aha… no trudno. Miłego wieczoru.', 'Aha… no nic. Hezký večer.'], cs: ['Aha… no nic, škoda. Hezký večer.', null], en: ['Oh… okay, no worries. Have a nice night.', 'Aha… dobře, v pohodě. Hezký večer.'] };
 const INSTA_OK = { de: ['Super, danke! Ich folge euch gleich!', 'Super, díky! Hned vás sleduju!'], pl: ['Super, dzięki! Zaraz Was zaobserwuję!', 'Super, díky! Hned vás začnu sledovat!'], cs: ['Super, díky! Hned vás sleduju!', 'Super, díky! Hned vás sleduju!'], en: ['Awesome, thanks! Following you right now!', 'Skvělé, díky! Hned vás sleduju!'] };
 const INSTA_NO = { de: ['Ach so, kein Problem! Trotzdem danke!', 'Aha, žádný problém! Ale díky!'], pl: ['A, spoko, nie ma sprawy! Dzięki!', 'Aha, v pohodě, nevadí! Díky!'], cs: ['Aha, v pohodě, nevadí!', 'Aha, v pohodě, nevadí!'], en: ['Oh, no worries at all! Thanks anyway!', 'Aha, v pohodě! Díky i tak!'] };
 const PERSONAS = [
@@ -180,6 +189,21 @@ export class Game {
     Audio.play('click'); this.hotak?.setEmote?.('happy', 1.5);
     this.app.toast(pr ? `${ic} Koupil sis: ${nm} (−${pr.toFixed(2).replace('.', ',')} €)` : `${ic} ${nm}`, 'good'); this._sig = '';
   }
+  haggleAnswer(c, d){
+    const L = { de: [['Abgemacht! Danke!', 'Platí! Díky!'], ['Na gut… dann eben ohne Rabatt.', 'No dobře… tak bez slevy.'], ['Fünfzig Cent? Hm… okay, Deal.', 'Padesát centů? Hm… tak jo, beru.']],
+      pl: [['Umowa! Dzięki!', 'Platí! Díky!'], ['No dobra… bez rabatu.', 'No dobře… bez slevy.'], ['Pięćdziesiąt centów? No… niech będzie.', 'Padesát centů? No… budiž.']],
+      cs: [['Platí! Díky!', null], ['No jo… tak bez slevy.', null], ['Padesát centů? No… tak jo.', null]], en: [['Deal! Thanks!', 'Platí! Díky!'], ['Fine… no discount then.', 'No dobře… tak bez slevy.'], ['Fifty cents? Hmm… okay, deal.', 'Padesát centů? Hmm… dobře, platí.']] }[c.lang];
+    if (d === 1){ c.discount = 1; c.moodScore += 2; this.customerSay(c, ...L[0]); c.char.setEmote('happy', 2); this.hotakSay('Dobře, euro dolů. 🤝', 'Dobře, euro dolů. 🤝', 'cs'); }
+    else if (d === .5){ const ok = Math.random() < .7; this.hotakSay('Padesát centů a víc ne. 😉', 'Padesát centů a víc ne. 😉', 'cs'); if (ok){ c.discount = .5; c.moodScore += 1; this.customerSay(c, ...L[2]); } else { c.discount = 0; c.moodScore -= 1; this.customerSay(c, ...L[1], 'angry'); } }
+    else { c.discount = 0; c.moodScore -= 1.5; this.hotakSay('Ceny jsou pevné, sorry.', 'Ceny jsou pevné, sorry.', 'cs'); this.customerSay(c, ...L[1], 'angry'); c.char.setEmote('angry', 1.5); if (c.kind === 'haggler' && Math.random() < .25) setTimeout(() => this.leaveAngry(c), 1500); }
+    this._sig = '';
+  }
+  collect(r){
+    const S = this.app.save || (this.app.save = {}); const idx = S.index || (S.index = {});
+    const e = idx[r.id]; if (!e){ idx[r.id] = { n: 1, first: Date.now() }; this.app.toast(`📖 NOVÝ do Indexu: ${r.emoji} ${r.name} (${RARITY[r.rarity].cs})`, 'gold'); Audio.play('bell'); }
+    else e.n++;
+    this.app.persist?.();
+  }
   trash(){ if (!this.held) return; this.held = null; this.renderHeld(); Audio.play('bad'); this.app.toast('Vyhozeno 🗑', 'bad'); }
   renderHeld(){
     const it = this.held; $('heldIco').textContent = it ? MENU[it.type].icon : '🤲'; $('heldTxt').innerHTML = heldDesc(it);
@@ -222,6 +246,7 @@ export class Game {
       if (!GOODS[h.label]) continue; const fx = Math.sin(h.ry), fz = Math.cos(h.ry);
       list.push({ kind: 'shop', h, key: 'shop' + h.label + h.x + h.z, p: new THREE.Vector3(h.x + fx * 1.2, 1.3, h.z + fz * 1.2), reach: 3.6, rad: 1.1, x: h.x + fx * 1.2, z: h.z + fz * 1.2 });
     }
+    for (const it of this.app.tables?.interactables() || []) list.push(it);
     const d = this.dawid.group.position;
     list.push({ kind: 'dawid', key: 'dawid', p: new THREE.Vector3(d.x, d.y + 1.2, d.z), reach: 2.4, rad: .5, x: d.x, z: d.z });
     return list;
@@ -230,8 +255,8 @@ export class Game {
     const eye = this.player.eye(), dir = this.player.lookDir(), inside = insideStall(this.player.pos);
     let best = null, bs = 1e9;
     for (const it of this.interactables()){
-      if (it.kind !== 'cust' && it.kind !== 'shop' && it.key !== 'door' && !inside) continue;
-      if (it.kind === 'shop' && inside) continue;
+      if (it.kind !== 'cust' && it.kind !== 'shop' && it.kind !== 'table' && it.key !== 'door' && !inside) continue;
+      if ((it.kind === 'shop' || it.kind === 'table') && inside) continue;
       const to = it.p.clone().sub(eye), dist = to.length(); if (dist > it.reach || dist < .05) continue;
       const dot = to.dot(dir) / dist; if (dot < .5) continue;
       const perp = dist * Math.sqrt(Math.max(0, 1 - dot * dot)); if (perp > it.rad + .24) continue;
@@ -244,6 +269,7 @@ export class Game {
     const K = this.k, h = this.held, need = this.planCache?.need, o = [];
     let info = '', meter = null;
     const add = (label, fn, dis, extra = {}) => o.push({ label, fn, dis: !!dis, ...extra });
+    if (t.kind === 'table'){ const r = this.app.tables.options(t, this, add); return { o, info: r.info, meter: r.meter }; }
     if (t.kind === 'shop'){
       info = `🛒 <b>${esc(t.h.label)}</b> · máš ${this.money.toFixed(2).replace('.', ',')} €`;
       for (const [ic, nm, pr] of GOODS[t.h.label]) add(`${ic} ${nm} – ${pr ? pr.toFixed(2).replace('.', ',') + ' €' : 'zdarma'}`, () => this.buy(t.h, ic, nm, pr), pr > this.money);
@@ -261,7 +287,14 @@ export class Game {
       info = `${FLAGS[c.lang]} <b>${esc(c.name)}</b> chce: ` + c.order.map((x, i) => `<span class="${c.got[i] ? 'done' : ''}">${MENU[x.type].icon} ${itemLabel(x)}</span>`).join(' + ');
       if (c.state === 'wait') add(ok ? '✋ Podat ' + itemLabel(c.order[ok[1]]) : h && complete(h) ? '✋ Podat (tohle si neobjednal/a)' : '✋ Podat (nemáš hotové)', () => this.serve(c), !ok);
       else info += '<br><i>objednává…</i>';
-      add('💬 Popovídat si / nadávat', () => this.openChat(c));
+      if (c.haggle && c.discount == null && c.state !== 'leaving'){
+        info += '<br>🤑 <b>Smlouvá o slevu!</b>';
+        add('🤝 Dát slevu 1 €', () => this.haggleAnswer(c, 1));
+        add('↔ Protinabídka: sleva 0,50 €', () => this.haggleAnswer(c, .5));
+        add('✋ Žádná sleva', () => this.haggleAnswer(c, 0));
+      }
+      add('💬 Popovídat si', () => this.openChat(c));
+      add('🤬 Vynadat', () => { this.chatWith = c; const [t, tr] = pick(PLAYER.insult); this.playerSay(t, tr, true).finally(() => { if (this.chatWith === c && $('chat').classList.contains('hidden')) this.chatWith = null; }); });
       return { o, info };
     }
     const k = t.key;
@@ -345,8 +378,9 @@ export class Game {
   releaseHoldKey(){ if (this.hold) this.releaseHold(); }
   usePrimary(){ const i = (this.curOpts || []).findIndex(o => !o.dis); if (i >= 0) this.useOption(i); else if (this.target?.kind === 'cust') this.openChat(this.target.c); }
   // --- crank (the press lever): circle the mouse / finger, cut at the right length
-  startCrank(){ if (this.crankOn || this.k.dough <= 0 || this.k.fryer) return; this.crankOn = true; this.crankAng = 0; this.crankTurn = 0; this.crankProg = 0; this.crankPrev = null; this.cv = { x: 1, y: 0 }; this.player.locked = true; this.player.working = false; $('crank').classList.remove('hidden'); this.crankUI(); this.app.uiCrank?.(true); Audio.play('press'); this._sig = ''; }
-  endCrank(){ if (!this.crankOn) return; this.crankOn = false; this.player.locked = false; this.player.arm.crank = null; $('crank').classList.add('hidden'); this.app.uiCrank?.(false); this._sig = ''; }
+  startScrew(tb){ if (this.crankOn) return; this.crankOn = true; this.crankMode = 'screw'; this.crankKey = tb.key; this.screwT = tb; this.crankAng = 0; this.crankTurn = 0; this.crankProg = 0; this.crankPrev = null; this.cv = { x: 1, y: 0 }; this.player.locked = true; this.player.working = false; $('crank').classList.remove('hidden'); this.crankUI(); this.app.uiCrank?.(true); Audio.play('click'); this._sig = ''; }
+  startCrank(){ if (this.crankOn || this.k.dough <= 0 || this.k.fryer) return; this.crankOn = true; this.crankMode = 'press'; this.crankKey = 'press'; this.crankAng = 0; this.crankTurn = 0; this.crankProg = 0; this.crankPrev = null; this.cv = { x: 1, y: 0 }; this.player.locked = true; this.player.working = false; $('crank').classList.remove('hidden'); this.crankUI(); this.app.uiCrank?.(true); Audio.play('press'); this._sig = ''; }
+  endCrank(){ if (!this.crankOn) return; this.crankOn = false; this.screwT = null; this.player.locked = false; this.player.arm.crank = null; $('crank').classList.add('hidden'); this.app.uiCrank?.(false); this._sig = ''; }
   crankMove(dx, dy){ if (!this.crankOn) return; const c = this.cv; c.x += dx / 55; c.y += dy / 55; this._crank(); }
   crankPoint(x, y){ if (!this.crankOn) return; const r = $('crank').getBoundingClientRect(); const c = this.cv; c.x = (x - (r.left + r.width / 2)) / (r.width * .35); c.y = (y - (r.top + r.height / 2)) / (r.height * .35); this._crank(); }
   _crank(){
@@ -357,14 +391,14 @@ export class Game {
     this.crankPrev = a; this.crankUI();
   }
   crankUI(){ const k = $('crankKnob'); if (k) k.style.transform = `translate(${this.cv.x * 44}px, ${this.cv.y * 44}px)`; }
-  crankCut(){ if (!this.crankOn) return; const q = this.crankProg; this.endCrank(); if (q < .08){ this.app.toast('Nejdřív zatoč pákou 🔄', 'gold'); return; } this.extrude(q); }
+  crankCut(){ if (!this.crankOn) return; if (this.crankMode === 'screw') return this.endCrank(); const q = this.crankProg; this.endCrank(); if (q < .08){ this.app.toast('Nejdřív zatoč pákou 🔄', 'gold'); return; } this.extrude(q); }
   renderPrompt(){
     const P = $('prompt'), t = this.target;
     if (!t || !this.running){ if (!P.classList.contains('hidden')) P.classList.add('hidden'); this.curOpts = null; this._sig = ''; return; }
     const busy = this.k.busy > 0;
     const { o, info, meter } = busy ? { o: [], info: `⏳ ${this.busyLabel || 'Pracuju…'}`, meter: null } : this.options(t);
     this.curOpts = o;
-    const head = t.kind === 'cust' ? '🧍 Zákazník' : t.kind === 'dawid' ? '👨 Táta' : t.kind === 'shop' ? '🛒 Stánek' : `${STATIONS[t.key].e} ${STATIONS[t.key].n}`;
+    const head = t.kind === 'cust' ? '🧍 Zákazník' : t.kind === 'dawid' ? '👨 Táta' : t.kind === 'shop' ? '🛒 Stánek' : t.kind === 'table' ? '🪑 Stolek' : `${STATIONS[t.key].e} ${STATIONS[t.key].n}`;
     const sig = t.key + '|' + busy + '|' + info.replace(/\d+ s/, '') + '|' + o.map(x => x.label + x.dis).join(',') + '|' + !!meter;
     if (sig !== this._sig){
       this._sig = sig;
@@ -482,6 +516,13 @@ export class Game {
       if (special === 'influencer'){ look.hair = { style: 'ponytail', color: '#e8a0c0' }; look.top = { type: 'puffer', color: '#ff6a9a', color2: '#ffffff', brand: 'drip' }; look.hat = { type: 'earmuffs', color: '#ffffff', color2: '#ff6a9a' }; }
       if (special === 'mama'){ look.hair = { style: 'bob', color: '#a83a2a' }; look.top = { type: 'parka', color: '#5a3a2a', color2: '#e8dcc8', brand: null, fur: true, hood: true }; look.hat = { type: 'none' }; look.scarf = '#c8202f'; }
       c = { special, name: S.name, lang: S.lang, persona: S.persona, kind: S.rude ? 'rude' : 'special', patienceF: S.patience, order: S.order.map(o => ({ ...o })), look, reward: S.reward, inspector: S.inspector, introLine: S.intro };
+    } else if (Math.random() < RARE_CHANCE){
+      const r = pickRare(), look = rareLook(r);
+      let order = r.order.split(',').map(s => { const [type, v] = s.split(':'); return { type, v }; });
+      if (order.some(o => !this.menu.includes(o.type))) order = [{ type: pick(this.menu), v: null }].map(o => ({ type: o.type, v: pick(MENU[o.type].variants) }));
+      const fits = order.every((o, i) => r.order.split(',')[i]?.startsWith(o.type + ':' + o.v));
+      c = { name: r.name, lang: r.lang, persona: r.persona, kind: 'friendly', patienceF: 1.4, order, look, rare: r, introLine: fits ? [r.lang, r.intro[0], r.intro[1]] : null };
+      this.app.toast(`✨ ${RARITY[r.rarity].cs} zákazník: ${r.emoji} ${r.name}!`, 'gold');
     } else {
       ped = this.claimPed();
       const lang = pick(langs); const look = ped ? ped.c.look : randomLook(); const [kind, persona, pf] = pick(PERSONAS);
@@ -526,6 +567,7 @@ export class Game {
     c.state = 'wait'; this.renderOrders(); Audio.play('bell');
     if (c.kind === 'indecisive') c.changeAt = c.patienceMax * .85;
     if (c.kind === 'rude' || c.kind === 'haggler') c.rudeAt = c.patienceMax * (.7 - Math.random() * .2);
+    else if (!c.special && Math.random() < .12){ c.haggle = true; setTimeout(() => { if (c.state === 'wait'){ const l = line('haggle', c.lang); this.customerSay(c, l.text, l.tr); c.char.setEmote('think', 1.5); } }, 2500); }
   }
   customerSay(c, text, tr, cls){
     c.char.say(Math.min(6, 1 + text.length / 14)); this.app.sub(c.name, c.lang, text, tr, cls);
@@ -562,7 +604,8 @@ export class Game {
     const notes = [5, 10, 20, 50]; let t = notes.find(n => n >= c.price) || 100; if (Math.random() < .25 && notes.indexOf(t) < 3 && t < 50) t = notes[notes.indexOf(t) + 1];
     if (Math.random() < .2) t = Math.ceil(c.price);                           // pays almost exact with coins
     c.tendered = c.card ? c.price : t; c.keep = !c.card && c.tendered - c.price > 0 && c.tendered - c.price <= 2.5 && Math.random() < .12;
-    c.insta = !c.special && c.kind !== 'rude' && Math.random() < .3; c.instaDone = false; c.posTip = 0;
+    c.crush = !c.special && c.kind !== 'rude' && c.look.age !== 'child' && c.look.age !== 'senior' && Math.random() < (c.rare && c.rare.cat !== 'furry' ? .45 : c.rare ? .2 : .07);
+    c.insta = c.crush || (!c.special && c.kind !== 'rude' && Math.random() < .3); c.instaDone = false; c.posTip = 0;
     const l = line('thanks', c.lang); this.customerSay(c, l.text, l.tr); c.char.setEmote('happy', 1.2);
     this.renderOrders(); this.app.toast(`💶 ${c.name} chce platit – ke kase!`, 'gold'); Audio.play('bell');
   }
@@ -570,7 +613,9 @@ export class Game {
   openPOS(c){
     c = c || this.customers.find(x => x.state === 'topay'); if (!c || c.state !== 'topay') return this.app.toast('Nikdo zatím neplatí', 'gold');
     this.posC = c; this.tray = []; this.app.uiOpen?.(); $('pos').classList.remove('hidden'); this.player.locked = true; this.posMsg('');
-    if (c.insta && !c.instaDone){ const q = INSTA_ASK[c.lang] || INSTA_ASK.en; const [t, tr] = pick(q); this.customerSay(c, t, tr); c.char.setEmote('happy', 2); }
+    if (c.insta && !c.instaDone){ const q = (c.crush ? CRUSH_ASK : INSTA_ASK)[c.lang] || INSTA_ASK.en; const [t, tr] = pick(q); this.customerSay(c, t, tr); c.char.setEmote(c.crush ? 'think' : 'happy', 2); }
+    $('posInstaQ').textContent = c.crush ? `💌 ${c.name} chce tvůj osobní Instagram (líbíš se ${c.look.female ? 'jí' : 'mu'})` : '📸 „Máte Instagram?“';
+    $('posGive').textContent = c.crush ? '💌 Dát svůj IG @hotak.kaz' : '📸 Dát @u_hotaka';
     this.renderPOS();
   }
   closePOS(){ if (!this.posC) return; this.posC = null; $('pos').classList.add('hidden'); this.player.locked = false; this.app.uiClose?.(); }
@@ -596,6 +641,13 @@ export class Game {
   }
   posInsta(give){
     const c = this.posC; if (!c || c.instaDone) return; c.instaDone = true; this.stats.followers = (this.stats.followers || 0) + (give ? 1 : 0);
+    if (c.crush){
+      if (give){ this.hotakSay('Jasně, jsem @hotak.kaz 😉', 'Jasně, jsem @hotak.kaz 😉', 'cs'); c.moodScore += 2; c.posTip = 1; c.char.setEmote('happy', 3); const l = CRUSH_OK[c.lang] || CRUSH_OK.en; setTimeout(() => this.customerSay(c, l[0], l[1]), 900);
+        const S = this.app.save || (this.app.save = {}); (S.contacts || (S.contacts = [])).push({ name: c.name, female: c.look.female, rare: c.rare?.id || null, t: Date.now() }); this.stats.contacts = (this.stats.contacts || 0) + 1; this.app.toast(`💌 Nový kontakt: ${c.name}! (${S.contacts.length} celkem)`, 'gold'); this.app.persist?.();
+        if (Math.random() < .5) setTimeout(() => this.dawidSay(pick([['Oho, synku, kto to był?!', 'Oho, synku, kdo to byl?!'], ['Hehe, mój syn – casanova!', 'Hehe, můj syn – casanova!']])), 2200); }
+      else { this.hotakSay('Promiň, nedávám, ale díky! 🙂', 'Promiň, nedávám, ale díky! 🙂', 'cs'); const l = CRUSH_NO[c.lang] || CRUSH_NO.en; setTimeout(() => this.customerSay(c, l[0], l[1]), 900); c.char.setEmote('shock', 1.2); }
+      this.renderPOS(); this.updateHud(); return;
+    }
     if (give){ this.hotakSay('@u_hotaka – najdeš nás tam! 📸', 'Jsme na @u_hotaka – najdeš nás tam! 📸', 'cs'); c.moodScore += 1; c.posTip = Math.random() < .6 ? .5 : 0; c.char.setEmote('happy', 2.5); const l = INSTA_OK[c.lang] || INSTA_OK.en; setTimeout(() => this.customerSay(c, l[0], l[1]), 900); this.app.toast('+1 follower 📸', 'good'); }
     else { this.hotakSay('Sorry, nedávám. 🙂', 'Promiň, neprozrazuju. 🙂', 'cs'); const l = INSTA_NO[c.lang] || INSTA_NO.en; setTimeout(() => this.customerSay(c, l[0], l[1]), 900); this.app.toast('Odmítnuto – v klidu 🙂'); }
     this.renderPOS(); this.updateHud();
@@ -619,10 +671,12 @@ export class Game {
     let tip = adj.tip || 0;
     if (q > .8 && wait > .35) tip += Math.round((.5 + Math.random() * 1.5 + (c.moodScore > 1 ? 1 : 0)) * 2) / 2;
     if (c.kind === 'haggler' && !c.discount) tip = 0;
+    if (c.discount == null) c.discount = 0;
     let total = price + tip - (c.discount || 0) - (adj.loss || 0);
     if (c.special && c.reward && q > .7){ total += c.reward; this.app.toast(`Bonus +€${c.reward}`, 'gold'); }
     if (c.inspector){ if (q > .8){ this.app.toast('Inspekce: VÝBORNĚ ✓', 'good'); this.rep = Math.min(100, this.rep + 10); } else { this.app.toast('Inspekce: pokuta −€30', 'bad'); total = -30; this.rep -= 8; } }
     if (c.special === 'mama'){ total = 0; this.app.toast('Mamince zadarmo ❤', 'gold'); }
+    if (c.rare) this.collect(c.rare);
     this.money += total; this.dayMoney += total; this.stats.served++; this.stats.tips += tip; if (q > .9) this.stats.perfect++;
     this.rep = Math.max(0, Math.min(100, this.rep + (q > .9 ? 2 : q < .4 ? -3 : 1) + (c.moodScore < -2 ? -2 : 0)));
     const l = line(q > .85 ? 'great' : q < .45 ? 'bad' : 'thanks', c.lang); this.customerSay(c, l.text, l.tr, q < .45 ? 'angry' : '');
@@ -659,8 +713,8 @@ export class Game {
   renderOrders(){
     const box = $('orders'); box.innerHTML = '';
     for (const c of this.customers.filter(c => c.state === 'wait' || c.state === 'order' || c.state === 'topay')){
-      const d = document.createElement('div'); d.className = 'order' + (c.special ? ' special' : ''); d.dataset.id = c.id;
-      d.innerHTML = `<div class="who"><span>${FLAGS[c.lang]} ${esc(c.name)}</span><span>${c.kind === 'rude' ? '😠' : c.special ? '⭐' : ''}</span></div>` +
+      const d = document.createElement('div'); d.className = 'order' + (c.special || c.rare ? ' special' : ''); d.dataset.id = c.id;
+      d.innerHTML = `<div class="who"><span>${FLAGS[c.lang]} ${esc(c.name)}</span><span>${c.rare ? c.rare.emoji : c.kind === 'rude' ? '😠' : c.special ? '⭐' : ''}</span></div>` +
         c.order.map((o, i) => `<div class="item${c.got[i] ? ' got' : ''}">${MENU[o.type].icon} ${itemLabel(o)}</div>`).join('') +
         `<div class="pat"><i></i></div>` + (c.state === 'wait' ? '<div class="obtns"><button class="serve">✋ Podat</button><button class="talk">💬</button></div>' : c.state === 'topay' ? '<div class="obtns"><button class="serve pay">💶 Zaplatit</button><button class="talk">💬</button></div>' : '<div class="ordering">objednává…</div>');
       d.querySelector('.serve')?.addEventListener('click', e => { e.stopPropagation(); c.state === 'topay' ? this.openPOS(c) : this.serve(c); });
@@ -704,7 +758,7 @@ export class Game {
         if (r.change_order){ const [t, v] = r.change_order.split(':'); if (MENU[t] && this.menu.includes(t)){ const i = c.got.findIndex(g => !g); if (i >= 0){ c.order[i] = { type: t, v: MENU[t].variants.includes(v) ? v : MENU[t].variants[0] }; this.renderOrders(); this.app.toast('Změna objednávky!', 'gold'); } } }
         if (isInsult) this.afterInsult(c, r.leave); else if (r.leave) this.leaveAngry(c);
         return;
-      } catch (e){ typing.remove(); console.warn('AI failed', e); this.chatLog('(AI nedostupná – offline režim)', null, false, true); c.aiHistory = []; }
+      } catch (e){ typing.remove(); console.warn('AI failed', e); if (this.settings.aiProvider !== 'auto') this.chatLog('(AI nedostupná – offline mozek)', null, false, true); if (c.aiHistory?.length && c.aiHistory.at(-1).role === 'user') c.aiHistory.pop(); }
     }
     setTimeout(() => {
       if (c.state === 'leaving') return;
@@ -716,6 +770,8 @@ export class Game {
         const l = line('order', c.lang, { items: c.order.filter((o, i) => !c.got[i]) }); this.customerSay(c, l.text, l.tr);
       } else if (/sleva|rabatt|discount|zniżk|levněj|billiger/i.test(text) && c.kind === 'haggler'){
         c.discount = 1; const msg = { de: 'Danke! Ein Euro Rabatt – super!', pl: 'Dzięki! Euro zniżki – super!', cs: 'Díky! Euro sleva – super!', en: 'Thanks! A euro off – great!' }[c.lang]; this.customerSay(c, msg, 'Díky! Euro sleva – super!'); c.moodScore += 2;
+      } else if (offlineReply(c.lang, text)){
+        const r = offlineReply(c.lang, text); this.customerSay(c, r.text, r.tr); c.moodScore += .6; if (r.k === 'compliment' || r.k === 'love') c.char.setEmote('happy', 2); c.patience = Math.min(c.patienceMax, c.patience + 6);
       } else {
         const l = line(Math.random() < .7 ? 'small' : 'greet', c.lang); this.customerSay(c, l.text, l.tr); c.moodScore += .5; c.patience = Math.min(c.patienceMax, c.patience + 6);
       }
@@ -738,11 +794,13 @@ export class Game {
   // ---------- per-frame ----------
   update(dt){
     this.time += dt;
+    this.app.tables?.update(dt, this);
     const K = this.k, st = this.stall.stations;
     if (K.busy > 0){ K.busy -= dt; if (K.busy <= 0){ K.busy = 0; this.player.working = false; this.player.locked = false; const f = this.busyFn; this.busyFn = null; f && f(); this._sig = ''; } }
     // press: the lever is cranked by the player
     const pan_ = st.press.obj.userData.anim, rack = pan_.rack;
-    if (this.crankOn){
+    if (this.crankOn && this.crankMode === 'screw') this.player.arm.crank = this.crankAng;
+    if (this.crankOn && this.crankMode !== 'screw'){
       if (K.fryer) this.endCrank();
       this.player.arm.crank = this.crankAng;
       pan_.crank.rotation.x = this.crankAng;
@@ -783,7 +841,7 @@ export class Game {
     for (const c of this.customers) if (c.state !== 'leaving') this.player.dyn.push({ x: c.char.group.position.x, z: c.char.group.position.z, r: .28 });
     this.player.update(dt);
         this.targetT = (this.targetT || 0) - dt;
-    if (this.targetT < 0){ this.targetT = .1; const t = this.findTarget(); if ((t?.key) !== (this.target?.key) || t?.c !== this.target?.c){ this._sig = ''; if (this.hold) this.releaseHold(); if (this.crankOn && t?.key !== 'press') this.endCrank(); } this.target = t; $('cross').classList.toggle('on', !!t); }
+    if (this.targetT < 0){ this.targetT = .1; const t = this.findTarget(); if ((t?.key) !== (this.target?.key) || t?.c !== this.target?.c){ this._sig = ''; if (this.hold) this.releaseHold(); if (this.crankOn && t?.key !== this.crankKey) this.endCrank(); } this.target = t; $('cross').classList.toggle('on', !!t); }
     this.renderPrompt();
     // day timer / spawning
     if (this.running){
@@ -836,7 +894,7 @@ export class Game {
       if (c.state === 'wait'){
         c.patience -= dt * (this.chatWith === c ? .5 : 1);
         if (c.changeAt && c.patience < c.changeAt){ c.changeAt = 0; const i = c.got.findIndex(g => !g); if (i >= 0){ const t = c.order[i].type; const vs = MENU[t].variants.filter(v => v !== c.order[i].v); if (vs.length){ c.order[i] = { type: t, v: pick(vs) }; const l = line('change', c.lang, { items: [c.order[i]] }); this.customerSay(c, l.text, l.tr); c.char.setEmote('think'); this.renderOrders(); this.app.toast('Změna objednávky!', 'gold'); } } }
-        if (c.rudeAt && c.patience < c.rudeAt){ c.rudeAt = 0; const l = line(c.kind === 'haggler' ? 'haggle' : 'rude', c.lang); this.customerSay(c, l.text, l.tr, 'angry'); c.char.setEmote(c.kind === 'haggler' ? 'think' : 'angry'); }
+        if (c.rudeAt && c.patience < c.rudeAt){ c.rudeAt = 0; if (c.kind === 'haggler') c.haggle = true; const l = line(c.kind === 'haggler' ? 'haggle' : 'rude', c.lang); this.customerSay(c, l.text, l.tr, 'angry'); c.char.setEmote(c.kind === 'haggler' ? 'think' : 'angry'); }
         if (!c.warned && c.patience < c.patienceMax * .3){ c.warned = true; const l = line('wait', c.lang); this.customerSay(c, l.text, l.tr, 'angry'); c.char.setEmote('angry', 1.5); }
         if (c.patience <= 0){ c.patience = c.patienceMax * .5; c.warned = false; }
       }

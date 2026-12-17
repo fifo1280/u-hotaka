@@ -171,3 +171,33 @@ export const DAWID = {
   idle: [['Ale zimno… a w Polsce to dopiero!', 'To je zima… a to teprv v Polsku!'], ['Synku, w tym roku kupimy większą budę.', 'Synku, letos si koupíme větší budku.'], ['Pamiętasz, jak zaczynaliśmy w Bolesławcu?', 'Pamatuješ, jak jsme začínali v Boleslavci?']],
 };
 export const pick = a => a[Math.floor(Math.random() * a.length)];
+
+// ---------- offline "brain": intent → replies (used when no AI engine is free right now) ----------
+export const OFFLINE_INTENTS = [
+  ['howareyou', /jak se máš|jak je|wie geht|jak się masz|how are you|co děláš|was machst/i],
+  ['from', /odkud|woher|skąd|where.*from/i],
+  ['thanks', /díky|děkuj|danke|dzięk|thank/i],
+  ['compliment', /hezk|krásn|sluš|schön|hübsch|ładn|pięk|pretty|beautiful|cute|roztomil/i],
+  ['ig', /insta|\big\b|instagram|snap|tiktok|číslo|nummer|numer|number/i],
+  ['joke', /vtip|witz|żart|joke|sranda/i],
+  ['weather', /zima|kalt|zimno|cold|sníh|schnee|śnieg|snow|počasí|wetter|pogoda|weather/i],
+  ['bye', /nashle|čau|ahoj|tschüss|pa pa|do widzenia|bye|see you/i],
+  ['price', /kolik|wie viel|ile|how much|cena|preis|price/i],
+  ['love', /miluj|liebe|kocham|love you|rande|date|chodit|spolu/i],
+];
+export const OFFLINE = {
+  howareyou: { de: [['Gut, danke! Bisschen kalt, aber die Stimmung ist super.', 'Dobře, díky! Trochu zima, ale nálada super.']], pl: [['Dobrze, dzięki! Zimno, ale klimat świetny.', 'Dobře, díky! Zima, ale atmosféra skvělá.']], cs: [['Dobře, díky! Trochu mrznu, ale trhy jsou super.', null]], en: [['Pretty good, thanks! Freezing, but I love this market.', 'Docela dobře, díky! Mrznu, ale tyhle trhy miluju.']] },
+  from: { de: [['Aus Dresden, wir machen einen Ausflug.', 'Z Drážďan, jsme na výletě.'], ['Von hier, aus Görlitz!', 'Odsud, z Görlitzu!']], pl: [['Ze Zgorzelca, z drugiej strony mostu!', 'Ze Zhořelce, z druhé strany mostu!'], ['Z Wrocławia, przyjechaliśmy na jarmark.', 'Z Vratislavi, přijeli jsme na trhy.']], cs: [['Z Liberce, kousek za kopcem.', null], ['Z Prahy, jeli jsme sem vlakem.', null]], en: [['From Manchester – first time in Germany!', 'Z Manchesteru – poprvé v Německu!']] },
+  thanks: { de: [['Gern geschehen!', 'Rádo se stalo!']], pl: [['Nie ma za co!', 'Není zač!']], cs: [['Není zač!', null]], en: [['No problem!', 'V pohodě!']] },
+  compliment: { de: [['Oh, danke! Du bist aber auch süß.', 'Ó, díky! Ty jsi ale taky roztomilý.'], ['Hör auf, ich werde rot!', 'Přestaň, červenám se!']], pl: [['Oj, dziękuję! Miło to słyszeć.', 'Oj, děkuju! To je milé slyšet.'], ['Przestań, bo się zarumienię!', 'Přestaň, nebo se začervenám!']], cs: [['Ty jo, díky! To mi zlepšilo den.', null], ['Přestaň, nebo zčervenám!', null]], en: [['Aww, thank you! You made my day.', 'Ááá, děkuju! Zlepšil jsi mi den.']] },
+  ig: { de: [['Klar, ich bin auf Insta – und du?', 'Jasně, jsem na Instě – a ty?']], pl: [['Pewnie, a jaki masz nick?', 'Jasně, a jakou máš přezdívku?']], cs: [['Jasně, napiš mi tvůj a já tě přidám.', null]], en: [['Sure, what\'s your handle?', 'Jasně, jaký máš nick?']] },
+  joke: { de: [['Was ist rot und schlecht für die Zähne? Ein Ziegelstein!', 'Co je červené a špatné na zuby? Cihla!']], pl: [['Dlaczego bałwan nie lubi marchewek? Bo ma ich dość pod nosem!', 'Proč sněhulák nemá rád mrkev? Protože ji má pořád pod nosem!']], cs: [['Víš, co dělá sněhulák v létě? Louži.', null]], en: [['What do snowmen eat for breakfast? Frosted flakes!', 'Co jí sněhuláci k snídani? Ojíněné vločky!']] },
+  weather: { de: [['Ja, es ist eiskalt – darum brauche ich was Warmes!', 'Jo, je ledová zima – proto potřebuju něco teplého!']], pl: [['Zimno jak w psiarni! Dobrze, że macie kakao.', 'Zima jako v psí boudě! Dobře, že máte kakao.']], cs: [['Mrzne, až praští. Proto jsem tady!', null]], en: [['It\'s freezing! That\'s why I\'m here.', 'Mrzne! Proto jsem tady.']] },
+  bye: { de: [['Tschüss, frohe Weihnachten!', 'Čau, veselé Vánoce!']], pl: [['Do zobaczenia, wesołych świąt!', 'Na viděnou, veselé Vánoce!']], cs: [['Čau, hezké svátky!', null]], en: [['Bye, merry Christmas!', 'Ahoj, veselé Vánoce!']] },
+  price: { de: [['Passt schon, der Preis ist fair.', 'To je v pohodě, cena je férová.']], pl: [['Cena w porządku.', 'Cena je v pohodě.']], cs: [['To je v pohodě, platím.', null]], en: [['That\'s fair, no worries.', 'To je férové, v pohodě.']] },
+  love: { de: [['Wow, so direkt? Vielleicht… nach deiner Schicht?', 'Páni, tak přímo? Možná… po tvojí směně?']], pl: [['O rany, aż tak? No może po pracy…', 'Páni, až tak? No třeba po práci…']], cs: [['Ty jo, to je rychlé! Ale… možná jo.', null]], en: [['Whoa, that\'s bold! Maybe… after your shift?', 'Páni, to je odvážné! Možná… po tvé směně?']] },
+};
+export function offlineReply(lang, text){
+  for (const [k, re] of OFFLINE_INTENTS) if (re.test(text)){ const L = OFFLINE[k][lang] || OFFLINE[k].en; const [t, tr] = pick(L); return { k, text: t, tr }; }
+  return null;
+}

@@ -96,7 +96,7 @@ export function charMaterial(){
 const G = {
   sph: new THREE.SphereGeometry(1, 20, 14), sphHi: new THREE.SphereGeometry(1, 32, 24), sphLo: new THREE.SphereGeometry(1, 9, 7),
   cyl: new THREE.CylinderGeometry(1, 1, 1, 16), cap: new THREE.CapsuleGeometry(1, 1, 4, 10), tor: new THREE.TorusGeometry(1, .3, 8, 24),
-  box: new THREE.BoxGeometry(1, 1, 1), plane: new THREE.PlaneGeometry(1, 1), circ: new THREE.CircleGeometry(1, 18),
+  box: new THREE.BoxGeometry(1, 1, 1), cone: new THREE.ConeGeometry(1, 1, 14), plane: new THREE.PlaneGeometry(1, 1), circ: new THREE.CircleGeometry(1, 18),
 };
 const tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler();
 const TF = (p = V(), r = [0, 0, 0], s = V(1, 1, 1)) => new THREE.Matrix4().compose(p, tmpQ.setFromEuler(tmpE.set(r[0], r[1], r[2])), s);
@@ -157,6 +157,7 @@ const BRANDS = ['tick', 'tick', 'peak', 'peak', 'arktis', 'drip', 'snow', 'gorli
 export const HAIR_STYLES = ['short', 'fade', 'curly', 'curtains', 'quiff', 'sidepart', 'buzz', 'long', 'wavy', 'ponytail', 'bun', 'bob', 'afro', 'braids', 'mullet', 'bald'];
 
 export function randomLook(o = {}){ return applyPhoto(randomLook0(o)); }
+export function baseLook(o = {}){ return randomLook0(o); }
 function randomLook0(o = {}){
   const age = o.age ?? pick(['child', 'teen', 'teen', 'adult', 'adult', 'adult', 'adult', 'senior', 'senior']);
   const female = o.female ?? chance(.5);
@@ -225,11 +226,12 @@ function buildPerson(L, o = {}){
   const pc = L.pants.color, skirt = L.pants.type === 'skirt';
   for (const [side, sx] of [['L', 1], ['R', -1]]){
     const x = sx * HX;
-    const legCol = skirt ? '#1c1c22' : pc;
+    const legCol = skirt ? (L.pants.legs || '#1c1c22') : pc;
     const jog = L.pants.type === 'joggers';
     const prof = [[.0, 1.0], [.092, .985], [.088, .9], [.076, .7], [.062, .54], [.06, .48], [.062, .38], [jog ? .046 : .054, .16], [jog ? .05 : .056, .1], [jog ? .05 : .056, .08], [.0, .079]];
     const g = lathe(prof.map(([r, y]) => [r * Math.min(1.15, W), y]), 1, 1, 16); g.translate(x, 0, 0);
     B.add(g, legCol, legW(side), null, { jit: .04 });
+    if (L.femboy && skirt){ const sw = Math.min(1.15, W); B.add(lathe([[.0, .565], [.067 * sw, .565], [.071 * sw, .62], [.0, .62]], 1, 1, 14).translate(x, 0, 0), skin, legW(side)); for (const y of [.53, .55]) B.add(G.tor, L.femboy.stripe || '#f28ab0', legW(side), TF(V(x, y, 0), [Math.PI / 2, 0, 0], V(.066 * sw, .066 * sw, .03))); }
     if (L.pants.stripe && !skirt) B.add(G.box, '#f2f2f2', legW(side), TF(V(x + sx * .07 * Math.min(1.15, W), .55, 0), [0, 0, 0], V(.006, .8, .02)));
   }
   // pelvis
@@ -382,7 +384,24 @@ function buildPerson(L, o = {}){
   if (L.beard === 'goatee') B.add(G.sph, fh, head, TF(V(0, 1.565, .085), [0, 0, 0], V(.018, .022, .015)), { jit: .2 });
   if (L.mustache || L.beard === 'full') for (const s of [-1, 1]) B.add(G.cap, fh, head, TF(V(s * .012, 1.605, .106), [0, 0, Math.PI / 2 + s * .35], V(.006, .012, .006)), { jit: .2 });
 
-  B.defTile = LOGOS.hair; hair(B, L, HC, HR, headDeform); B.defTile = null;
+  // ----- special looks: fursuit heads, femboy accessories, celebrity bling -----
+  if (L.furry) furry(B, L, HC, HR, P);
+  if (L.femboy){
+    const hb = L.femboy.band || '#1a1a1a', ear = L.femboy.ears || '#f6c6d8';
+    B.add(G.tor, hb, head, TF(V(0, HC.y + .055, -.005), [-.25, 0, 0], V(HR * 1.13, HR * 1.13, .05)));
+    for (const s of [-1, 1]){
+      B.add(G.cone, hb, head, TF(V(s * .062, HC.y + .14, -.0), [0, 0, -s * .38], V(.034, .07, .016)));
+      B.add(G.cone, ear, head, TF(V(s * .061, HC.y + .135, .009), [0, 0, -s * .38], V(.022, .05, .008)));
+    }
+    for (const s of [-1, 1]) B.add(G.sph, '#f2a2b8', head, TF(V(s * .05, 1.62, .078), [0, s * .5, 0], V(.022, .014, .01)));
+  }
+  if (L.celeb){
+    for (const s of [-1, 1]) B.add(G.sph, '#0d0d10', head, TF(V(s * .036, 1.672, .114), [0, 0, 0], V(.022, .016, .006)));
+    B.add(G.box, '#c8a040', head, TF(V(0, 1.68, .116), [0, 0, 0], V(.02, .004, .004)));
+    B.add(G.tor, '#e6bd58', BI.chest, TF(V(0, 1.38, .06), [1.25, 0, 0], V(.08, .07, .25)));
+    B.add(G.sph, '#f0d070', BI.chest, TF(V(0, 1.3, .13), [0, 0, 0], V(.018, .022, .008)));
+  }
+  B.defTile = LOGOS.hair; if (!L.furry) hair(B, L, HC, HR, headDeform); B.defTile = null;
   B.defTile = ['beanie', 'pompom', 'earmuffs', 'headband'].includes(L.hat.type) ? LOGOS.knit : null; hat(B, L, HC, HR, logo); B.defTile = null;
 
   // ----- skeleton -----
@@ -395,6 +414,43 @@ function buildPerson(L, o = {}){
   mesh.castShadow = true;
   if (L.photo != null && FACE.mat){ const fm = new THREE.SkinnedMesh(faceGeo(L.photo, HC, HR, headDeform), FACE.mat); fm.bind(mesh.skeleton, mesh.bindMatrix); fm.frustumCulled = false; fm.renderOrder = 3; mesh.add(fm); mesh.userData.face = fm; }
   return { mesh, bones, child };
+}
+
+// fursuit: big plush head with muzzle, cartoon eyes, ears, cheek fluff + a tail
+function furry(B, L, HC, HR, P){
+  const f = L.furry, c = f.fur, c2 = f.fur2, head = BI.head, k = 1.34, fz = HC.z + HR * k;
+  B.add(G.sphHi, c, head, TF(V(0, HC.y + .008, HC.z - .004), [0, 0, 0], V(HR * k, HR * k * 1.02, HR * k)), { jit: .06 });
+  const long = f.species === 'fox' || f.species === 'wolf' || f.species === 'husky' || f.species === 'dragon';
+  B.add(G.sph, c2, head, TF(V(0, HC.y - .04, fz - .02 + (long ? .02 : 0)), [.15, 0, 0], V(.062, .046, long ? .085 : .055)), { jit: .05 });
+  B.add(G.sph, '#141012', head, TF(V(0, HC.y - .018, fz + (long ? .07 : .035)), [0, 0, 0], V(.02, .015, .014)));
+  B.add(G.box, '#3a2a2a', head, TF(V(0, HC.y - .062, fz + (long ? .045 : .02)), [0, 0, 0], V(.04, .004, .006)));
+  if (f.species !== 'dragon') B.add(G.sph, '#e86a8a', head, TF(V(0, HC.y - .07, fz + (long ? .04 : .016)), [.3, 0, 0], V(.016, .01, .012)));
+  for (const s of [-1, 1]){
+    const ex = s * .05, ey = HC.y + .028, ez = fz - .022;
+    B.add(G.sph, '#ffffff', head, TF(V(ex, ey, ez), [0, s * .3, 0], V(.033, .037, .018)));
+    B.add(G.sph, f.eyes || '#3aa0e0', head, TF(V(ex + s * .002, ey - .003, ez + .012), [0, s * .3, 0], V(.021, .025, .01)));
+    B.add(G.sph, '#0a0a0c', head, TF(V(ex + s * .003, ey - .004, ez + .017), [0, s * .3, 0], V(.011, .014, .006)));
+    B.add(G.sph, '#ffffff', head, TF(V(ex + s * .007 + .004, ey + .009, ez + .022), [0, 0, 0], V(.005, .005, .003)));
+    B.add(G.cap, shade(c, .5), head, TF(V(ex, ey + .046, ez - .004), [0, 0, Math.PI / 2 - s * .25], V(.007, .02, .006)));
+    B.add(G.sph, c2, head, TF(V(s * .1, HC.y - .045, HC.z + .07), [0, s * .6, 0], V(.05, .036, .04)), { jit: .1 });
+    for (let i = 0; i < 3; i++) B.add(G.cone, c2, head, TF(V(s * (.13 + i * .006), HC.y - .045 - i * .018, HC.z + .05), [0, 0, s * (1.9 + i * .3)], V(.016, .045, .016)));
+    if (f.species === 'dragon'){
+      B.add(G.cone, '#efe6c8', head, TF(V(s * .06, HC.y + .14, HC.z - .05), [-.6, 0, -s * .3], V(.02, .1, .02)));
+    } else {
+      const big = f.species === 'fox' ? 1.25 : f.species === 'cat' ? .85 : 1;
+      B.add(G.cone, c, head, TF(V(s * .085, HC.y + .145 * (big > 1 ? 1.03 : 1), HC.z - .01), [0, 0, -s * .32], V(.045 * big, .1 * big, .03)));
+      B.add(G.cone, f.inner || c2, head, TF(V(s * .083, HC.y + .14, HC.z + .012), [0, 0, -s * .32], V(.03 * big, .07 * big, .01)));
+      if (f.tips) B.add(G.cone, f.tips, head, TF(V(s * (.085 + .03 * big), HC.y + .145 + .06 * big, HC.z - .01), [0, 0, -s * .32], V(.02 * big, .04 * big, .03)));
+    }
+  }
+  // tail
+  const tl = f.species === 'cat' ? 7 : 6;
+  for (let i = 0; i < tl; i++){
+    const t = i / (tl - 1), r = (f.species === 'cat' ? .035 : f.species === 'dragon' ? .07 * (1 - t) + .015 : .05 + Math.sin(t * Math.PI) * .045);
+    const tip = t > .78 && f.species !== 'cat';
+    B.add(G.sph, tip ? (f.tailTip || c2) : c, BI.hips, TF(V(Math.sin(t * 2) * .04, .9 - t * (f.species === 'cat' ? -.2 : .24), -.15 - t * .26), [0, 0, 0], V(r, r, r * 1.3)), { jit: .08 });
+  }
+  if (f.species === 'dragon') for (let i = 0; i < 5; i++) B.add(G.cone, '#efe6c8', BI.chest, TF(V(0, 1.45 - i * .1, -.14 - (i > 2 ? .02 : 0)), [-.6, 0, 0], V(.02, .05, .02)));
 }
 
 function hair(B, L, HC, HR, headDeform){
@@ -574,28 +630,58 @@ export function makeDawid(){
 
 // First-person arms (plain meshes attached to the camera; the right grip holds items)
 export function makeFPArms(look){
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 });
+  // photo-like first-person hands: hoodie sleeve pushed up, bare forearm, back of the hand towards the camera,
+  // three-segment fingers with knuckles + nails, wide thumb (reaching pose)
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .58, metalness: 0 });
+  const Y = new THREE.Vector3(0, 1, 0), Zp = new THREE.Vector3(0, 0, 1);
+  const seg = (B, col, a, dir, len, r, back, nail) => {    // capsule from a along dir; returns the end point
+    const g = new THREE.CapsuleGeometry(r, Math.max(.001, len - r), 5, 14);
+    const yv = dir.clone().normalize(), zv = back.clone().sub(yv.clone().multiplyScalar(back.dot(yv))).normalize(), xv = new THREE.Vector3().crossVectors(yv, zv);
+    const m = new THREE.Matrix4().makeBasis(xv, yv, zv).setPosition(a.clone().addScaledVector(yv, len / 2));
+    B.add(g, col, 0, m);
+    if (nail){ const nm = new THREE.Matrix4().makeBasis(xv, yv, zv).setPosition(a.clone().addScaledVector(yv, len * .72).addScaledVector(zv, r * .78)); nm.scale(new THREE.Vector3(r * .82, len * .3, r * .22)); B.add(G.sphHi, nail, 0, nm); }
+    return a.clone().addScaledVector(yv, len - r * .35);
+  };
   const mk = sx => {
-    const B = new Builder(), sl = look.top.color, skin = look.skin;
-    B.add(lathe([[0, .0], [.038, -.01], [.034, -.2], [.031, -.42], [.034, -.44], [0, -.45]], 1, 1, 14), sl, 0, null, { jit: .03 });
-    B.add(G.cyl, shade(sl, .62), 0, TF(V(0, -.425, 0), [0, 0, 0], V(.037, .026, .037)));                         // ribbed cuff
-    B.add(G.cyl, shade(sl, .8), 0, TF(V(0, -.4, 0), [0, 0, 0], V(.036, .01, .036)));
-    B.add(G.sph, skin, 0, TF(V(0, -.455, .0), [0, 0, 0], V(.03, .03, .03)));                                    // wrist
-    B.add(G.sph, skin, 0, TF(V(0, -.495, .006), [0, 0, 0], V(.034, .048, .02)));                                 // palm
-    B.add(G.sph, shade(skin, .9), 0, TF(V(0, -.505, .02), [0, 0, 0], V(.03, .03, .012)));
-    for (let i = 0; i < 4; i++){ const z = -.027 + i * .018, len = [.03, .038, .036, .028][i];                      // fingers: two phalanges + nail
-      const bx = -sx * .004; B.add(G.cap, skin, 0, TF(V(bx, -.54 - len * .15, z + .012), [.55, 0, -sx * .05], V(.0078, len * .5, .0078)));
-      B.add(G.cap, skin, 0, TF(V(bx, -.565 - len * .3, z + .028), [1.15, 0, -sx * .05], V(.0072, len * .45, .0072)));
-      B.add(G.sph, shade(skin, 1.12), 0, TF(V(bx, -.568 - len * .42, z + .042), [0, 0, 0], V(.0042, .0035, .0042))); }
-    B.add(G.cap, skin, 0, TF(V(-sx * .02, -.49, .032), [.9, 0, sx * .5], V(.0105, .024, .0105)));                // thumb
-    B.add(G.cap, skin, 0, TF(V(-sx * .03, -.515, .052), [1.2, 0, sx * .4], V(.0095, .02, .0095)));
-    if (sx > 0){ B.add(G.cyl, '#2a2a30', 0, TF(V(0, -.445, 0), [0, 0, 0], V(.034, .009, .034))); B.add(G.plane, '#e8e8f0', 0, TF(V(sx * .03, -.445, .03), [0, Math.PI / 2, 0], V(.026, .026, 1)), { tile: LOGOS.tick }); }   // watch
-    if (sx > 0) B.add(G.plane, '#ffffff', 0, TF(V(sx * .045, -.12, .0), [0, Math.PI / 2, 0], V(.07, .07, 1)), { tile: LOGOS.tick });
+    const B = new Builder(), sl = look.top.color, skin = look.skin, m = sx < 0 ? 1 : -1;   // m mirrors the canonical right hand
+    const skinD = shade(skin, .9), knuck = mix(skin, '#d87870', .16), nailC = mix(skin, '#ffe4dc', .55);
+    // pushed-up hoodie sleeve with bunched folds + ribbed cuff
+    B.add(lathe([[0, .06], [.056, .05], [.058, -.06], [.054, -.17], [.05, -.205], [0, -.21]], 1, .92, 18), sl, 0, null, { jit: .04 });
+    for (const [y, r] of [[-.12, .058], [-.155, .056], [-.185, .053]]) B.add(G.tor, shade(sl, .86), 0, TF(V(0, y, 0), [Math.PI / 2, 0, 0], V(r, r * .92, .1)));
+    B.add(G.cyl, shade(sl, .7), 0, TF(V(0, -.205, 0), [0, 0, 0], V(.05, .02, .046)));
+    // bare forearm (slightly flattened, tapering to the wrist)
+    B.add(lathe([[0, -.19], [.042, -.2], [.043, -.25], [.038, -.32], [.031, -.39], [.027, -.43], [.0275, -.445], [0, -.452]], 1, .8, 22), skin, 0, null, { jit: .015 });
+    B.add(G.sph, skinD, 0, TF(V(m * .024, -.43, -.004), [0, 0, 0], V(.007, .009, .007)));                    // wrist bone
+    // hand: back of the hand faces -z (towards the camera), palm +z
+    B.add(G.sphHi, skin, 0, TF(V(0, -.495, .002), [0, 0, 0], V(.04, .056, .017)), { deform: v => { v.z -= (v.x * v.x) * .5; } });
+    B.add(G.sphHi, skin, 0, TF(V(-m * .02, -.482, .012), [0, 0, m * .3], V(.018, .03, .016)));                 // thenar (thumb muscle)
+    for (let i = 0; i < 4; i++){ const x = m * (-.026 + i * .0175); B.add(G.cap, skinD, 0, TF(V(x * .8, -.505, -.014), [0, 0, -m * (i - 1.5) * .05], V(.0028, .022, .0028))); }   // tendons
+    const F = [[-.026, [.041, .026, .02], .0088, -.1], [-.0085, [.046, .03, .021], .0091, -.01], [.009, [.043, .028, .02], .0086, .08], [.026, [.033, .021, .018], .0075, .19]];
+    const curl = [.2, .32, .22];
+    F.forEach(([x0, L, r, spread], i) => {
+      let a = new THREE.Vector3(m * x0, -.548, -.004), dir = new THREE.Vector3(m * Math.sin(spread), -Math.cos(spread), 0), back = new THREE.Vector3(0, 0, -1);
+      B.add(G.sph, knuck, 0, TF(a.clone().add(V(0, .002, -.008)), [0, 0, 0], V(r * 1.05, r * .9, r * .8)));
+      let ang = 0;
+      for (let k = 0; k < 3; k++){
+        ang += curl[k] + (i === 3 ? .06 : 0);
+        const d = dir.clone().multiplyScalar(Math.cos(ang)).add(new THREE.Vector3(0, 0, Math.sin(ang))).normalize();
+        const bk = back.clone().multiplyScalar(Math.cos(ang)).add(dir.clone().multiplyScalar(Math.sin(ang))).normalize();
+        a = seg(B, k === 0 ? skin : k === 1 ? mix(skin, knuck, .25) : skin, a, d, L[k], r * (1 - k * .1), bk, k === 2 ? nailC : null);
+        if (k < 2) B.add(G.sph, knuck, 0, TF(a.clone().addScaledVector(bk, r * .25), [0, 0, 0], V(r * .95, r * .95, r * .9)));
+      }
+    });
+    // thumb: out to the side, slightly forward (wide reaching grip like the photo)
+    let ta = new THREE.Vector3(-m * .03, -.475, .008);
+    const tdir = new THREE.Vector3(-m * .78, -.55, .28).normalize(), tback = new THREE.Vector3(m * .3, 0, -1);
+    ta = seg(B, skin, ta, tdir, .036, .0118, tback, null);
+    B.add(G.sph, knuck, 0, TF(ta, [0, 0, 0], V(.011, .011, .01)));
+    ta = seg(B, skin, ta, tdir.clone().add(V(0, -.25, .15)).normalize(), .03, .0105, tback, nailC);
+    if (sx > 0){ B.add(G.cyl, '#1e1e24', 0, TF(V(0, -.425, 0), [0, 0, 0], V(.031, .011, .027))); B.add(G.cyl, '#c8ccd4', 0, TF(V(m * 0, -.425, -.028), [Math.PI / 2, 0, 0], V(.014, .006, .014))); B.add(G.circ, '#0e1a2a', 0, TF(V(0, -.425, -.0315), [Math.PI, 0, 0], V(.011, .011, 1))); }
     const geo = B.merge(); geo.deleteAttribute('skinIndex'); geo.deleteAttribute('skinWeight');
-    const m = new THREE.Mesh(geo, sx > 0 ? mat : mat); m.material = charMaterial().clone(); m.material.alphaTest = .5;
-    const pivot = new THREE.Group(); pivot.add(m);
-    const grip = new THREE.Group(); grip.position.set(0, -.55, .05); pivot.add(grip);
-    return { pivot, grip, mesh: m };
+    const mesh = new THREE.Mesh(geo, mat);
+    const pivot = new THREE.Group(); pivot.add(mesh);
+    const grip = new THREE.Group(); grip.position.set(0, -.56, .045); pivot.add(grip);
+    return { pivot, grip, mesh };
   };
   const R = mk(-1), L = mk(1);
   const g = new THREE.Group(); g.add(R.pivot); g.add(L.pivot);

@@ -286,3 +286,15 @@ body.touch #lockHint{display:none!important}
 #logBody{overflow:auto;padding-right:8px;line-height:1.45;font-size:14px}
 #logBody h2{color:#ffd24a;margin:0 0 6px}#logBody h3{margin:18px 0 4px;color:#ffd24a;border-top:1px solid #ffffff22;padding-top:12px}#logBody h4{margin:10px 0 2px;color:#9fe0ff}
 #logBody ul{margin:2px 0 6px;padding-left:20px}#logBody li{margin:2px 0}#logBody code{background:#ffffff18;padding:0 4px;border-radius:4px}
+/* ---- Index lidí ---- */
+#indexScr{position:fixed;inset:0;z-index:45;background:#000b;display:flex;align-items:center;justify-content:center;padding:14px}
+#indexScr.hidden{display:none}
+#indexScr .panel{max-height:92vh;display:flex;flex-direction:column;overflow:auto}
+#indexScr h3{margin:14px 0 8px;font-size:15px;opacity:.9}
+.idx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.idx-card{position:relative;border-radius:14px;padding:12px 8px 10px;text-align:center;background:linear-gradient(160deg,color-mix(in srgb,var(--rc) 28%,#1c1f2b),#141722);border:1.5px solid color-mix(in srgb,var(--rc) 70%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--rc) 25%,transparent) inset;display:flex;flex-direction:column;gap:3px}
+.idx-card.locked{filter:grayscale(1) brightness(.6)}
+.idx-emo{font-size:38px;line-height:1.1}
+.idx-card b{font-size:13px}
+.idx-rar{font-size:11px;color:var(--rc);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.idx-n{font-size:11px;opacity:.7}

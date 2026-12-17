@@ -5,6 +5,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildWorld, makeSnow, Bulbs, mergeStatic } from './world.js';
 import { buildStall } from './stall.js';
+import { Tables } from './tables.js';
 import { Character, loadFaces, randomLook, makeHotak, makeDawid, makeFPArms, HOTAK_LOOK } from './characters.js';
 import { Game, RECIPES } from './game.js';
 import { Player } from './player.js';
@@ -14,7 +15,8 @@ import { TTS } from './tts.js';
 import { loadPhotos as T_loadPhotos } from './textures.js';
 import { Audio } from './audio.js';
 import { Auth } from './auth.js';
-import { preloadLocal, localSupported, puterSignedIn, puterSignIn, loadPuter, setPuterOK } from './ai.js';
+import { RARES, RARITY, CATS } from './rares.js';
+import { preloadLocal, localSupported, puterSignedIn, puterSignIn, loadPuter, setPuterOK, chromeCheck, chromeDownload, setLocalModel, autoEngine } from './ai.js';
 
 // localStorage may be unavailable (sandboxed frames / private mode) – fall back to memory
 try { localStorage.setItem('_t', '1'); localStorage.removeItem('_t'); } catch { const mem = {}; Object.defineProperty(window, 'localStorage', { value: { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } } }); }
@@ -24,12 +26,12 @@ document.body.classList.toggle('touch', isTouch);
 const DEFAULTS = {
   quality: isTouch ? 'medium' : 'high', res: Math.min(window.devicePixelRatio || 1, 1.5), autoRes: true, shadows: true, bloom: !isTouch, snow: true, crowd: isTouch ? 5 : 9, fov: 68, tod: 'night', fps: false,
   musicVol: .5, sfxVol: .8, voiceVol: 1, tts: 'browser', elKey: '', elModel: 'eleven_multilingual_v2',
-  aiOn: true, aiProvider: 'puter', puterModel: 'gpt-4o-mini', gpuPref: 'high', aiKey: '', aiModel: 'claude-opus-5-5', langs: ['de', 'pl', 'cs', 'en'],
+  aiOn: true, aiProvider: 'auto', localModel: 'fast', aiLocalAuto: false, puterModel: 'gpt-4o-mini', gpuPref: 'high', aiKey: '', aiModel: 'claude-opus-5-5', langs: ['de', 'pl', 'cs', 'en'],
   difficulty: 'normal', subs: true, hints: true, vibe: true, sens: 1,
 };
 const LS_SET = 'uh_settings2';
 const app = window.app = {
-  settings: (() => { const sv = JSON.parse(localStorage.getItem(LS_SET) || '{}'); if (sv.v !== 9){ sv.tts = 'puter'; delete sv.res; delete sv.crowd; delete sv.bloom; delete sv.quality; if (!sv.aiKey){ delete sv.aiOn; delete sv.aiProvider; } sv.v = 9; } return { ...DEFAULTS, ...sv }; })(),
+  settings: (() => { const sv = JSON.parse(localStorage.getItem(LS_SET) || '{}'); if (sv.v !== 11){ if (sv.tts === 'puter' || !sv.tts) sv.tts = 'browser'; delete sv.res; delete sv.crowd; delete sv.bloom; delete sv.quality; if (!sv.aiKey || sv.aiProvider !== 'claude'){ delete sv.aiOn; delete sv.aiProvider; } sv.v = 11; } return { ...DEFAULTS, ...sv }; })(),
   days: DAYS, colliders: [], save: null, view: 'menu', isTouch,
 };
 TTS.settings = app.settings;
@@ -101,13 +103,14 @@ async function build(){
   buildWorld(scene, ctx);
   setLoad(45, 'Stavíme stánek U Hoťáka…'); await frame();
   stall = app.stall = buildStall(scene, ctx);
+  app.tables = new Tables(scene, ctx);
   setLoad(58, 'Optimalizujeme scénu…'); await frame();
   const m = mergeStatic(scene); console.info('merged', m);
   setLoad(65, 'Hoťák a Dawid se oblékají…'); await frame();
   hotak = makeHotak(); hotak.group.position.set(-1.2, .18, .4); scene.add(hotak.group);
   dawid = makeDawid(); dawid.group.position.set(2.85, .18, .35); scene.add(dawid.group);
   player = app.player = new Player(hotak, ctx.solids);
-  player.fp = makeFPArms(HOTAK_LOOK); for (const a of [player.fp.R, player.fp.L]){ a.mesh.material.emissive = new THREE.Color('#26262e'); } fpScene.add(player.fp.group); player.fp.group.visible = false; player.mode = isTouch ? 'fp' : 'fp';
+  player.fp = makeFPArms(HOTAK_LOOK); for (const a of [player.fp.R, player.fp.L]){ a.mesh.visible = false; } /* hands hidden; pivots stay so held items still show */ fpScene.add(player.fp.group); player.fp.group.visible = false; player.mode = isTouch ? 'fp' : 'fp';
   setLoad(80, 'Na trh přicházejí lidé…'); await frame();
   for (let i = 0; i < 22; i++){ const c = new Character(randomLook()); c.shadows(false); c.group.visible = false; scene.add(c.group); peds.push({ c, t: null, pause: 0, claimed: false, clear: 0, placed: false }); }
   app.peds = peds;
@@ -400,16 +403,29 @@ async function startStory(){
   await cutscene(day.intro);
   beginPlay('story', day);
 }
+const AI_NAMES = { chrome: 'vestavěná AI Chrome (v zařízení, bez limitu)', local: 'lokální model na tvé GPU', free: 'online AI (Pollinations)', offline: 'offline mozek zákazníků' };
+const aiStat = t => { if ($('aiStatus')) $('aiStatus').textContent = t; };
+function startLocal(){
+  if (!localSupported()){ app.toast('Tvůj prohlížeč nemá WebGPU – lokální model nejde, zákazníci použijí jinou AI'); return; }
+  setLocalModel(app.settings.localModel);
+  let last = -1; preloadLocal(p => { const pc = Math.round((p.progress || 0) * 100); if (pc !== last && pc % 10 === 0){ last = pc; aiStat(`AI model: ${p.text || pc + ' %'}`); if ($('aiDlState')) $('aiDlState').textContent = pc + ' %'; } })
+    .then(() => { app.toast('🧠 AI zákazníci běží v tvém zařízení – zdarma a bez limitu', 'good'); aiStat('AI: lokální model připraven ✓'); app.settings.aiLocalAuto = true; localStorage.setItem(LS_SET, JSON.stringify(app.settings)); })
+    .catch(() => app.toast('AI model se nepodařilo načíst – použije se jiná AI', 'bad'));
+}
 app.loadAI = async () => {
   const s = app.settings; if (!s.aiOn) return;
-  if (s.aiProvider === 'puter'){
-    try { const ok = await puterSignedIn(); setPuterOK(ok); if ($('aiStatus')) $('aiStatus').textContent = ok ? 'Puter AI: přihlášen ✓' : 'Puter AI: nepřihlášen – klikni na „Přihlásit“ níže'; if (!ok) app.toast('AI zdarma: přihlas se v Nastavení → AI (jednorázově, zdarma)'); } catch { app.toast('Puter AI nedostupná – vestavěné fráze', 'bad'); }
+  if (s.aiProvider === 'auto' || s.aiProvider === 'chrome'){
+    const a = await chromeCheck();
+    if (a === 'downloadable' && s.aiProvider === 'chrome') chromeDownload().catch(() => {});
+    if (a !== 'available' && (s.aiLocalAuto || s.aiProvider === 'local')) startLocal();
+    aiStat('AI teď mluví přes: ' + AI_NAMES[autoEngine()]);
     return;
   }
-  if (s.aiProvider !== 'local') return;
-  if (!localSupported()){ app.toast('Tvůj prohlížeč nemá WebGPU – AI zákazníci použijí vestavěné fráze'); return; }
-  let last = -1; preloadLocal(p => { const pc = Math.round((p.progress || 0) * 100); if (pc !== last && pc % 10 === 0){ last = pc; if ($('aiStatus')) $('aiStatus').textContent = `AI model: ${p.text || pc + ' %'}`; if (pc < 100) app.toast(`🧠 Stahuji AI model do GPU… ${pc} %`); } })
-    .then(() => { app.toast('🧠 AI zákazníci připraveni (běží na tvé GPU)', 'good'); if ($('aiStatus')) $('aiStatus').textContent = 'AI model: připraven ✓'; }).catch(() => app.toast('AI model se nepodařilo načíst – použijí se vestavěné fráze', 'bad'));
+  if (s.aiProvider === 'puter'){
+    try { const ok = await puterSignedIn(); setPuterOK(ok); aiStat(ok ? 'Puter AI: přihlášen ✓' : 'Puter AI: nepřihlášen'); if (!ok) app.toast('Puter: nepřihlášen – zákazníci použijí offline mozek'); } catch { app.toast('Puter AI nedostupná – offline mozek', 'bad'); }
+    return;
+  }
+  if (s.aiProvider === 'local') startLocal();
 };
 function beginPlay(mode, day){
   app.loadAI();
@@ -501,7 +517,7 @@ function openSettings(back){
   $('sDiff').value = s.difficulty; if ($('sTod')) $('sTod').value = s.tod; $('sSubs').checked = s.subs; $('sHints').checked = s.hints; $('sVibe').checked = s.vibe;
   $('accInfo').innerHTML = `<p>Přihlášen: <b>${Auth.user?.name || 'Host'}</b> ${Auth.user?.email ? '(' + Auth.user.email + ')' : ''}</p><p class="hint">${Auth.modeText()}</p>`;
   $('gpuInfo').innerHTML = `Grafika, kterou prohlížeč používá: <b>${app.gpu}</b>` + (app.weakGpu && !isTouch ? `<br>⚠️ Prohlížeč běží na <b>integrované</b> grafice. Přepni ho na dedikovanou: <b>Windows → Nastavení → Systém → Zobrazení → Grafika</b> → přidej Chrome/Edge → Možnosti → <b>Vysoký výkon</b> (u NVIDIA/AMD stejně v jejich ovládacím panelu), pak prohlížeč úplně restartuj. Ověříš na <code>chrome://gpu</code>.` : '');
-  $('sGpu').value = s.gpuPref || 'high'; $('sPutModel').value = s.puterModel; puterSignedIn().then(ok => { setPuterOK(ok); $('puterState').textContent = ok ? '✓ přihlášen' : 'nepřihlášen'; }).catch(() => {});
+  $('sGpu').value = s.gpuPref || 'high'; $('sPutModel').value = s.puterModel; $('sLocalModel').value = s.localModel || 'fast'; aiStat('AI teď mluví přes: ' + AI_NAMES[autoEngine()]); if (s.aiProvider === 'puter') puterSignedIn().then(ok => { setPuterOK(ok); $('puterState').textContent = ok ? '✓ přihlášen' : 'nepřihlášen'; }).catch(() => {});
   gpuDiag();
   elToggle();
 }
@@ -514,7 +530,7 @@ function readSettings(){
   const s = app.settings;
   s.quality = $('sQuality').value; s.res = +$('sRes').value; s.autoRes = $('sAutoRes').checked; s.shadows = $('sShadows').checked; s.bloom = $('sBloom').checked; s.snow = $('sSnow').checked; s.crowd = +$('sCrowd').value; s.fov = +$('sFov').value; s.fps = $('sFps').checked; s.sens = +$('sSens').value;
   s.musicVol = +$('sMusic').value; s.sfxVol = +$('sSfx').value; s.voiceVol = +$('sVoice').value; s.tts = $('sTts').value; s.elKey = $('sElKey').value.trim(); s.elModel = $('sElModel').value;
-  s.aiProvider = $('sAiProv').value; s.puterModel = $('sPutModel').value; const oldGpu = s.gpuPref; s.gpuPref = $('sGpu').value; if (oldGpu !== s.gpuPref) $('gpuReload').style.display = ''; s.aiOn = $('sAiOn').checked; s.aiKey = $('sAiKey').value.trim(); s.aiModel = $('sAiModel').value;
+  s.aiProvider = $('sAiProv').value; s.puterModel = $('sPutModel').value; s.localModel = $('sLocalModel').value; const oldGpu = s.gpuPref; s.gpuPref = $('sGpu').value; if (oldGpu !== s.gpuPref) $('gpuReload').style.display = ''; s.aiOn = $('sAiOn').checked; s.aiKey = $('sAiKey').value.trim(); s.aiModel = $('sAiModel').value;
   s.langs = [...document.querySelectorAll('.sLang')].filter(c => c.checked).map(c => c.value); if (!s.langs.length) s.langs = ['de'];
   s.difficulty = $('sDiff').value; if ($('sTod') && $('sTod').value !== s.tod) applyTOD($('sTod').value); s.subs = $('sSubs').checked; s.hints = $('sHints').checked; s.vibe = $('sVibe').checked;
   localStorage.setItem(LS_SET, JSON.stringify(s)); Audio.setVolumes(s); if (app.view === 'game') app.loadAI();
@@ -559,8 +575,28 @@ $('btnLog').onclick = async () => {
   let html = '', ul = false; for (const ln of md.split('\n')){ const li = ln.match(/^\s*[-*] (.*)/); if (li){ if (!ul){ html += '<ul>'; ul = true; } html += '<li>' + inl(li[1]) + '</li>'; continue; } if (ul){ html += '</ul>'; ul = false; }
     if (ln.startsWith('### ')) html += '<h4>' + inl(ln.slice(4)) + '</h4>'; else if (ln.startsWith('## ')) html += '<h3>' + inl(ln.slice(3)) + '</h3>'; else if (ln.startsWith('# ')) html += '<h2>' + inl(ln.slice(2)) + '</h2>'; else if (ln.trim()) html += '<p>' + inl(ln) + '</p>'; }
   if (ul) html += '</ul>'; $('logBody').innerHTML = html; $('log').classList.remove('hidden'); };
+$('btnIndex').onclick = () => {
+  const idx = app.save?.index || {}; let html = '', got = 0;
+  for (const [cat, title] of Object.entries(CATS)){
+    html += `<h3>${title}</h3><div class="idx-grid">`;
+    for (const r of RARES.filter(x => x.cat === cat)){
+      const e = idx[r.id]; if (e) got++;
+      html += `<div class="idx-card ${e ? '' : 'locked'}" style="--rc:${RARITY[r.rarity].col}"><div class="idx-emo">${e ? r.emoji : '❔'}</div><b>${e ? r.name : '???'}</b><span class="idx-rar">${RARITY[r.rarity].cs}</span><span class="idx-n">${e ? `obslouženo ${e.n}×` : 'ještě nepotkán'}</span></div>`;
+    }
+    html += '</div>';
+  }
+  $('indexSum').textContent = `Sesbíráno ${got} / ${RARES.length}. Vzácní zákazníci chodí náhodně – obsluž je a zapíšou se sem (ukládá se do účtu).`;
+  $('indexBody').innerHTML = html; $('indexScr').classList.remove('hidden');
+};
+$('indexClose').onclick = () => $('indexScr').classList.add('hidden');
 $('logClose').onclick = () => $('log').classList.add('hidden');
 $('gpuReload').onclick = () => { readSettings(); location.reload(); };
+$('aiDownload').onclick = async () => {
+  const a = await chromeCheck();
+  if (a === 'available'){ aiStat('AI teď mluví přes: ' + AI_NAMES.chrome); return app.toast('Vestavěná AI Chrome už je připravená ✓', 'good'); }
+  if (a === 'downloadable' || a === 'downloading'){ $('aiDlState').textContent = 'stahuji Gemini Nano…'; try { await chromeDownload(p => { $('aiDlState').textContent = Math.round(p * 100) + ' %'; }); app.toast('Vestavěná AI Chrome připravena ✓', 'good'); aiStat('AI teď mluví přes: ' + AI_NAMES.chrome); return; } catch {} }
+  app.settings.localModel = $('sLocalModel').value; startLocal();
+};
 $('puterSign').onclick = async () => { try { const ok = await puterSignIn(); setPuterOK(!!ok); $('puterState').textContent = ok ? '✓ přihlášen' : 'nepřihlášen'; app.toast(ok ? 'Puter AI přihlášena ✓' : 'Přihlášení se nezdařilo', ok ? 'good' : 'bad'); } catch (e){ app.toast('Puter se nepodařilo načíst (blokuje to adblock/síť?)', 'bad'); } };
 document.querySelectorAll('[data-tod]').forEach(b => b.onclick = () => app.setTOD(b.dataset.tod));
 

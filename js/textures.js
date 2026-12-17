@@ -412,3 +412,39 @@ export function puddleTexture(){
   g.strokeStyle = 'rgba(200,220,255,.18)'; g.lineWidth = 2; for (let i = 1; i < 4; i++){ g.beginPath(); g.ellipse(128, 128, 20 + i * 24, (20 + i * 24) * .65, 0, 0, 7); g.stroke(); }
   return tex(c);
 }
+
+// ---------- extra stall surfaces (v6) ----------
+// aluminium diamond tread plate for the stall floor
+export function treadTexture(rep = [6, 3]){
+  const S = 256, [c, g] = cv(S, S);
+  const gr = g.createLinearGradient(0, 0, S, S); gr.addColorStop(0, '#9aa0a8'); gr.addColorStop(.5, '#b8bec6'); gr.addColorStop(1, '#8e949c');
+  g.fillStyle = gr; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 2500; i++){ g.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${rnd(.02, .07)})`; g.fillRect(rnd(0, S), rnd(0, S), rnd(1, 3), 1); }
+  const st = 32;
+  for (let y = 0; y < S + st; y += st) for (let x = 0; x < S + st; x += st){
+    const ox = (y / st) % 2 ? st / 2 : 0, cx = x + ox, cy = y, a = ((y / st) % 2 ? 1 : -1) * .7;
+    g.save(); g.translate(cx, cy); g.rotate(a);
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(1.5, 1.5, 11, 2.6, 0, 0, 7); g.fill();
+    g.fillStyle = 'rgba(235,240,245,.85)'; g.beginPath(); g.ellipse(0, 0, 11, 2.4, 0, 0, 7); g.fill();
+    g.restore();
+  }
+  // grime towards the edges
+  const v = g.createRadialGradient(S / 2, S / 2, S * .2, S / 2, S / 2, S * .75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(40,30,20,.18)'); g.fillStyle = v; g.fillRect(0, 0, S, S);
+  return tex(c, true, rep);
+}
+// painted tongue-and-groove planks (interior walls), photo wood multiplied with the paint colour
+export function paintedPlanks(paint = '#f39a40', rep = [4, 1]){
+  const S = 512, [c, g] = cv(S, S);
+  g.fillStyle = paint; g.fillRect(0, 0, S, S);
+  if (PH.wood){ g.globalAlpha = .45; g.globalCompositeOperation = 'multiply'; g.save(); g.translate(S, 0); g.rotate(Math.PI / 2); g.drawImage(PH.wood, 0, 0, S, S); g.restore(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+  const pw = S / 5;
+  for (let i = 0; i < 5; i++){
+    const x = i * pw;
+    g.fillStyle = `rgba(${Math.random() < .5 ? '255,240,210' : '0,0,0'},${rnd(.02, .08)})`; g.fillRect(x, 0, pw, S);
+    g.fillStyle = 'rgba(60,25,5,.45)'; g.fillRect(x, 0, 3, S);
+    g.fillStyle = 'rgba(255,230,190,.25)'; g.fillRect(x + 3, 0, 2, S);
+    for (const y of [rnd(40, 120), rnd(300, 470)]){ g.fillStyle = 'rgba(70,60,50,.7)'; g.beginPath(); g.arc(x + pw / 2, y, 3.2, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(x + pw / 2 - .8, y - .8, 1.2, 0, 7); g.fill(); }   // nail heads
+  }
+  for (let i = 0; i < 18; i++){ g.fillStyle = `rgba(80,40,10,${rnd(.03, .08)})`; g.beginPath(); g.ellipse(rnd(0, S), rnd(S * .5, S), rnd(10, 40), rnd(6, 26), 0, 0, 7); g.fill(); }   // grease / wear spots
+  return tex(c, true, rep);
+}

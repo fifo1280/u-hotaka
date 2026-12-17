@@ -8,29 +8,31 @@
 <meta name="claude:search" content="A 3D cooking and story game set at a churros stall on a snowy Christmas market square at dusk. You fry churros, poffertjes and apple fritters, coat them in sugar, add dips and serve multilingual customers with subtitles, chat with them or scold rude ones. Warm string lights, a big Christmas tree and old town facades; story mode with five days plus a sandbox.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=5.9">
+<link rel="stylesheet" href="css/style.css?v=6.0">
 <script type="importmap">
 {
  "imports": {
   "three": "./lib/three.module.js",
   "three/addons/": "./lib/addons/",
-  "./js/ai.js": "./js/ai.js?v=5.9",
-  "./js/audio.js": "./js/audio.js?v=5.9",
-  "./js/auth.js": "./js/auth.js?v=5.9",
-  "./js/characters.js": "./js/characters.js?v=5.9",
-  "./js/dialogue.js": "./js/dialogue.js?v=5.9",
-  "./js/equipment.js": "./js/equipment.js?v=5.9",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=5.9",
-  "./js/game.js": "./js/game.js?v=5.9",
-  "./js/main.js": "./js/main.js?v=5.9",
-  "./js/player.js": "./js/player.js?v=5.9",
-  "./js/sky.js": "./js/sky.js?v=5.9",
-  "./js/stall.js": "./js/stall.js?v=5.9",
-  "./js/story.js": "./js/story.js?v=5.9",
-  "./js/textures.js": "./js/textures.js?v=5.9",
-  "./js/tts.js": "./js/tts.js?v=5.9",
-  "./js/world.js": "./js/world.js?v=5.9",
-  "./js/world2.js": "./js/world2.js?v=5.9"
+  "./js/ai.js": "./js/ai.js?v=6.0",
+  "./js/audio.js": "./js/audio.js?v=6.0",
+  "./js/auth.js": "./js/auth.js?v=6.0",
+  "./js/characters.js": "./js/characters.js?v=6.0",
+  "./js/dialogue.js": "./js/dialogue.js?v=6.0",
+  "./js/equipment.js": "./js/equipment.js?v=6.0",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=6.0",
+  "./js/game.js": "./js/game.js?v=6.0",
+  "./js/main.js": "./js/main.js?v=6.0",
+  "./js/player.js": "./js/player.js?v=6.0",
+  "./js/rares.js": "./js/rares.js?v=6.0",
+  "./js/sky.js": "./js/sky.js?v=6.0",
+  "./js/stall.js": "./js/stall.js?v=6.0",
+  "./js/story.js": "./js/story.js?v=6.0",
+  "./js/tables.js": "./js/tables.js?v=6.0",
+  "./js/textures.js": "./js/textures.js?v=6.0",
+  "./js/tts.js": "./js/tts.js?v=6.0",
+  "./js/world.js": "./js/world.js?v=6.0",
+  "./js/world2.js": "./js/world2.js?v=6.0"
  }
 }
 </script>
@@ -69,10 +71,11 @@
 <div id="menu" class="screen">
   <div class="menu-col">
     <div class="logo big">U HOŤÁKA</div>
-    <div class="sub">Vánoční trh na Untermarktu · Görlitz · <b>v5.9</b></div>
+    <div class="sub">Vánoční trh na Untermarktu · Görlitz · <b>v6.0</b></div>
     <div id="menuUser" class="user-chip"></div>
     <button class="btn primary big" id="btnStory">▶ Příběh</button>
     <button class="btn big" id="btnSandbox">🎪 Sandbox</button>
+    <button class="btn big" id="btnIndex">📖 Index lidí</button>
     <div class="tod-row"><button class="btn" data-tod="night">🌙 Noc</button><button class="btn" data-tod="day">☀️ Den</button></div>
     <button class="btn big" id="btnPhoto">📷 Prohlídka trhu</button>
     <button class="btn big" id="btnLog">📜 Co je nového (changelog)</button>
@@ -109,17 +112,19 @@
       <label>Hudba <input type="range" id="sMusic" min="0" max="1" step="0.05"></label>
       <label>Efekty <input type="range" id="sSfx" min="0" max="1" step="0.05"></label>
       <label>Hlasy <input type="range" id="sVoice" min="0" max="1" step="0.05"></label>
-      <label>Hlasový engine <select id="sTts"><option value="puter">Puter – OpenAI hlasy zdarma (nejlepší zdarma, vyžaduje přihlášení v sekci AI)</option><option value="browser">Prohlížeč (zdarma, neuronové hlasy Edge/Chrome)</option><option value="elevenlabs">ElevenLabs Multilingual v2 (nejlepší kvalita)</option><option value="off">Vypnuto</option></select></label>
+      <label>Hlasový engine <select id="sTts"><option value="browser">Prohlížeč (zdarma, bez přihlášení, neuronové hlasy Edge/Chrome)</option><option value="puter">Puter – OpenAI hlasy (vyžaduje Puter účet, má limity)</option><option value="elevenlabs">ElevenLabs Multilingual v2 (nejlepší kvalita)</option><option value="off">Vypnuto</option></select></label>
       <label class="el-only">ElevenLabs API klíč <input type="password" id="sElKey" placeholder="sk_…"></label>
       <label class="el-only">ElevenLabs model <select id="sElModel"><option value="eleven_multilingual_v2">eleven_multilingual_v2 (kvalita)</option><option value="eleven_flash_v2_5">eleven_flash_v2_5 (rychlost)</option><option value="eleven_v3">eleven_v3</option></select></label>
       <button class="btn" id="testVoice">🔊 Vyzkoušet hlasy</button>
       <p class="hint">Klíče se ukládají jen do tohoto zařízení (localStorage), nikdy se neposílají jinam než přímo poskytovateli.</p>
     </div>
     <div class="set-page" data-sp="ai">
-      <label>Poskytovatel AI <select id="sAiProv"><option value="puter">☁️ Puter – zdarma, bez klíče, chytré modely (doporučeno)</option><option value="local">🖥 Lokální (na tvé GPU, zdarma, bez limitu)</option><option value="free">🌐 Online zdarma (Pollinations, omezené)</option><option value="claude">Claude (vlastní klíč)</option></select></label>
+      <label>Poskytovatel AI <select id="sAiProv"><option value="auto">✨ Automaticky – zdarma, bez přihlášení, bez limitu (doporučeno)</option><option value="chrome">🟢 Vestavěná AI Chrome (Gemini Nano, v zařízení)</option><option value="local">🖥 Lokální model na tvé GPU (WebGPU)</option><option value="free">🌐 Online Pollinations (1 odpověď / 45 s)</option><option value="puter">☁️ Puter (vyžaduje účet, má limity)</option><option value="claude">Claude (vlastní klíč)</option></select></label>
       <label>Model (Puter) <select id="sPutModel"><option value="gpt-4o-mini">GPT-4o mini (rychlý)</option><option value="gpt-5-nano">GPT-5 nano</option><option value="gemini-2.0-flash">Gemini 2.0 Flash</option><option value="deepseek-chat">DeepSeek Chat</option><option value="claude-sonnet-4">Claude Sonnet 4 (nejlepší češtinu)</option></select></label>
       <div class="row"><button class="btn" id="puterSign">🔑 Přihlásit se k Puter (zdarma, 1×)</button><span id="puterState" class="hint"></span></div>
-      <p class="hint" id="aiStatus">Lokální model (~1 GB) se stáhne jednou při prvním spuštění hry a pak běží offline na dedikované grafice. Vyžaduje WebGPU (Chrome/Edge na PC).</p>
+      <p class="hint" id="aiStatus">Automaticky: použije vestavěnou AI v Chrome (zdarma, bez limitu, v zařízení), jinak lokální model na tvé GPU, jinak online AI, a když nic z toho nejde, chytrý offline mozek zákazníků. Nikdy se nemusíš přihlašovat.</p>
+      <label>Lokální model <select id="sLocalModel"><option value="fast">Rychlý – Qwen 2.5 1.5B (~1 GB)</option><option value="smart">Chytřejší – Qwen 2.5 3B (~2 GB)</option></select></label>
+      <div class="row"><button class="btn" id="aiDownload">⬇ Stáhnout AI do zařízení (jednou, pak navždy zdarma)</button><span id="aiDlState" class="hint"></span></div>
       <label><input type="checkbox" id="sAiOn"> Zákazníci mluví přes AI (při chybě se použijí vestavěné fráze)</label>
       <label>Anthropic API klíč <input type="password" id="sAiKey" placeholder="sk-ant-…"></label>
       <label>Model <select id="sAiModel"><option value="claude-opus-5-5">Claude Opus 5.5 (nejchytřejší)</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5</option><option value="claude-haiku-5-5">Claude Haiku 5.5 (nejrychlejší)</option></select></label>
@@ -172,7 +177,7 @@
       <div class="pos-line"><span>K zaplacení</span><b id="posTotal"></b></div>
       <div class="pos-line" id="posPaid"></div>
       <div class="pos-line" id="posChange"><span>Vrátit zákazníkovi</span><b id="posDue"></b></div>
-      <div id="posInsta"><div>📸 „Máte Instagram?“</div><button id="posGive" class="btn">📸 Dát @u_hotaka</button><button id="posNo" class="btn ghost">🙅 Odmítnout</button></div>
+      <div id="posInsta"><div id="posInstaQ">📸 „Máte Instagram?“</div><button id="posGive" class="btn">📸 Dát @u_hotaka</button><button id="posNo" class="btn ghost">🙅 Odmítnout</button></div>
     </div>
     <div class="pos-right">
       <div id="posTrayRow"><div class="pos-line"><span>Z kasy vracíš</span><b id="posGiven"></b></div><div id="posTray"></div></div>
@@ -185,6 +190,7 @@
     </div>
   </div>
 </div></div>
+<div id="indexScr" class="hidden"><div class="panel wide"><h2>📖 Index lidí</h2><p class="hint" id="indexSum"></p><div id="indexBody"></div><div class="row end"><button class="btn primary" id="indexClose">Zavřít</button></div></div></div>
 <div id="log" class="hidden"><div class="panel wide"><div id="logBody"></div><div class="row end"><button class="btn primary" id="logClose">Zavřít</button></div></div></div>
 <div id="book" class="hidden"><div class="panel wide"><h2>📖 Recepty U Hoťáka</h2><div id="bookBody"></div><div class="row end"><button class="btn primary" id="bookClose">Zavřít (R)</button></div></div></div>
 
@@ -218,6 +224,6 @@
 <div id="toast"></div>
 <div id="fps" class="hidden"></div>
 
-<script type="module" src="js/main.js?v=5.9"></script>
+<script type="module" src="js/main.js?v=6.0"></script>
 </body>
 </html>

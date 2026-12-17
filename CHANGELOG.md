@@ -2,6 +2,18 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v6.0 – Index lidí, vzácní zákazníci, údržba stolků a nová AI
+
+- **📖 Index lidí** (v hlavním menu): sbírej vzácné zákazníky – **furíci** (Foxy, Grey Paws, Mochi, Blizzard, drak Ember), **femboyové**, **celebrity** a **parta: Calin, Ben, Bryce a Ace**. Mají vzácnost (vzácný / epický / legendární), vlastní objednávku a hlášku. Ukládá se do účtu.
+- Vzácní přijdou zhruba v 1 z 10 zákazníků. Furíci mají celé kostýmy (hlava s čumákem, uši, ocas), femboyové sukni a podkolenky s čelenkou s ušima, celebrity brýle a řetěz.
+- **💌 Instagram:** zákazník/zákaznice se do tebe může zakoukat a chtít tvůj IG – můžeš ho dát (@hotak.kaz), nebo odmítnout. Táta to občas okomentuje.
+- **🤝 Smlouvání:** někdo chce slevu – dej slevu, zkus protinabídku, nebo odmítni.
+- **🤬 Vynadat** zákazníkovi (no… jde to).
+- **🪑 Údržba stolků:** lidi nechávají na stolcích bordel (kelímky, ubrousky, drobky) – jdi to uklidit. Občas se stolek rozbije: přines kufřík s nářadím, zvedni stůl, nasaď nohu a **ručně zašroubuj 4 šrouby** (točíš myší/prstem jako u lisu). Neuklizené a rozbité stolky ti ubírají reputaci.
+- **AI bez přihlášení:** nová volba *Automaticky* – použije vestavěnou AI v Chrome (Gemini Nano, zdarma a bez limitu), nebo lokální model přímo v prohlížeči (Qwen 2.5, po stažení bez limitu), jinak bezplatné Pollinations (max 1 odpověď / 45 s) a když nic, offline mozek se spoustou odpovědí. Puter už není výchozí.
+- Ruce ve first personu odstraněny (držené jídlo je pořád vidět).
+- Stánek: stěny uvnitř jsou natřená prkna se hřebíky a skvrnami, podlaha je hliníkový slzičkový plech.
+
 ## v5.9 – Zpět na původní náměstí
 
 - Na přání vráceno do původní podoby: jen **Untermarkt se stánkem U Hoťáka** uprostřed náměstí (jako ve v5.6). Velké město z modelu, ulička, Obermarkt, kluziště a Corndogs jsou pryč.

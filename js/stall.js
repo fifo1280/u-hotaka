@@ -17,12 +17,16 @@ export function buildStall(scene, ctx){
   const dark = new THREE.MeshStandardMaterial({ map: ctx.woodDark, color: '#8a5a40', roughness: .8 });
   const darker = new THREE.MeshStandardMaterial({ map: ctx.woodDark, color: '#5a4034', roughness: .75 });
   const maroon = mat('#4a2a26', { roughness: .8 });
-  const orange = new THREE.MeshStandardMaterial({ color: '#f39a40', emissive: '#e8742a', emissiveIntensity: .32, roughness: .9 });
+  const orangeMap = T.paintedPlanks('#f6a24a', [3, 1]);
+  const orange = new THREE.MeshStandardMaterial({ map: orangeMap, color: '#ffffff', emissive: '#e8742a', emissiveMap: orangeMap, emissiveIntensity: .3, roughness: .85 });
+  const orangeSide = orange.clone(); orangeSide.map = orangeSide.emissiveMap = T.paintedPlanks('#f6a24a', [1.5, 1]);
+  const tread = new THREE.MeshStandardMaterial({ map: T.treadTexture([6, 3]), metalness: .55, roughness: .42 });
   const stainless = mat('#d4d8de', { metalness: .55, roughness: .35 }); { const sm = T.steelPhoto([3, 1]); if (sm) stainless.map = sm; }
   const counterTop = new THREE.MeshStandardMaterial({ map: ctx.woodDark, color: '#7a4a30', roughness: .55 });
 
   // floor + skirt
   box(W, .18, D, darker, 0, .09, 0, g);
+  box(W - .14, .006, D - .1, tread, 0, .183, 0, g).castShadow = false;   // aluminium tread plate on the floor
   box(W + .1, .62, .08, maroon, 0, .31, D / 2 + .1, g);
   // ---------- FRONT: lower panel with X braces and pictures, counter top ----------
   box(W, .84, .08, dark, 0, .62, D / 2 + .05, g);
@@ -47,7 +51,7 @@ export function buildStall(scene, ctx){
   box(.1, 2.1, .06, darker, -W / 2 - .01, 1.05, .72, g); box(.1, 2.1, .06, darker, -W / 2 - .01, 1.05, -.72, g); // door frame
   box(W, EAVE, .08, dark, 0, EAVE / 2, -D / 2, g);
   box(W - .2, EAVE - .2, .02, orange, 0, EAVE / 2 + .05, -D / 2 + .06, g).castShadow = false;
-  box(.02, EAVE - .2, D - .2, orange, W / 2 - .06, EAVE / 2 + .05, 0, g).castShadow = false;
+  box(.02, EAVE - .2, D - .2, orangeSide, W / 2 - .06, EAVE / 2 + .05, 0, g).castShadow = false;
   box(.02, EAVE - .2, .7, orange, -W / 2 + .06, EAVE / 2 + .05, -D / 2 + .45, g).castShadow = false;
   box(.02, EAVE - .2, .7, orange, -W / 2 + .06, EAVE / 2 + .05, D / 2 - .45, g).castShadow = false;
   box(W - .1, .05, D, mat('#3a2418'), 0, EAVE - .05, 0, g);
