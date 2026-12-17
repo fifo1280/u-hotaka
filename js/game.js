@@ -5,7 +5,7 @@ import { MENU, NAMES, FLAGS, itemPrice, itemLabel, line, PLAYER, DAWID, pick, VA
 import { paperCone } from './stall.js';
 import { TTS } from './tts.js';
 import { Audio } from './audio.js';
-import { aiReply, aiOrderLine } from './ai.js';
+import { aiReply, aiOrderLine, aiReady } from './ai.js';
 import { SPECIALS } from './story.js';
 import { insideStall } from './player.js';
 
@@ -469,7 +469,7 @@ export class Game {
     let say, tr;
     if (c.introLine){ [, say, tr] = c.introLine; }
     else { const l = line('order', c.lang, { items: c.order }); say = l.text; tr = l.tr; }
-    if (this.settings.aiOn && this.settings.aiKey && !c.introLine){
+    if (aiReady(this.settings) && !c.introLine){
       try { const r = await Promise.race([aiOrderLine(this.settings, c), new Promise((_, rej) => setTimeout(() => rej('timeout'), 7000))]); say = r.say; tr = c.lang === 'cs' ? null : r.cs; }
       catch (e){ console.warn('AI order line failed', e); c.aiHistory = []; }
     }
@@ -647,7 +647,7 @@ export class Game {
     this.chatLog(text, tr, true); this.hotakSay(text, tr, lang, isInsult ? 'angry' : '');
     isInsult = isInsult || INSULT_WORDS.test(text);
     if (isInsult){ this.stats.insults++; this.hotak.setEmote('angry', 1.5); }
-    if (this.settings.aiOn && this.settings.aiKey){
+    if (aiReady(this.settings)){
       const typing = this.chatLog('…', null, false, true);
       try {
         const r = await aiReply(this.settings, c, text); typing.remove();

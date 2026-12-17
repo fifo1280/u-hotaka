@@ -68,6 +68,7 @@
     </div>
     <div class="set-page on" data-sp="gfx">
       <label>Kvalita <select id="sQuality"><option value="low">Nízká (slabé mobily)</option><option value="medium">Střední</option><option value="high">Vysoká</option><option value="ultra">Ultra</option></select></label>
+      <p class="hint" id="gpuInfo"></p>
       <label>Denní doba <select id="sTod"><option value="night">🌙 Noc (světýlka)</option><option value="day">☀️ Den</option></select></label>
       <label>Rozlišení <input type="range" id="sRes" min="0.5" max="2" step="0.25"><span id="sResV"></span></label>
       <label><input type="checkbox" id="sAutoRes"> Automatické rozlišení (plynulost)</label>
@@ -90,7 +91,8 @@
       <p class="hint">Klíče se ukládají jen do tohoto zařízení (localStorage), nikdy se neposílají jinam než přímo poskytovateli.</p>
     </div>
     <div class="set-page" data-sp="ai">
-      <label><input type="checkbox" id="sAiOn"> Zákazníky pohání AI (Claude)</label>
+      <label>Poskytovatel AI <select id="sAiProv"><option value="free">🆓 Zdarma bez klíče (Pollinations)</option><option value="claude">Claude (vlastní klíč)</option></select></label>
+      <label><input type="checkbox" id="sAiOn"> Zákazníci mluví přes AI (při chybě se použijí vestavěné fráze)</label>
       <label>Anthropic API klíč <input type="password" id="sAiKey" placeholder="sk-ant-…"></label>
       <label>Model <select id="sAiModel"><option value="claude-opus-5-5">Claude Opus 5.5 (nejchytřejší)</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5</option><option value="claude-haiku-5-5">Claude Haiku 5.5 (nejrychlejší)</option></select></label>
       <p class="hint">Bez klíče mluví zákazníci z vestavěné knihovny frází (4 jazyky + překlad). S klíčem si s nimi můžeš volně povídat, smlouvat i nadávat.</p>

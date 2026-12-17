@@ -34,7 +34,29 @@ Rules: stay in character, keep replies short and spoken (max ~25 words), be funn
 Always also give an accurate Czech translation in "cs".`;
 }
 
+export const aiReady = s => s.aiOn && (s.aiProvider === 'claude' ? !!s.aiKey : true);
+
+// free provider: Pollinations text API (no key, no account, OpenAI-compatible)
+async function freeReply(c, playerText){
+  c.aiHistory = c.aiHistory || [];
+  c.aiHistory.push({ role: 'user', content: playerText });
+  const sys = systemPrompt(c) + '\nReply with ONE JSON object only, no markdown: {"say": string, "cs": string (Czech translation), "mood": integer -3..3, "leave": boolean, "change_order": string ("" if none, otherwise e.g. "churros:nutella", "poffertjes:jahody", "kakao")}.';
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const r = await fetch('https://text.pollinations.ai/openai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
+      body: JSON.stringify({ model: 'openai', messages: [{ role: 'system', content: sys }, ...c.aiHistory.slice(-10)], temperature: .9, private: true, response_format: { type: 'json_object' } }) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json(); const txt = j.choices?.[0]?.message?.content || '';
+    const m = txt.match(/\{[\s\S]*\}/); const data = JSON.parse(m ? m[0] : txt);
+    data.say = String(data.say || '').slice(0, 300); data.cs = String(data.cs || ''); data.mood = Math.max(-3, Math.min(3, parseInt(data.mood) || 0)); data.leave = !!data.leave; data.change_order = String(data.change_order || '');
+    if (!data.say) throw new Error('empty');
+    c.aiHistory.push({ role: 'assistant', content: JSON.stringify(data) });
+    return data;
+  } finally { clearTimeout(to); }
+}
+
 export async function aiReply(settings, c, playerText){
+  if (settings.aiProvider !== 'claude') return freeReply(c, playerText);
   const cl = await getClient(settings.aiKey);
   c.aiHistory = c.aiHistory || [];
   c.aiHistory.push({ role: 'user', content: playerText });

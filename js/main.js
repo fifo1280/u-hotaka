@@ -22,12 +22,12 @@ document.body.classList.toggle('touch', isTouch);
 const DEFAULTS = {
   quality: isTouch ? 'medium' : 'high', res: Math.min(window.devicePixelRatio || 1, 1.5), autoRes: true, shadows: true, bloom: !isTouch, snow: true, crowd: isTouch ? 5 : 9, fov: 68, tod: 'night', fps: false,
   musicVol: .5, sfxVol: .8, voiceVol: 1, tts: 'browser', elKey: '', elModel: 'eleven_multilingual_v2',
-  aiOn: false, aiKey: '', aiModel: 'claude-opus-5-5', langs: ['de', 'pl', 'cs', 'en'],
+  aiOn: true, aiProvider: 'free', aiKey: '', aiModel: 'claude-opus-5-5', langs: ['de', 'pl', 'cs', 'en'],
   difficulty: 'normal', subs: true, hints: true, vibe: true, sens: 1,
 };
 const LS_SET = 'uh_settings2';
 const app = window.app = {
-  settings: (() => { const sv = JSON.parse(localStorage.getItem(LS_SET) || '{}'); if (sv.v !== 5){ delete sv.res; delete sv.crowd; delete sv.bloom; delete sv.quality; sv.v = 5; } return { ...DEFAULTS, ...sv }; })(),
+  settings: (() => { const sv = JSON.parse(localStorage.getItem(LS_SET) || '{}'); if (sv.v !== 6){ delete sv.res; delete sv.crowd; delete sv.bloom; delete sv.quality; if (!sv.aiKey) delete sv.aiOn; sv.v = 6; } return { ...DEFAULTS, ...sv }; })(),
   days: DAYS, colliders: [], save: null, view: 'menu', isTouch,
 };
 TTS.settings = app.settings;
@@ -41,6 +41,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 app.renderer = renderer;
+{ const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); app.gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'neznámá'; app.weakGpu = /Intel|UHD|Iris|SwiftShader|Basic Render|llvmpipe/i.test(app.gpu) && !/NVIDIA|GeForce|RTX|GTX|Radeon RX|Arc/i.test(app.gpu); }
 const scene = app.scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2('#3a4568', .018);
 const camera = app.camera = new THREE.PerspectiveCamera(app.settings.fov, innerWidth / innerHeight, .05, 300);
@@ -399,10 +400,11 @@ function openSettings(back){
   $('sQuality').value = s.quality; $('sRes').value = s.res; $('sResV').textContent = Number(s.res).toFixed(2) + '×'; $('sAutoRes').checked = s.autoRes; $('sShadows').checked = s.shadows; $('sBloom').checked = s.bloom; $('sSnow').checked = s.snow;
   $('sCrowd').value = s.crowd; $('sCrowdV').textContent = s.crowd; $('sFov').value = s.fov; $('sFovV').textContent = s.fov + '°'; $('sFps').checked = s.fps; $('sSens').value = s.sens;
   $('sMusic').value = s.musicVol; $('sSfx').value = s.sfxVol; $('sVoice').value = s.voiceVol; $('sTts').value = s.tts; $('sElKey').value = s.elKey; $('sElModel').value = s.elModel;
-  $('sAiOn').checked = s.aiOn; $('sAiKey').value = s.aiKey; $('sAiModel').value = s.aiModel;
+  $('sAiProv').value = s.aiProvider; $('sAiOn').checked = s.aiOn; $('sAiKey').value = s.aiKey; $('sAiModel').value = s.aiModel;
   document.querySelectorAll('.sLang').forEach(c => c.checked = s.langs.includes(c.value));
   $('sDiff').value = s.difficulty; if ($('sTod')) $('sTod').value = s.tod; $('sSubs').checked = s.subs; $('sHints').checked = s.hints; $('sVibe').checked = s.vibe;
   $('accInfo').innerHTML = `<p>Přihlášen: <b>${Auth.user?.name || 'Host'}</b> ${Auth.user?.email ? '(' + Auth.user.email + ')' : ''}</p><p class="hint">${Auth.modeText()}</p>`;
+  $('gpuInfo').innerHTML = `Grafika, kterou prohlížeč používá: <b>${app.gpu}</b>` + (app.weakGpu && !isTouch ? `<br>⚠️ Prohlížeč běží na <b>integrované</b> grafice. Přepni ho na dedikovanou: <b>Windows → Nastavení → Systém → Zobrazení → Grafika</b> → přidej Chrome/Edge → Možnosti → <b>Vysoký výkon</b> (u NVIDIA/AMD stejně v jejich ovládacím panelu), pak prohlížeč úplně restartuj. Ověříš na <code>chrome://gpu</code>.` : '');
   elToggle();
 }
 function elToggle(){ document.querySelectorAll('.el-only').forEach(e => e.style.display = $('sTts').value === 'elevenlabs' ? '' : 'none'); }
@@ -410,7 +412,7 @@ function readSettings(){
   const s = app.settings;
   s.quality = $('sQuality').value; s.res = +$('sRes').value; s.autoRes = $('sAutoRes').checked; s.shadows = $('sShadows').checked; s.bloom = $('sBloom').checked; s.snow = $('sSnow').checked; s.crowd = +$('sCrowd').value; s.fov = +$('sFov').value; s.fps = $('sFps').checked; s.sens = +$('sSens').value;
   s.musicVol = +$('sMusic').value; s.sfxVol = +$('sSfx').value; s.voiceVol = +$('sVoice').value; s.tts = $('sTts').value; s.elKey = $('sElKey').value.trim(); s.elModel = $('sElModel').value;
-  s.aiOn = $('sAiOn').checked; s.aiKey = $('sAiKey').value.trim(); s.aiModel = $('sAiModel').value;
+  s.aiProvider = $('sAiProv').value; s.aiOn = $('sAiOn').checked; s.aiKey = $('sAiKey').value.trim(); s.aiModel = $('sAiModel').value;
   s.langs = [...document.querySelectorAll('.sLang')].filter(c => c.checked).map(c => c.value); if (!s.langs.length) s.langs = ['de'];
   s.difficulty = $('sDiff').value; if ($('sTod') && $('sTod').value !== s.tod) applyTOD($('sTod').value); s.subs = $('sSubs').checked; s.hints = $('sHints').checked; s.vibe = $('sVibe').checked;
   localStorage.setItem(LS_SET, JSON.stringify(s)); Audio.setVolumes(s);
