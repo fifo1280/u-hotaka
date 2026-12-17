@@ -2,6 +2,15 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v6.3 – Mobil: UI mnohem menší + posuvník Velikost UI
+
+- Na telefonu je celé herní UI výrazně menší (výchozí 72 %) – statistiky, úkol, objednávky, nabídka, tlačítka, titulky, klika, pokladna.
+- **Nastavení → Grafika → Velikost UI** (50–130 %): nastav si velikost, jak ti vyhovuje (mění se hned při posouvání).
+- Panel s úkolem je na telefonu ve výchozím stavu sbalený (ťuknutím se rozbalí).
+- Titulky na telefonu: max. 2 řádky naráz, menší písmo, na výšku nepřekrývají objednávky.
+- Počítadlo FPS je dole uprostřed, už nepřekrývá objednávky.
+- Prohlídka trhu: tlačítko „✕ Zpět“ je větší, mimo horní lištu telefonu a reaguje hned na dotyk.
+
 ## v6.2 – Mobil: všechno jde ovládat prstem
 
 - **Opraveno hlavní mobilní chyba:** stránka měla vypnuté posouvání prstem, takže okna delší než displej (Jak se hraje, Recepty, Nastavení, Chat, Pokladna, Changelog, Index) měla spodní tlačítka mimo obrazovku a nešlo na ně ťuknout. Teď se okna posouvají prstem a tlačítka Hotovo/Zavřít/Rozumím jsou vždy vidět dole.

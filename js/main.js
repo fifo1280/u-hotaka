@@ -24,19 +24,23 @@ const $ = id => document.getElementById(id);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 document.body.classList.toggle('touch', isTouch);
 for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });   // iOS pinch-zoom of the page
-{ const ob = document.getElementById('objective'); if (ob){ if (localStorage.getItem('uh_objMini') === '1') ob.classList.add('mini');
+const isPhone = isTouch && Math.min(screen.width, screen.height) < 520;
+{ const ob = document.getElementById('objective'); if (ob){ const om = localStorage.getItem('uh_objMini'); if (om === '1' || (om == null && isPhone)) ob.classList.add('mini');
   ob.addEventListener('click', e => { e.stopPropagation(); const m = ob.classList.toggle('mini'); localStorage.setItem('uh_objMini', m ? '1' : '0'); }); } }
 const DEFAULTS = {
   quality: isTouch ? 'medium' : 'high', res: Math.min(window.devicePixelRatio || 1, 1.5), autoRes: true, shadows: true, bloom: !isTouch, snow: true, crowd: isTouch ? 5 : 9, fov: 68, tod: 'night', fps: false,
   musicVol: .5, sfxVol: .8, voiceVol: 1, tts: 'browser', elKey: '', elModel: 'eleven_multilingual_v2',
   aiOn: true, aiProvider: 'auto', localModel: 'fast', aiLocalAuto: false, puterModel: 'gpt-4o-mini', gpuPref: 'high', aiKey: '', aiModel: 'claude-opus-5-5', langs: ['de', 'pl', 'cs', 'en'],
-  difficulty: 'normal', subs: true, hints: true, vibe: true, sens: 1,
+  difficulty: 'normal', subs: true, hints: true, vibe: true, sens: 1, uiScale: isPhone ? .72 : 1,
 };
+const applyUi = v => { document.documentElement.style.setProperty('--hz', v); const e = document.getElementById('sUiV'); if (e) e.textContent = Math.round(v * 100) + ' %'; };
 const LS_SET = 'uh_settings2';
 const app = window.app = {
   settings: (() => { const sv = JSON.parse(localStorage.getItem(LS_SET) || '{}'); if (sv.v !== 11){ if (sv.tts === 'puter' || !sv.tts) sv.tts = 'browser'; delete sv.res; delete sv.crowd; delete sv.bloom; delete sv.quality; if (!sv.aiKey || sv.aiProvider !== 'claude'){ delete sv.aiOn; delete sv.aiProvider; } sv.v = 11; } return { ...DEFAULTS, ...sv }; })(),
   days: DAYS, colliders: [], save: null, view: 'menu', isTouch,
 };
+applyUi(app.settings.uiScale ?? 1);
+
 TTS.settings = app.settings;
 const setLoad = (p, t) => { $('loadbar').style.width = p + '%'; if (t) $('loadtxt').textContent = t; };
 const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
@@ -513,7 +517,7 @@ let setBack = null;
 function openSettings(back){
   setBack = back || null; const s = app.settings; show('settings');
   $('sQuality').value = s.quality; $('sRes').value = s.res; $('sResV').textContent = Number(s.res).toFixed(2) + '×'; $('sAutoRes').checked = s.autoRes; $('sShadows').checked = s.shadows; $('sBloom').checked = s.bloom; $('sSnow').checked = s.snow;
-  $('sCrowd').value = s.crowd; $('sCrowdV').textContent = s.crowd; $('sFov').value = s.fov; $('sFovV').textContent = s.fov + '°'; $('sFps').checked = s.fps; $('sSens').value = s.sens;
+  $('sCrowd').value = s.crowd; $('sCrowdV').textContent = s.crowd; $('sFov').value = s.fov; $('sFovV').textContent = s.fov + '°'; $('sFps').checked = s.fps; $('sSens').value = s.sens; $('sUi').value = s.uiScale; applyUi(s.uiScale);
   $('sMusic').value = s.musicVol; $('sSfx').value = s.sfxVol; $('sVoice').value = s.voiceVol; $('sTts').value = s.tts; $('sElKey').value = s.elKey; $('sElModel').value = s.elModel;
   $('sAiProv').value = s.aiProvider; $('sAiOn').checked = s.aiOn; $('sAiKey').value = s.aiKey; $('sAiModel').value = s.aiModel;
   document.querySelectorAll('.sLang').forEach(c => c.checked = s.langs.includes(c.value));
@@ -531,7 +535,7 @@ async function gpuDiag(){
 function elToggle(){ document.querySelectorAll('.el-only').forEach(e => e.style.display = $('sTts').value === 'elevenlabs' ? '' : 'none'); }
 function readSettings(){
   const s = app.settings;
-  s.quality = $('sQuality').value; s.res = +$('sRes').value; s.autoRes = $('sAutoRes').checked; s.shadows = $('sShadows').checked; s.bloom = $('sBloom').checked; s.snow = $('sSnow').checked; s.crowd = +$('sCrowd').value; s.fov = +$('sFov').value; s.fps = $('sFps').checked; s.sens = +$('sSens').value;
+  s.quality = $('sQuality').value; s.res = +$('sRes').value; s.autoRes = $('sAutoRes').checked; s.shadows = $('sShadows').checked; s.bloom = $('sBloom').checked; s.snow = $('sSnow').checked; s.crowd = +$('sCrowd').value; s.fov = +$('sFov').value; s.fps = $('sFps').checked; s.sens = +$('sSens').value; s.uiScale = +$('sUi').value; applyUi(s.uiScale);
   s.musicVol = +$('sMusic').value; s.sfxVol = +$('sSfx').value; s.voiceVol = +$('sVoice').value; s.tts = $('sTts').value; s.elKey = $('sElKey').value.trim(); s.elModel = $('sElModel').value;
   s.aiProvider = $('sAiProv').value; s.puterModel = $('sPutModel').value; s.localModel = $('sLocalModel').value; const oldGpu = s.gpuPref; s.gpuPref = $('sGpu').value; if (oldGpu !== s.gpuPref) $('gpuReload').style.display = ''; s.aiOn = $('sAiOn').checked; s.aiKey = $('sAiKey').value.trim(); s.aiModel = $('sAiModel').value;
   s.langs = [...document.querySelectorAll('.sLang')].filter(c => c.checked).map(c => c.value); if (!s.langs.length) s.langs = ['de'];
@@ -539,7 +543,8 @@ function readSettings(){
   localStorage.setItem(LS_SET, JSON.stringify(s)); Audio.setVolumes(s); if (app.view === 'game') app.loadAI();
   $('sResV').textContent = Number(s.res).toFixed(2) + '×'; $('sCrowdV').textContent = s.crowd; $('sFovV').textContent = s.fov + '°';
 }
-document.querySelectorAll('#settings input, #settings select').forEach(el => el.addEventListener('change', () => { readSettings(); elToggle(); if (el.closest('[data-sp="gfx"]') && el.id !== 'sSens') applyGfx(); }));
+document.querySelectorAll('#settings input, #settings select').forEach(el => el.addEventListener('change', () => { readSettings(); elToggle(); if (el.closest('[data-sp="gfx"]') && el.id !== 'sSens' && el.id !== 'sUi') applyGfx(); }));
+$('sUi').addEventListener('input', () => applyUi(+$('sUi').value));
 $('sQuality').addEventListener('change', () => { const q = $('sQuality').value; const p = { low: [false, false, true, .9, 2], medium: [true, false, true, 1.5, 5], high: [true, true, true, 1.5, 9], ultra: [true, true, true, 2, 14] }[q];
   $('sShadows').checked = p[0]; $('sBloom').checked = p[1]; $('sSnow').checked = p[2]; $('sRes').value = Math.min(p[3], devicePixelRatio || 1); $('sCrowd').value = p[4]; readSettings(); applyGfx(); });
 document.querySelectorAll('#setTabs button').forEach(b => b.onclick = () => { document.querySelectorAll('#setTabs button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.set-page').forEach(p => p.classList.toggle('on', p.dataset.sp === b.dataset.st)); });
@@ -568,8 +573,10 @@ $('btnSandbox').onclick = () => { Audio.init(); Audio.resume(); Audio.setVolumes
 let exitPhoto = null;
 $('btnPhoto').onclick = () => {
   app.view = 'photo'; show(null); app.toast('Táhni = otáčet, kolečko/pinch = zoom, Esc = zpět');
-  const back = document.createElement('button'); back.className = 'icon'; back.textContent = '✕'; back.style.cssText = 'position:fixed;top:12px;right:12px;z-index:30'; document.body.appendChild(back);
-  exitPhoto = () => { back.remove(); exitPhoto = null; enterMenu(); }; back.onclick = exitPhoto;
+  const back = document.createElement('button'); back.className = 'icon'; back.id = 'photoBack'; back.textContent = '✕ Zpět'; back.style.cssText = 'position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));z-index:60;width:auto;height:48px;padding:0 16px;font-size:17px;font-weight:800;touch-action:manipulation'; document.body.appendChild(back);
+  exitPhoto = () => { if (!exitPhoto) return; back.remove(); exitPhoto = null; enterMenu(); };
+  back.addEventListener('pointerup', e => { e.stopPropagation(); exitPhoto?.(); }); back.addEventListener('click', () => exitPhoto?.());
+  for (const ev of ['pointerdown', 'touchstart']) back.addEventListener(ev, e => e.stopPropagation(), { passive: true });
 };
 $('btnSettings').onclick = () => openSettings();
 $('btnLog').onclick = async () => {
