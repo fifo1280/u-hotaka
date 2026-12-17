@@ -744,7 +744,7 @@ export class Game {
       const more = this.mode === 'sandbox' || this.spawned < this.quota;
       if (more && active < 2){
         this.spawnT -= dt;
-        if (this.spawnT <= 0){ this.spawnT = rand(14, 24); this.spawnCustomer(); }
+        if (this.spawnT <= 0){ this.spawnT = rand(10, 18); this.spawnCustomer(); }
       }
       if (this.specialsLeft.length && this.stats.served >= this.specialAt * (1 + (2 - this.specialsLeft.length) * .8) && active < 2){
         const s = this.specialsLeft.shift();

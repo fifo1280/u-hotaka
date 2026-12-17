@@ -516,6 +516,13 @@ function decorate(scene, ctx){
     const f = smallFir(h); f.position.set(x, 0, z); scene.add(f); ctx.solids.push({ x, z, r: h * .18 });
     for (let i = 0; i < 22; i++){ const y = .5 + i / 22 * (h - .8), r = (1 - y / h) * h * .17 + .08, a = i * 2.4; ctx.bulbs.add(new THREE.Vector3(x + Math.cos(a) * r, y, z + Math.sin(a) * r), .032, ['#ffd890', '#ff6a5a', '#8ad0ff', '#ffe9a0'][i % 4], .35); }
   }
+  // --- snow drifts + puddles (decals, merged by mergeStatic)
+  { const sm = new THREE.MeshStandardMaterial({ map: T.snowPatchTexture(), transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const pm = new THREE.MeshStandardMaterial({ map: T.puddleTexture(), transparent: true, depthWrite: false, roughness: .05, metalness: .4, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+    let seed = 7; const R = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const spots = []; for (let i = 0; i < 34; i++) spots.push([-16 + R() * 32, 20 * R() - 10 + (R() < .5 ? 0 : 12)]); for (let i = 0; i < 14; i++) spots.push([-9 + R() * 18, -9.2 + R() * .8]); for (let i = 0; i < 12; i++) spots.push([(R() < .5 ? -1 : 1) * (4.2 + R() * 1.4), -1.8 + R() * 3.6]);
+    spots.forEach(([x, z]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.6 + R() * 2, 1.4 + R() * 1.6), sm); m.rotation.x = -Math.PI / 2; m.rotation.z = R() * 6; m.position.set(x, .014, z); m.receiveShadow = true; scene.add(m); });
+    for (let i = 0; i < 12; i++){ const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2 + R() * 1.6, 1.2 + R() * 1.6), pm); m.rotation.x = -Math.PI / 2; m.rotation.z = R() * 6; m.position.set(-10 + R() * 20, .02, 2 + R() * 14); scene.add(m); } }
   // --- striped awnings + snow caps on the market huts
   const aw = new THREE.MeshStandardMaterial({ map: T.stripeTexture('#c8202f', '#f6f0e4', 10), roughness: .9, side: THREE.DoubleSide });
   for (const h of ctx.huts || []){

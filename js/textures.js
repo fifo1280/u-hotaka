@@ -362,3 +362,20 @@ export function faceTexture(o){
   }
   return tex(c);
 }
+
+// ---- v5 textures ----
+export function snowPatchTexture(){
+  const S = 256, [c, g] = cv(S, S), R = rng(31);
+  g.clearRect(0, 0, S, S);
+  for (let k = 0; k < 26; k++){ const a = R() * 6.28, d = R() * 70, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d * .8, r = 22 + R() * 38;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(244,248,255,.95)'); gr.addColorStop(.6, 'rgba(236,242,252,.7)'); gr.addColorStop(1, 'rgba(236,242,252,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  for (let i = 0; i < 160; i++){ g.fillStyle = `rgba(255,255,255,${.3 + R() * .5})`; g.fillRect(R() * S, R() * S, 2, 2); }
+  const m = g.createRadialGradient(128, 128, 60, 128, 128, 128); m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(1, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'destination-in'; g.fillStyle = m; g.fillRect(0, 0, S, S);
+  return tex(c);
+}
+export function puddleTexture(){
+  const S = 256, [c, g] = cv(S, S); const gr = g.createRadialGradient(128, 128, 10, 128, 128, 120);
+  gr.addColorStop(0, 'rgba(20,28,48,.85)'); gr.addColorStop(.7, 'rgba(24,34,60,.6)'); gr.addColorStop(1, 'rgba(24,34,60,0)'); g.fillStyle = gr; g.save(); g.translate(128, 128); g.scale(1, .65); g.translate(-128, -128); g.fillRect(0, 0, S, S); g.restore();
+  g.strokeStyle = 'rgba(200,220,255,.18)'; g.lineWidth = 2; for (let i = 1; i < 4; i++){ g.beginPath(); g.ellipse(128, 128, 20 + i * 24, (20 + i * 24) * .65, 0, 0, 7); g.stroke(); }
+  return tex(c);
+}

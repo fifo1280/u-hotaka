@@ -1,0 +1,146 @@
+# Changelog – U Hoťáka (Görlitz Untermarkt)
+
+Kompletní historie hry. Nejnovější verze nahoře.
+
+## v5 – „Opravy, oživení náměstí a nové textury“
+
+### Opravené chyby
+- **Černý flek na obloze ve dne:** kopule oblohy měla poloměr 400, ale kamera viděla jen do 300, takže střed oblohy se ořízl a ukázala se černá barva pozadí s hvězdami (sněhem). Kamera teď vidí do 900 a barva pozadí se mění podle denní doby.
+- **Záře světýlek ve dne:** zlaté záře kolem hvězd na stromech, lampách a Herrnhutských hvězd zůstávaly svítit i za světla. Všechny přídavné záře se teď při přepnutí na den ztlumí na zlomek.
+- **Lidé chodí do sebe:** kolemjdoucí i zákazníci se překrývali a procházeli lampami, lavičkami, pyramidou i stánkem. Přibylo tvrdé řešení kolizí: lidé se od sebe odtlačují, neprochází pevnými objekty (kruhové i obdélníkové překážky) a vyhýbají se i hráči.
+- **Zákazníci se nacpali na jedno místo:** davy se teď vyhýbají místům u pultu a už nezabírají místo zákazníkům.
+- **Zákazníci mizeli/teleportovali se:** po obsloužení se vracejí do davu na místě, kde stojí, místo skoku na náhodnou pozici.
+- **Tmavé ruce v první osobě:** rukávy černé mikiny splývaly s pozadím; ruce mají lehké vlastní osvětlení.
+- **Pomalé tempo hry:** nový zákazník přichází o několik sekund dřív, takže se nečeká tolik naprázdno.
+- **Slučování meshů** v pyramidě a hvězdách snížilo počet zbytečných draw callů.
+
+### Nové věci
+- **Změna textur:** sněhové závěje (měkké nepravidelné skvrny) rozmístěné u fasád, kolem stánku a po náměstí; kaluže s odrazem a kruhy na hladině.
+- **Kolemjdoucí zdraví:** lidé na náměstí na tebe občas zavolají (německy, polsky, česky, anglicky) s českými titulky a zamávají.
+- **Changelog ve hře:** v menu je tlačítko „Co je nového“, které načte tento soubor.
+- **Hlášení GPU:** v nastavení je vidět, kterou grafiku prohlížeč opravdu používá.
+
+## v4.2 – Výběr grafiky a AI zdarma
+
+- **Výběr GPU v nastavení** (dedikovaná / výchozí / úsporná) s restartem hry a výpisem dostupných adaptérů přes WebGPU.
+- Detekce integrované grafiky s návodem pro Windows (Nastavení → Systém → Zobrazení → Grafika → Vysoký výkon).
+- **AI poskytovatelé:** Puter (zdarma bez klíče, výchozí), lokální model v prohlížeči přes WebLLM, Pollinations (omezené), Claude s vlastním klíčem.
+- Možnost vybrat model Puter (GPT-4o mini, GPT-5 nano, Gemini 2.0 Flash, DeepSeek, Claude Sonnet 4).
+- Jednorázové přihlášení k Puter přímo z nastavení.
+- Při chybě AI se vždy použijí vestavěné fráze, hra nikdy nespadne.
+- Migrace nastavení: staré výchozí hodnoty grafiky a AI se přepíšou, klíče zůstanou.
+
+## v4.1 – Free AI
+
+- První verze bezklíčové AI přes Pollinations.
+- Funkce `aiReady()` rozhoduje, jestli se použije AI, nebo vestavěné fráze.
+- Časový limit 12 s a odolné čtení JSON odpovědí (vytažení objektu z libovolného textu).
+
+## v4 – „Pokladna, táta v kuchyni a velká optimalizace“
+
+### Pokladna (POS)
+- Zákazník po obdržení jídla **platí**; v panelu objednávek se objeví tlačítko „💶 Zaplatit“, nebo se otevře zaměřením na pokladnu.
+- Platí bankovkou, drobnými nebo **kartou**; občas řekne „Stimmt so / zbytek nech“.
+- **Vracení drobných** klikáním na mince (5c až 2 €) a bankovky (5, 10, 20 €); zobrazuje se součet z kasy a (podle nastavení nápovědy) částka k vrácení.
+- Vrátíš-li málo, zákazník to vytkne; vrátíš-li moc, přijdeš o rozdíl. Přesně vrácené drobné zvyšují šanci na dýško.
+- Pokladna má model s živým displejem, čtečkou karet, klávesnicí, tiskárnou účtenek, zásuvkou a dózou na dýško.
+- Displej na modelu ukazuje částku právě účtovaného zákazníka.
+- Panel POS je responzivní a funguje i na mobilu.
+
+### Instagram
+- Občas (30 %) se zeptá kluk i holka, jestli máte Instagram – ve čtyřech jazycích s českým překladem.
+- Můžeš **dát @u_hotaka** (follower navíc, šance na dýško, veselá reakce) nebo **odmítnout** (zdvořilá reakce).
+- Na otázku musíš odpovědět před dokončením platby.
+- Statistika nových followerů je na konci dne.
+
+### Táta vaří (kooperace)
+- **Dawid dělá objednávky sám**: vybere nevyřízenou položku, dojde k příslušnému stanovišti, po chvíli donese hotové jídlo na výdej.
+- Doba přípravy podle jídla (churros 16 s, lívanečky 20 s, Apfelkrapfen 7 s, kakao 9 s).
+- Zapnutí/vypnutí zaměřením na tátu; při zaseknutém lisu a při doplňování vitríny nevaří.
+- Hráč se tak soustředí na pokladnu, povídání a přípravu vlastních porcí.
+
+### Model vybavení stánku (nový soubor `equipment.js`)
+- **Lis na churros:** odkapávací miska, gumové nožky, soustružený nádržka s lemy a svorkami, odznak ggmgastro, šrouby, hvězdicová hubice s kroužkem.
+- **Fritéza:** nerezové tělo, okraj, digitální termostat s číslicemi, knoflíky, ochranný štít, drátěný košík s držadlem.
+- **Cukřenka:** skleněná sypačka s popiskem, lopatka, skořicová skvrna, zvrásněný cukr.
+- **Kornoutky a dipy:** kovový stojan na kornoutky s potiskem, kelímky na dipy soustružené z nerezu, lžičky, drobky Oreo.
+- **Pánev na lívanečky:** litinová deska s 35 důlky, plynové knoflíky, úchyty, láhev na těsto, máslo, cukřenka.
+- **Polevy:** tři kelímky s popisky, jahody v jahodové.
+- **Vitrína na Apfelkrapfen:** skleněná s chromovými sloupky, cedulka, hřejivá záře, zlatavé koblihy.
+- **Urna na horkou čokoládu:** soustružené tělo a víko, kohoutek, odkapávač, hrnky.
+- Materiály kovů upraveny, aby se bez mapy prostředí nevykreslovaly černě.
+
+### Zákazníci
+- Najednou jsou **maximálně 2** (dříve 3) a přicházejí pomaleji.
+- Kolemjdoucí se vyhýbají zákazníkům i místům u pultu.
+- Počet míst u pultu snížen na 2 s větším rozestupem.
+
+### Výkon a ostrost
+- **Počet draw callů klesl z 237 na ~180** slučováním statických částí stanovišť, pyramidy a hvězd podle materiálu.
+- **Dynamická světla:** z pěti na jedno silnější světlo ve stánku + falešná záře před pultem (bez skutečného světla).
+- **MSAA** pro render do postprocessingu, nativní vyhlazení hran pro přímý render.
+- **Bloom** jen na kvalitě Vysoká/Ultra; střední kvalita jede přímo (rychlejší a ostřejší).
+- **Rozlišení:** výchozí až 1,5× (vysoká do 2×), dynamické rozlišení cílí na 55 fps a neklesá pod 0,6×.
+- **Stíny** se přepočítávají každý třetí snímek.
+- Počet lidí v davu: výchozí 9 (PC) a 5 (mobil).
+- Migrace nastavení: staré nízké rozlišení 0,85× se při načtení přepíše.
+
+## v3 – „Rework: první osoba, nové postavy, den a noc“
+
+### Pohled a ovládání
+- **První osoba** s rukama a držené věci před sebou; zaměřovací křížek.
+- Zamykání myši (pointer lock), pauza při jeho ztrátě; **V** přepne na třetí osobu.
+- Cílení křížkem místo klikání na stanici; na mobilu klepnutí = dojdeš ke stanici.
+- Houpání kamery při chůzi.
+- Ruce se pohybují při práci, točení klikou i držení věcí.
+- Hotovo: ruce se kreslí v samostatné scéně s vymazaným hloubkovým bufferem, takže nikdy neprocházejí zdí.
+
+### Postavy (nový modelový systém)
+- Každý člověk je **jeden skinned mesh** s 23 kostmi a barvami ve vrcholech.
+- Sdílený materiál s **atlasem log** (fiktivní značky: fajfka, North Peak, Arktis, Drip, Görlitz, U Hoťáka, Polska, Snowline).
+- Oblečení: péřovky, parky, kabáty, vlněné svetry, mikiny, tepláková souprava, lyžařské bundy, vesty, bombery.
+- Doplňky: čepice, kšiltovky, klobouky, šály, rukavice, brýle, vousy, kníry, tašky, sluchátka, rtěnka, pihy.
+- Účesy včetně kudrnatého; Hoťák má kudrnaté hnědé vlasy a černou mikinu s fajfkou podle reference.
+- Dawid: starší pán v námořnické péřovce s logy Arktis a Polska, plochá čepice, brýle, strniště.
+- Mimika: oči s víčky a obočím, ústa, emoce (naštvaný, veselý, máchá, přemýšlí, překvapený, jí).
+- Zákazníci jedí svůj nákup.
+
+### Mechaniky
+- **Lis na churros se ovládá točením kliky** (kroužení myší/prstem) a včas odříznout v zelené zóně.
+- **Nalévání těsta a horké čokolády držením** E / tlačítka; zastavit v zelené zóně.
+- **Dveře stánku:** skutečné křídlo, které se otevírá směrem ven; zaměř a stiskni E; při průchodu se otevírají samy a zavírají se za tebou.
+- Zákazníci **chodí po náměstí** jako ostatní lidé a k pultu si přijdou sami.
+
+### Příběh bez stresu
+- **Žádný časový tlak ani honba za penězi.**
+- Každý den má počet zákazníků k obsloužení a počet lidí, se kterými si máš popovídat.
+- Zákazníci nikdy neodcházejí naštvaní; trpělivost se obnovuje.
+
+### Svět
+- **Denní režim** vedle nočního (obloha, mlha, světlo, tóny, záře, město v dálce).
+- Nové náměstí: vánoční pyramida, lavičky, ohňové sudy, bistro stolky, osvětlené jedle, pruhované markýzy, chodníky a obrubníky, obrys města v dálce.
+- Texturovaná obloha (hvězdy v noci, mraky ve dne).
+
+### Ostatní
+- Slider Rozlišení už ukazuje zaokrouhlenou hodnotu.
+- Konec dne bez peněz: obslouženo, popovídáno, perfektní porce, dýška.
+
+## v2 – „Ovládání a výkon“
+
+- **WASD** a Shift pro běh, joystick na mobilu.
+- Nové rozvržení stánku s pracovní plochou vzadu a pultem vpředu.
+- Nové postavy a první verze nového UI (úkoly, nápovědy postupu, žlutá šipka k dalšímu kroku).
+- Dynamické rozlišení, stíny každý druhý snímek, slučování statických objektů, instancované žárovky, GPU sníh.
+- Větší čitelnost objednávek, ukazatele trpělivosti.
+- Podpora mobilů a tabletů.
+
+## v1 – První hratelná verze
+
+- 3D vánoční trh na Untermarktu v Görlitz: renesanční domy, radnice s hodinami, kašna, stromek, stánky.
+- Stánek „U Hoťáka“ s Hoťákem a jeho tátou Dawidem Kazimierskim.
+- Produkty: **churros** (cukr, kornoutek, dip), **lívanečky (poffertjes)**, **Apfelkrapfen**, horká čokoláda.
+- Zákazníci mluví německy, polsky, česky a anglicky s českými titulky a hlasem (TTS).
+- Nadávky zákazníkům a jejich reakce.
+- Příběhový režim (5 dní) a sandbox.
+- Přihlášení a registrace přes Firebase, ukládání postupu, export/import kódu.
+- Nastavení grafiky, zvuku, jazyků a AI zákazníků.

@@ -279,3 +279,10 @@ body.touch #lockHint{display:none!important}
 #posKeys button:active{transform:translateY(3px);box-shadow:none}
 #posMsg{min-height:22px;margin-top:8px;font-weight:700;color:#ffd24a}#posMsg.bad{color:#ff7a7a}
 .pos-act{display:flex;gap:8px;margin-top:6px}.pos-act .btn{flex:1}
+
+#log{position:fixed;inset:0;z-index:45;background:#000b;display:flex;align-items:center;justify-content:center;padding:14px}
+#log.hidden{display:none}
+#log .panel{max-height:92vh;display:flex;flex-direction:column}
+#logBody{overflow:auto;padding-right:8px;line-height:1.45;font-size:14px}
+#logBody h2{color:#ffd24a;margin:0 0 6px}#logBody h3{margin:18px 0 4px;color:#ffd24a;border-top:1px solid #ffffff22;padding-top:12px}#logBody h4{margin:10px 0 2px;color:#9fe0ff}
+#logBody ul{margin:2px 0 6px;padding-left:20px}#logBody li{margin:2px 0}#logBody code{background:#ffffff18;padding:0 4px;border-radius:4px}

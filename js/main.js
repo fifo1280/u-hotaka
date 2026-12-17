@@ -45,7 +45,7 @@ app.renderer = renderer;
 { const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); app.gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'neznámá'; app.weakGpu = /Intel|UHD|Iris|SwiftShader|Basic Render|llvmpipe/i.test(app.gpu) && !/NVIDIA|GeForce|RTX|GTX|Radeon RX|Arc/i.test(app.gpu); }
 const scene = app.scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2('#3a4568', .018);
-const camera = app.camera = new THREE.PerspectiveCamera(app.settings.fov, innerWidth / innerHeight, .05, 300);
+const camera = app.camera = new THREE.PerspectiveCamera(app.settings.fov, innerWidth / innerHeight, .08, 900);
 camera.position.set(.3, 2.6, 11.5);
 
 const hemi = new THREE.HemisphereLight('#7f93c8', '#2a2018', .8); scene.add(hemi);
@@ -88,7 +88,8 @@ function resize(){
 addEventListener('resize', resize);
 
 // ---------- world ----------
-const ctx = { animated: [], colliders: app.colliders, solids: [], firs: [], quality: app.settings.quality, glow: [], glowSprites: [] };
+app.solids = [];
+const ctx = { animated: [], colliders: app.colliders, solids: app.solids, firs: [], quality: app.settings.quality, glow: [], glowSprites: [] };
 let bulbs, stall, game, hotak, dawid, player;
 const peds = [];
 
@@ -104,7 +105,7 @@ async function build(){
   hotak = makeHotak(); hotak.group.position.set(-1.2, .18, .4); scene.add(hotak.group);
   dawid = makeDawid(); dawid.group.position.set(2.85, .18, .35); scene.add(dawid.group);
   player = app.player = new Player(hotak, ctx.solids);
-  player.fp = makeFPArms(HOTAK_LOOK); fpScene.add(player.fp.group); player.fp.group.visible = false; player.mode = isTouch ? 'fp' : 'fp';
+  player.fp = makeFPArms(HOTAK_LOOK); for (const a of [player.fp.R, player.fp.L]){ a.mesh.material.emissive = new THREE.Color('#26262e'); } fpScene.add(player.fp.group); player.fp.group.visible = false; player.mode = isTouch ? 'fp' : 'fp';
   setLoad(80, 'Na trh přicházejí lidé…'); await frame();
   for (let i = 0; i < 22; i++){ const c = new Character(randomLook()); c.shadows(false); c.group.visible = false; scene.add(c.group); peds.push({ c, t: null, pause: 0, claimed: false, clear: 0, placed: false }); }
   app.peds = peds;
@@ -146,6 +147,48 @@ function updatePeds(dt){
     }
     if (g.distanceToSquared(camera.position) < 900) p.c.update(dt);
   });
+  separatePeds(dt);
+}
+// hard collision resolve: nobody walks through lamp posts, benches, the pyramid, the stall, or each other
+const crowdPts = [];
+function separatePeds(dt){
+  crowdPts.length = 0;
+  for (const p of peds) if (p.c.group.visible) crowdPts.push(p.c.group.position);
+  if (game) for (const c of game.customers) if (!c.ped) crowdPts.push(c.char.group.position);
+  if (player && app.view === 'game') crowdPts.push(player.pos);
+  for (let i = 0; i < crowdPts.length; i++){
+    const a = crowdPts[i];
+    for (let j = i + 1; j < crowdPts.length; j++){
+      const b = crowdPts[j], dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz;
+      if (d2 < .2916 && d2 > 1e-6){ const d = Math.sqrt(d2), push = (.54 - d) * .5; const nx = dx / d, nz = dz / d; if (b !== player?.pos) { b.x += nx * push; b.z += nz * push; } if (a !== player?.pos){ a.x -= nx * push; a.z -= nz * push; } }
+      else if (d2 <= 1e-6){ a.x += .05; b.x -= .05; }
+    }
+    if (a === player?.pos) continue;
+    for (const sol of ctx.solids){
+      if (sol.off) continue;
+      if (sol.r){ const ox = a.x - sol.x, oz = a.z - sol.z, l = Math.hypot(ox, oz), m = sol.r + .32; if (l < m && l > 1e-5){ a.x = sol.x + ox / l * m; a.z = sol.z + oz / l * m; } }
+      else if (sol.box){ const [x0, x1, z0, z1] = sol.box, m = .32; if (a.x > x0 - m && a.x < x1 + m && a.z > z0 - m && a.z < z1 + m){ const dl = a.x - (x0 - m), dr = (x1 + m) - a.x, dt_ = a.z - (z0 - m), db = (z1 + m) - a.z, mn = Math.min(dl, dr, dt_, db); if (mn === dl) a.x = x0 - m; else if (mn === dr) a.x = x1 + m; else if (mn === dt_) a.z = z0 - m; else a.z = z1 + m; } }
+    }
+  }
+}
+// ambient greetings from passers-by
+const GREET = {
+  de: [['Hallo! Schöner Stand!', 'Ahoj! Pěkný stánek!'], ['Guten Abend!', 'Dobrý večer!'], ['Das riecht aber lecker!', 'To voní!']],
+  pl: [['Cześć! Fajna budka!', 'Ahoj! Super stánek!'], ['Dobry wieczór!', 'Dobrý večer!'], ['Ale pachnie!', 'Ten ale voní!']],
+  cs: [['Ahoj! Super stánek!', 'Ahoj! Super stánek!'], ['Dobrý večer!', 'Dobrý večer!'], ['To voní už odtud!', 'To voní už odtud!']],
+  en: [['Hi! Nice stall!', 'Ahoj! Pěkný stánek!'], ['Smells amazing!', 'Voní to skvěle!'], ['Merry Christmas!', 'Veselé Vánoce!']],
+};
+let greetT = 6;
+function ambientGreetings(dt){
+  if (!player || app.view !== 'game' || !game.running) return;
+  greetT -= dt; if (greetT > 0) return;
+  const P = player.pos; let best = null, bd = 12;
+  for (const p of peds){ if (p.claimed || !p.c.group.visible) continue; const d = p.c.group.position.distanceTo(P); if (d < bd && d > 1.2){ bd = d; best = p; } }
+  if (!best) { greetT = 4; return; }
+  greetT = 14 + Math.random() * 16;
+  const langs = app.settings.langs?.length ? app.settings.langs : ['de', 'pl', 'cs', 'en']; const lang = langs[Math.floor(Math.random() * langs.length)], L = GREET[lang], l = L[Math.floor(Math.random() * L.length)];
+  best.pause = 3; best.c.setEmote?.('wave', 1.5); best.c.say?.(2.5);
+  app.sub('Kolemjdoucí', lang, l[0], l[1], '');
 }
 
 // ---------- time of day ----------
@@ -162,6 +205,10 @@ function applyTOD(mode){
   treeLight.visible = !day; treeBase = T.tree;
   for (const g of ctx.glow) g.m.emissiveIntensity = day ? g.day : g.night;
   for (const g of ctx.glowSprites) g.s.material.opacity = day ? g.day : g.night;
+  renderer.setClearColor(T.fog);
+  for (const g of ctx.glowSprites) g.s.userData.reg = true;
+  scene.traverse(o => { if (o.isSprite && o.material.blending === THREE.AdditiveBlending && !o.userData.reg){ o.userData.nOp ??= o.material.opacity; o.material.opacity = day ? o.userData.nOp * .06 : o.userData.nOp; } });
+  for (const g of ctx.glowSprites) g.s.userData.reg = true;
   if (ctx.sky){ ctx.sky.material.map = day ? ctx.skyDay : ctx.skyNight; ctx.sky.material.needsUpdate = true; }
   if (ctx.moonSprite) ctx.moonSprite.visible = !day;
   if (ctx.skyline) ctx.skyline.color.set(T.skyline);
@@ -470,6 +517,13 @@ $('btnPhoto').onclick = () => {
   exitPhoto = () => { back.remove(); exitPhoto = null; enterMenu(); }; back.onclick = exitPhoto;
 };
 $('btnSettings').onclick = () => openSettings();
+$('btnLog').onclick = async () => {
+  let md = ''; try { md = await (await fetch('CHANGELOG.md?v=' + Date.now())).text(); } catch { md = '# Changelog\nNepodařilo se načíst.'; }
+  const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;'), inl = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
+  let html = '', ul = false; for (const ln of md.split('\n')){ const li = ln.match(/^\s*[-*] (.*)/); if (li){ if (!ul){ html += '<ul>'; ul = true; } html += '<li>' + inl(li[1]) + '</li>'; continue; } if (ul){ html += '</ul>'; ul = false; }
+    if (ln.startsWith('### ')) html += '<h4>' + inl(ln.slice(4)) + '</h4>'; else if (ln.startsWith('## ')) html += '<h3>' + inl(ln.slice(3)) + '</h3>'; else if (ln.startsWith('# ')) html += '<h2>' + inl(ln.slice(2)) + '</h2>'; else if (ln.trim()) html += '<p>' + inl(ln) + '</p>'; }
+  if (ul) html += '</ul>'; $('logBody').innerHTML = html; $('log').classList.remove('hidden'); };
+$('logClose').onclick = () => $('log').classList.add('hidden');
 $('gpuReload').onclick = () => { readSettings(); location.reload(); };
 $('puterSign').onclick = async () => { try { const ok = await puterSignIn(); setPuterOK(!!ok); $('puterState').textContent = ok ? '✓ přihlášen' : 'nepřihlášen'; app.toast(ok ? 'Puter AI přihlášena ✓' : 'Přihlášení se nezdařilo', ok ? 'good' : 'bad'); } catch (e){ app.toast('Puter se nepodařilo načíst (blokuje to adblock/síť?)', 'bad'); } };
 document.querySelectorAll('[data-tod]').forEach(b => b.onclick = () => app.setTOD(b.dataset.tod));
@@ -487,7 +541,7 @@ function loop(){
     if (app.view === 'game' && game.running) game.update(dt);
     else { hotak.update(dt); dawid.update(dt); for (const c of game.customers) c.char.update(dt); }
   }
-  updatePeds(dt);
+  updatePeds(dt); ambientGreetings(dt);
   updateCamera(dt, t);
   if (player?.fp){ const on = app.view === 'game' && player.mode === 'fp'; player.fp.group.visible = on; if (on) player.animateArms(dt, !!game.held); }
   if (renderer.shadowMap.enabled && (frameN++ % 3) === 0) renderer.shadowMap.needsUpdate = true;
