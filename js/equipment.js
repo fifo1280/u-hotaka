@@ -66,7 +66,8 @@ export function fryer(){
   rbox(.64, .27, .52, .025, brushed(), 0, .135, 0, g);
   rbox(.66, .02, .54, .01, S, 0, .27, 0, g);                       // rim
   for (const x of [-.27, .27]) for (const z of [-.2, .2]) cyl(.02, .025, .03, rubber(), 8, x, .01, z, g);
-  const oil = new THREE.Mesh(new THREE.PlaneGeometry(.54, .4), new THREE.MeshStandardMaterial({ color: '#c88a1a', roughness: .06, metalness: .35, emissive: '#3a2000' }));
+  const oilMap = T.oilPhoto([1, 1]);
+  const oil = new THREE.Mesh(new THREE.PlaneGeometry(.54, .4), new THREE.MeshStandardMaterial({ map: oilMap, color: oilMap ? '#e0a830' : '#c88a1a', roughness: .06, metalness: .35, emissive: '#3a2000', emissiveMap: oilMap }));
   oil.rotation.x = -Math.PI / 2; oil.position.y = .262; g.add(oil);
   box(.66, .12, .06, S, 0, .33, -.25, g);                           // splash guard
   // control panel with digital thermostat
@@ -82,7 +83,7 @@ export function fryer(){
   cyl(.008, .008, .26, black(), 8, 0, .01, .2, bk).rotation.x = 1.45;
   const spiral = new THREE.Group(); spiral.position.y = .27; g.add(spiral);
   const pts = []; for (let i = 0; i < 60; i++){ const a = i * .32, r = .02 + i * .0032; pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r)); }
-  const dough = new THREE.MeshStandardMaterial({ color: '#f4dca0', roughness: .6 });
+  const chm = T.churrosPhoto([14, 1]); const dough = new THREE.MeshStandardMaterial({ map: chm, color: chm ? '#fff0cc' : '#f4dca0', roughness: .6 });
   const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, .013, 8), dough); tube.castShadow = true; spiral.add(tube);
   spiral.visible = false;
   const bub = new THREE.InstancedMesh(new THREE.SphereGeometry(.006, 6, 4), new THREE.MeshStandardMaterial({ color: '#fff0c0', roughness: .1, transparent: true, opacity: .7 }), 40);

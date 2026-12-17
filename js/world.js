@@ -169,7 +169,7 @@ export function building(o, ctx){
 function tower(ctx){
   // Rathaus tower (Untermarkt) – stone shaft, clock, octagonal lantern with dome
   const g = new THREE.Group();
-  const stone = new THREE.MeshStandardMaterial({ map: T.woodTexture('#8a8478', true, 40), color: '#b8b2a4', roughness: .95 });
+  const stone = new THREE.MeshStandardMaterial({ map: T.stonePhoto([1, 5]) || T.woodTexture('#8a8478', true, 40), color: '#cfc8b8', roughness: .95 });
   box(4, 22, 4, stone, 0, 11, 0, g);
   for (let y = 4; y < 22; y += 4.4) box(4.2, .3, 4.2, mat('#9a9286'), 0, y, 0, g);
   const clock = new THREE.MeshStandardMaterial({ map: T.clockTexture(), emissive: '#ffffff', emissiveMap: T.clockTexture(), emissiveIntensity: .35 });
@@ -454,7 +454,7 @@ function boxAround(x, z, ry, w, d){
 function decorate(scene, ctx){
   const rnd = (a, b) => a + Math.random() * (b - a);
   // --- pavements + kerbs along the facades
-  const pave = new THREE.MeshStandardMaterial({ map: T.woodTexture('#6c675f', false, 26), color: '#9a948a', roughness: .8 });
+  const pave = new THREE.MeshStandardMaterial({ map: T.stonePhoto([4, 1]) || T.woodTexture('#6c675f', false, 26), color: '#9a948a', roughness: .8 });
   const kerb = mat('#8d877d', { roughness: .8 });
   const strips = [[0, -11.3, 34, 1.5, 0], [0, 18.8, 34, 1.5, 0], [-14.4, 3.5, 1.5, 31, 1], [14.4, 3.5, 1.5, 31, 1]];
   for (const [x, z, w, d] of strips){ const m = new THREE.Mesh(new THREE.BoxGeometry(w, .09, d), pave); m.position.set(x, .045, z); m.receiveShadow = true; scene.add(m); }
@@ -502,9 +502,9 @@ function decorate(scene, ctx){
   for (const [x, z] of [[-4.5, 7.8], [8.3, 9.2]]){
     const bm = mat('#3a2a22', { metalness: .4, roughness: .7 }); cyl(.36, .32, .85, bm, 14, x, .42, z, scene);
     for (const yy of [.2, .65]) cyl(.37, .37, .04, mat('#1b1d22', { metalness: .7 }), 14, x, yy, z, scene);
-    const fl = new THREE.Mesh(new THREE.ConeGeometry(.2, .5, 7), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff8a2a').multiplyScalar(2.2), toneMapped: false, transparent: true, opacity: .9 })); fl.position.set(x, 1.05, z); fl.userData.dynamic = true; scene.add(fl);
+    const fmap = T.firePhoto([1, 1]); const fl = new THREE.Mesh(new THREE.ConeGeometry(.2, .5, 7), new THREE.MeshBasicMaterial({ map: fmap, color: new THREE.Color(fmap ? '#ffc890' : '#ff8a2a').multiplyScalar(fmap ? 1.6 : 2.2), toneMapped: false, transparent: true, opacity: .92 })); fl.position.set(x, 1.05, z); fl.userData.dynamic = true; scene.add(fl);
     const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctx.glowTex, color: '#ff8a40', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .8 })); gl.scale.set(4, 4, 1); gl.position.set(x, 1.2, z); scene.add(gl); ctx.glowSprites?.push({ s: gl, night: .8, day: .15 });
-    ctx.animated.push(t => { fl.scale.set(1 + Math.sin(t * 13 + x) * .12, 1 + Math.sin(t * 9 + z) * .2, 1); });
+    ctx.animated.push(t => { fl.scale.set(1 + Math.sin(t * 13 + x) * .12, 1 + Math.sin(t * 9 + z) * .2, 1); if (fmap){ fmap.offset.y = -t * .35; fmap.offset.x = Math.sin(t + x) * .05; } });
     ctx.solids.push({ x, z, r: .45 }); ctx.colliders.push({ x, z, r: .9 });
   }
   // --- bistro tables with mugs

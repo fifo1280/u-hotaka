@@ -15,7 +15,7 @@ function tex(c, srgb = true, rep){
 // ---------- real photo textures (assets/tex) ----------
 export const PH = {};
 export function loadPhotos(){
-  return Promise.all(['wood', 'cobble', 'spruce', 'snow', 'plaster'].map(n => new Promise(res => { const i = new Image(); i.onload = () => { PH[n] = i; res(); }; i.onerror = () => res(); i.src = `assets/tex/${n}.jpg`; })));
+  return Promise.all(['wood', 'cobble', 'spruce', 'snow', 'plaster', 'stone', 'fire', 'oil', 'churros', 'hairg', 'linenG', 'leatherG'].map(n => new Promise(res => { const i = new Image(); i.onload = () => { PH[n] = i; res(); }; i.onerror = () => res(); i.src = `assets/tex/${n}.jpg`; })));
 }
 function photoTex(name, rep, { srgb = true, mirror = false, gray = false } = {}){
   const im = PH[name]; if (!im) return null;
@@ -27,6 +27,10 @@ function photoTex(name, rep, { srgb = true, mirror = false, gray = false } = {})
 }
 export const sprucePhoto = rep => photoTex('spruce', rep);
 export const snowPhoto = rep => photoTex('snow', rep);
+export const stonePhoto = rep => photoTex('stone', rep, { mirror: true });
+export const firePhoto = rep => photoTex('fire', rep);
+export const oilPhoto = rep => photoTex('oil', rep, { mirror: true });
+export const churrosPhoto = rep => photoTex('churros', rep);
 const rnd = (a, b) => a + Math.random() * (b - a);
 // seeded rand
 export function rng(seed){ let s = seed >>> 0 || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) ^ Math.imul(s ^ (s >>> 13), 3266489909), (s ^= s >>> 16) >>> 0) / 4294967296); }

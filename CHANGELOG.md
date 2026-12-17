@@ -2,6 +2,21 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v5.4 – „Střechy zpět a další fototextury"
+
+### Opravené chyby
+- **Zmizelé střechy a levitující vikýře:** nová obloha se kvůli slučování objektů (optimalizace) začala vykreslovat přes celou scénu, a zakrývala tak střechy domů i stánků – zůstaly jen vikýře „ve vzduchu". Obloha je teď vyřazená ze slučování a správně testuje hloubku. Střechy, štíty i stánky jsou zpátky.
+
+### Nové textury (z vašich fotek)
+- **Kámen:** radniční věž a chodníky.
+- **Zeď:** jemná omítka na všech fasádách (nahradila předchozí).
+- **Oheň:** animovaně posouvané plameny v ohnivých sudech.
+- **Olej:** hladina oleje ve fritéze.
+- **Churros:** povrch těsta churros v lisu.
+- **Vlasy:** struktura pramenů na všech účesech postav (barva zůstává podle fotky).
+- **Látka:** len na zástěrách Hoťáka a Dawida.
+- **Kůže:** boty a holínky.
+
 ## v5.3 – „Skuteční lidé a stánek bez vetřelců"
 
 ### Lidé podle fotek

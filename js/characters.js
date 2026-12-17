@@ -2,6 +2,7 @@
 // Smooth limbs (elbows / knees bend without gaps), faces with eyelids, brows, lips, real hair volumes,
 // branded winter clothing (fictional brands drawn into a shared logo atlas).
 import * as THREE from 'three';
+import { PH } from './textures.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -31,11 +32,12 @@ function makeAtlas(){
   at(10, g => { g.fillStyle = '#111'; g.font = '800 italic 26px Arial'; g.textAlign = 'center'; g.fillText('SNOWLINE', 64, 60); g.fillRect(14, 70, 100, 5); });
   at(11, g => { g.fillStyle = '#fff'; for (let i = 0; i < 3; i++){ g.save(); g.translate(30 + i * 30, 90); g.rotate(-.5); g.fillRect(-6, -60, 14, 64); g.restore(); } });
   at(12, g => { g.fillStyle = '#111'; for (let i = 0; i < 3; i++){ g.save(); g.translate(30 + i * 30, 90); g.rotate(-.5); g.fillRect(-6, -60, 14, 64); g.restore(); } });
+  for (const [i, n] of [[13, 'hairg'], [14, 'linenG'], [15, 'leatherG']]) at(i, g => { if (PH[n]) g.drawImage(PH[n], 0, 0, 128, 128); else { g.fillStyle = '#e6e6e6'; g.fillRect(0, 0, 128, 128); } });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
 let ATLAS = null;
-export const LOGOS = { white: 0, tick: 1, tickB: 2, peak: 3, arktis: 4, drip: 5, gorlitz: 6, hotak: 7, polska: 8, snow: 9, snowB: 10, bars: 11, barsB: 12 };
+export const LOGOS = { hair: 13, linen: 14, leather: 15, white: 0, tick: 1, tickB: 2, peak: 3, arktis: 4, drip: 5, gorlitz: 6, hotak: 7, polska: 8, snow: 9, snowB: 10, bars: 11, barsB: 12 };
 const tileUV = i => { const c = i % TILE, r = Math.floor(i / TILE); return [c / TILE, 1 - (r + 1) / TILE, (c + 1) / TILE, 1 - r / TILE]; };
 const WHITE_UV = (() => { const [u0, v0, u1, v1] = tileUV(0); return [(u0 + u1) / 2, (v0 + v1) / 2]; })();
 
@@ -109,7 +111,8 @@ class Builder {
     const n = g.attributes.position.count;
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
     const uv = g.attributes.uv;
-    if (o.tile != null){ const [u0, v0, u1, v1] = tileUV(o.tile); for (let i = 0; i < n; i++) uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0)); }
+    const tile = o.tile ?? this.defTile;
+    if (tile != null){ const [u0, v0, u1, v1] = tileUV(tile); for (let i = 0; i < n; i++) uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0)); }
     else for (let i = 0; i < n; i++) uv.setXY(i, WHITE_UV[0], WHITE_UV[1]);
     if (o.deform){ const p = g.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < n; i++){ v.fromBufferAttribute(p, i); o.deform(v, i); p.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); }
     if (m) g.applyMatrix4(m);
@@ -242,6 +245,7 @@ function buildPerson(L, o = {}){
       B.add(G.box, shade(sc, .85), b, TF(V(x, .075, .09), [-.35, 0, 0], V(.05, .01, .08)));
       if (L.shoes.brand) B.add(G.plane, '#ffffff', b, TF(V(x + sx * .051, .05, .04), [0, sx * Math.PI / 2, 0], V(.09, .09, 1)), { tile: logo('tick', lum(sc) < .5) });
     } else {
+      B.defTile = LOGOS.leather;
       const bc = st === 'winter' ? '#2a2420' : sc;
       B.add(G.sph, bc, b, TF(V(x, .055, .04), [0, 0, 0], V(.055, .05, .12)));
       B.add(G.cyl, bc, b, TF(V(x, .12, -.005), [0, 0, 0], V(.055, .14, .06)));
@@ -250,6 +254,7 @@ function buildPerson(L, o = {}){
     }
   }
 
+  B.defTile = null;
   // ----- torso / upper garment -----
   const tw = (x, y) => {
     if (y < .96){ // coat skirt follows the thighs a little
@@ -288,6 +293,7 @@ function buildPerson(L, o = {}){
   }
   if (top.type === 'track') for (const s of [-1, 1]) B.add(G.box, tc2, tw, TF(V(s * .1, 1.2, fz(1.2) + .003), [0, 0, 0], V(.012, .5, .006)));
   if (o.apron){
+    B.defTile = LOGOS.linen;
     B.add(G.box, o.apron, tw, TF(V(0, .98, fz(1.05) + .012), [-.02, 0, 0], V(.3 * W, .48, .008)));
     B.add(G.box, o.apron, tw, TF(V(0, 1.3, fz(1.3) + .01), [0, 0, 0], V(.17, .2, .008)));
     B.add(G.plane, '#ffffff', tw, TF(V(0, 1.02, fz(1.05) + .02), [0, 0, 0], V(.16, .16, 1)), { tile: LOGOS.hotak });
@@ -374,7 +380,7 @@ function buildPerson(L, o = {}){
   if (L.beard === 'goatee') B.add(G.sph, fh, head, TF(V(0, 1.565, .085), [0, 0, 0], V(.018, .022, .015)), { jit: .2 });
   if (L.mustache || L.beard === 'full') for (const s of [-1, 1]) B.add(G.cap, fh, head, TF(V(s * .012, 1.605, .106), [0, 0, Math.PI / 2 + s * .35], V(.006, .012, .006)), { jit: .2 });
 
-  hair(B, L, HC, HR, headDeform);
+  B.defTile = LOGOS.hair; hair(B, L, HC, HR, headDeform); B.defTile = null;
   hat(B, L, HC, HR, logo);
 
   // ----- skeleton -----

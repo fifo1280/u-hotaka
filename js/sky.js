@@ -58,9 +58,9 @@ void main(){
 }`;
 export function makeSky(){
   const mat = new THREE.ShaderMaterial({
-    vertexShader: VERT, fragmentShader: FRAG, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
+    vertexShader: VERT, fragmentShader: FRAG, side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false,
     uniforms: { uDay: { value: 0 }, uTime: { value: 0 }, uSun: { value: new THREE.Vector3(.35, .7, .6).normalize() }, uMoon: { value: new THREE.Vector3(-.3, .75, .6).normalize() }, uFog: { value: new THREE.Color('#3a4568') } },
   });
-  const m = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 32), mat); m.renderOrder = -1000; m.frustumCulled = false;
+  const m = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 32), mat); m.renderOrder = -1000; m.frustumCulled = false; m.userData.dynamic = true;   // never merged by mergeStatic
   return m;
 }
