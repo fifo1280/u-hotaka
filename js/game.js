@@ -8,6 +8,7 @@ import { Audio } from './audio.js';
 import { aiReply, aiOrderLine, aiReady } from './ai.js';
 import { SPECIALS } from './story.js';
 import * as T from './textures.js';
+import { GOODS } from './world2.js';
 import { insideStall } from './player.js';
 
 const $ = id => document.getElementById(id);
@@ -77,8 +78,11 @@ function itemMesh(it){
     if (it.cone) g.add(paperCone());
     const col = it.q > BURNT ? '#5a2c10' : it.q < RAW ? '#f0dca0' : '#e0a050', tint = it.sugar ? '#f0c888' : col;
     const cm = T.churrosPhoto([5, 1]); const sm = new THREE.MeshStandardMaterial({ map: cm, color: tint, roughness: .75 });
-    const rg = ridgedGeo(.014, .24);
-    for (let i = 0; i < 4; i++){ const s = new THREE.Mesh(rg, sm); s.castShadow = true; s.position.set((i - 1.5) * .02, it.cone ? .2 : .08, (i % 2) * .012); s.rotation.z = (i - 1.5) * .12 + (it.cone ? 0 : Math.PI / 2); s.rotation.y = i * .7; g.add(s); }
+    const rg = ridgedGeo(.011, it.cone ? .15 : .22);
+    if (it.cone){   // sticks fan out of the cone: the lower 40 % sits inside the paper
+      for (let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2 + .3, r = i < 5 ? .014 : 0, tilt = i < 5 ? .16 : 0; const s = new THREE.Mesh(rg, sm); s.castShadow = true;
+        s.position.set(Math.cos(a) * r, .185 + (i % 3) * .008, Math.sin(a) * r); s.rotation.set(Math.sin(a) * tilt, i, -Math.cos(a) * tilt); g.add(s); }
+    } else for (let i = 0; i < 4; i++){ const s = new THREE.Mesh(rg, sm); s.castShadow = true; s.position.set((i - 1.5) * .02, .08, (i % 2) * .012); s.rotation.z = (i - 1.5) * .12 + Math.PI / 2; s.rotation.y = i * .7; g.add(s); }
     if (it.v && it.v !== 'none'){ const cols = { cokolada: '#3a1a0a', bila: '#f2e6c8', nutella: '#5a2e12', oreo: '#2a2a2a', karamel: '#c87a20' }; const cup = new THREE.Mesh(new THREE.CylinderGeometry(.03, .025, .04, 12), M('#f7f1e3')); cup.position.set(.07, .02, 0); g.add(cup); const top = new THREE.Mesh(new THREE.CircleGeometry(.027, 12), M(cols[it.v])); top.rotation.x = -Math.PI / 2; top.position.set(.07, .041, 0); g.add(top); }
   } else if (it.type === 'poffertjes'){
     g.add(new THREE.Mesh(new THREE.BoxGeometry(.16, .015, .1), M('#f4efe0')));
@@ -169,6 +173,12 @@ export class Game {
     const up = () => this.releaseHold();
     P.addEventListener('pointerup', up); P.addEventListener('pointerleave', up); P.addEventListener('pointercancel', up);
   }
+  buy(h, ic, nm, pr){
+    if (pr > this.money) return this.app.toast('Nemáš dost peněz 💸', 'bad');
+    this.money -= pr; if (this.dayMoney != null) this.dayMoney -= pr; this.stats.bought = (this.stats.bought || 0) + 1;
+    Audio.play('click'); this.hotak?.setEmote?.('happy', 1.5);
+    this.app.toast(pr ? `${ic} Koupil sis: ${nm} (−${pr.toFixed(2).replace('.', ',')} €)` : `${ic} ${nm}`, 'good'); this._sig = '';
+  }
   trash(){ if (!this.held) return; this.held = null; this.renderHeld(); Audio.play('bad'); this.app.toast('Vyhozeno 🗑', 'bad'); }
   renderHeld(){
     const it = this.held; $('heldIco').textContent = it ? MENU[it.type].icon : '🤲'; $('heldTxt').innerHTML = heldDesc(it);
@@ -207,6 +217,10 @@ export class Game {
       const p = c.char.group.position;
       list.push({ kind: 'cust', c, key: 'c' + c.id, p: new THREE.Vector3(p.x, 1.2, p.z), reach: 3.6, rad: .6, x: p.x, z: p.z });
     }
+    for (const h of this.app.ctx?.huts || []){
+      if (!GOODS[h.label]) continue; const fx = Math.sin(h.ry), fz = Math.cos(h.ry);
+      list.push({ kind: 'shop', h, key: 'shop' + h.label + h.x + h.z, p: new THREE.Vector3(h.x + fx * 1.2, 1.3, h.z + fz * 1.2), reach: 3.6, rad: 1.1, x: h.x + fx * 1.2, z: h.z + fz * 1.2 });
+    }
     const d = this.dawid.group.position;
     list.push({ kind: 'dawid', key: 'dawid', p: new THREE.Vector3(d.x, d.y + 1.2, d.z), reach: 2.4, rad: .5, x: d.x, z: d.z });
     return list;
@@ -215,7 +229,8 @@ export class Game {
     const eye = this.player.eye(), dir = this.player.lookDir(), inside = insideStall(this.player.pos);
     let best = null, bs = 1e9;
     for (const it of this.interactables()){
-      if (it.kind !== 'cust' && it.key !== 'door' && !inside) continue;
+      if (it.kind !== 'cust' && it.kind !== 'shop' && it.key !== 'door' && !inside) continue;
+      if (it.kind === 'shop' && inside) continue;
       const to = it.p.clone().sub(eye), dist = to.length(); if (dist > it.reach || dist < .05) continue;
       const dot = to.dot(dir) / dist; if (dot < .5) continue;
       const perp = dist * Math.sqrt(Math.max(0, 1 - dot * dot)); if (perp > it.rad + .24) continue;
@@ -228,6 +243,11 @@ export class Game {
     const K = this.k, h = this.held, need = this.planCache?.need, o = [];
     let info = '', meter = null;
     const add = (label, fn, dis, extra = {}) => o.push({ label, fn, dis: !!dis, ...extra });
+    if (t.kind === 'shop'){
+      info = `🛒 <b>${esc(t.h.label)}</b> · máš ${this.money.toFixed(2).replace('.', ',')} €`;
+      for (const [ic, nm, pr] of GOODS[t.h.label]) add(`${ic} ${nm} – ${pr ? pr.toFixed(2).replace('.', ',') + ' €' : 'zdarma'}`, () => this.buy(t.h, ic, nm, pr), pr > this.money);
+      return { o, info };
+    }
     if (t.kind === 'dawid'){
       info = '👨 <b>Dawid Kazimierski</b> – tvůj táta';
       add(this.dawidCook ? '👨‍🍳 Táta dělá objednávky: ZAPNUTO (klik = vypnout)' : '👨‍🍳 Táto, dělej objednávky!', () => { this.dawidCook = !this.dawidCook; this.dawidSay(this.dawidCook ? ['Jasne, synku! Ja robię zamówienia, ty kasa i rozmowy!', 'Jasně, synku! Já dělám objednávky, ty pokladnu a povídání!'] : ['No dobrze, to teraz ty.', 'Dobře, tak teď ty.']); });
@@ -343,7 +363,7 @@ export class Game {
     const busy = this.k.busy > 0;
     const { o, info, meter } = busy ? { o: [], info: `⏳ ${this.busyLabel || 'Pracuju…'}`, meter: null } : this.options(t);
     this.curOpts = o;
-    const head = t.kind === 'cust' ? '🧍 Zákazník' : t.kind === 'dawid' ? '👨 Táta' : `${STATIONS[t.key].e} ${STATIONS[t.key].n}`;
+    const head = t.kind === 'cust' ? '🧍 Zákazník' : t.kind === 'dawid' ? '👨 Táta' : t.kind === 'shop' ? '🛒 Stánek' : `${STATIONS[t.key].e} ${STATIONS[t.key].n}`;
     const sig = t.key + '|' + busy + '|' + info.replace(/\d+ s/, '') + '|' + o.map(x => x.label + x.dis).join(',') + '|' + !!meter;
     if (sig !== this._sig){
       this._sig = sig;

@@ -5,6 +5,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildWorld, makeSnow, Bulbs, mergeStatic } from './world.js';
 import { buildStall } from './stall.js';
+import { inRegion, inRink, RINK } from './regions.js';
 import { Character, loadFaces, randomLook, makeHotak, makeDawid, makeFPArms, HOTAK_LOOK } from './characters.js';
 import { Game, RECIPES } from './game.js';
 import { Player } from './player.js';
@@ -22,14 +23,14 @@ const $ = id => document.getElementById(id);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 document.body.classList.toggle('touch', isTouch);
 const DEFAULTS = {
-  quality: isTouch ? 'medium' : 'high', res: Math.min(window.devicePixelRatio || 1, 1.5), autoRes: true, shadows: true, bloom: !isTouch, snow: true, crowd: isTouch ? 5 : 9, fov: 68, tod: 'night', fps: false,
+  quality: isTouch ? 'medium' : 'high', res: Math.min(window.devicePixelRatio || 1, 1.5), autoRes: true, shadows: true, bloom: !isTouch, snow: true, crowd: isTouch ? 8 : 20, fov: 68, tod: 'night', fps: false,
   musicVol: .5, sfxVol: .8, voiceVol: 1, tts: 'browser', elKey: '', elModel: 'eleven_multilingual_v2',
   aiOn: true, aiProvider: 'puter', puterModel: 'gpt-4o-mini', gpuPref: 'high', aiKey: '', aiModel: 'claude-opus-5-5', langs: ['de', 'pl', 'cs', 'en'],
   difficulty: 'normal', subs: true, hints: true, vibe: true, sens: 1,
 };
 const LS_SET = 'uh_settings2';
 const app = window.app = {
-  settings: (() => { const sv = JSON.parse(localStorage.getItem(LS_SET) || '{}'); if (sv.v !== 9){ sv.tts = 'puter'; delete sv.res; delete sv.crowd; delete sv.bloom; delete sv.quality; if (!sv.aiKey){ delete sv.aiOn; delete sv.aiProvider; } sv.v = 9; } return { ...DEFAULTS, ...sv }; })(),
+  settings: (() => { const sv = JSON.parse(localStorage.getItem(LS_SET) || '{}'); if (sv.v !== 10){ sv.tts = 'puter'; delete sv.res; delete sv.crowd; delete sv.bloom; delete sv.quality; if (!sv.aiKey){ delete sv.aiOn; delete sv.aiProvider; } sv.v = 10; } return { ...DEFAULTS, ...sv }; })(),
   days: DAYS, colliders: [], save: null, view: 'menu', isTouch,
 };
 TTS.settings = app.settings;
@@ -90,9 +91,15 @@ addEventListener('resize', resize);
 
 // ---------- world ----------
 app.solids = [];
-const ctx = { animated: [], colliders: app.colliders, solids: app.solids, firs: [], quality: app.settings.quality, glow: [], glowSprites: [] };
+const ctx = app.ctx = { animated: [], colliders: app.colliders, solids: app.solids, firs: [], quality: app.settings.quality, glow: [], glowSprites: [] };
 let bulbs, stall, game, hotak, dawid, player;
-const peds = [];
+const peds = [], skaters = [];
+function updateSkaters(dt, t){
+  for (const k of skaters){ const g = k.c.group; if (g.position.distanceToSquared(camera.position) > 2500 && !(app.view === 'game')) { g.visible = false; continue; } g.visible = true;
+    k.a += k.sp * dt * (1 + .15 * Math.sin(t * .5 + k.ph)); const x = RINK.x + Math.cos(k.a) * k.rx, z = RINK.z + Math.sin(k.a * 1.3 + k.ph) * k.rz;
+    const px = g.position.x, pz = g.position.z; g.position.set(x, .07, z); const dx = x - px, dz = z - pz; if (dx * dx + dz * dz > 1e-8){ const yaw = Math.atan2(dx, dz); let dy = yaw - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); g.rotation.y += dy * Math.min(1, dt * 6); }
+    k.c.walk = .25 + .15 * Math.sin(t * 3 + k.ph); k.c.update(dt); }
+}
 
 async function build(){
   setLoad(10, 'Dláždíme Untermarkt…'); await frame();
@@ -109,8 +116,9 @@ async function build(){
   player = app.player = new Player(hotak, ctx.solids);
   player.fp = makeFPArms(HOTAK_LOOK); for (const a of [player.fp.R, player.fp.L]){ a.mesh.material.emissive = new THREE.Color('#26262e'); } fpScene.add(player.fp.group); player.fp.group.visible = false; player.mode = isTouch ? 'fp' : 'fp';
   setLoad(80, 'Na trh přicházejí lidé…'); await frame();
-  for (let i = 0; i < 22; i++){ const c = new Character(randomLook()); c.shadows(false); c.group.visible = false; scene.add(c.group); peds.push({ c, t: null, pause: 0, claimed: false, clear: 0, placed: false }); }
+  for (let i = 0; i < 44; i++){ const c = new Character(randomLook()); c.shadows(false); c.group.visible = false; scene.add(c.group); peds.push({ c, t: null, pause: 0, claimed: false, clear: 0, placed: false }); }
   app.peds = peds;
+  for (let i = 0; i < 9; i++){ const c = new Character(randomLook()); c.shadows(false); scene.add(c.group); skaters.push({ c, a: Math.random() * 6.28, sp: (.35 + Math.random() * .35) * (i % 2 ? 1 : -1), rx: 3 + Math.random() * 7.5, rz: 1.5 + Math.random() * 3.8, ph: Math.random() * 6 }); }
   game = app.game = new Game(app); game.setStaff(hotak, dawid, player);
   app.renderOrders = () => game.renderOrders();
   applyGfx(); applyTOD(app.settings.tod);
@@ -119,7 +127,8 @@ async function build(){
 }
 
 // ambient pedestrians (they walk around the stall, never through it)
-const WANDER = [[-12, 4], [-12, 14], [10, 3], [9, 15], [-4, 10], [3, 7], [0, 15], [-14, -8], [13, -8], [6, -9], [-7, -9], [2, 18], [-5, 5.5], [6, 5]];
+const WANDER = [[-12, 4], [-12, 14], [10, 3], [9, 15], [-4, 10], [3, 7], [0, 15], [-14, -8], [13, -8], [6, -9], [-7, -9], [2, 18], [-5, 5.5], [6, 5],
+  [-18, 45], [-10, 50], [8, 45], [10, 65], [-18, 70], [0, 76], [-5, 42], [12, 52], [-20, 60], [5, 80], [-2, 30], [-14, 75], [-8, 52], [6, 70], [-3, 45], [14, 80]];
 const tmpV = new THREE.Vector3(); const SPOT_XZ = [[-1.5, 2.4], [1.5, 2.4]];
 function blocked(x, z, m = .9){
   for (const s of ctx.solids){ if (s.off) continue;
@@ -132,7 +141,7 @@ function pickTarget(p, near){
     let x, z;
     if (near && k < 8){ const a = Math.random() * 6.28, r = 3 + Math.random() * 6; x = p.c.group.position.x + Math.cos(a) * r; z = p.c.group.position.z + Math.sin(a) * r; }
     else { const w = WANDER[Math.floor(Math.random() * WANDER.length)]; x = w[0] + (Math.random() - .5) * 3; z = w[1] + (Math.random() - .5) * 3; }
-    if (x < -17 || x > 17 || z < -8 || z > 21) continue;
+    if (!inRegion(x, z, .6) || (z < -8 && z < 0)) continue;
     if (!blocked(x, z, 1.1) && Math.hypot(x - 0, z - 0) > 2.2) return p.t = new THREE.Vector3(x, 0, z);
   }
   return p.t = new THREE.Vector3(0, 0, 10);
@@ -577,7 +586,7 @@ function loop(){
     if (app.view === 'game' && game.running) game.update(dt);
     else { hotak.update(dt); dawid.update(dt); for (const c of game.customers) c.char.update(dt); }
   }
-  updatePeds(dt); ambientGreetings(dt);
+  updatePeds(dt); updateSkaters(dt, t); ambientGreetings(dt);
   updateCamera(dt, t);
   if (player?.fp){ const on = app.view === 'game' && player.mode === 'fp'; player.fp.group.visible = on; if (on) player.animateArms(dt, !!game.held); }
   if (renderer.shadowMap.enabled && (frameN++ % 3) === 0) renderer.shadowMap.needsUpdate = true;

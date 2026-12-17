@@ -577,11 +577,19 @@ export function makeFPArms(look){
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 });
   const mk = sx => {
     const B = new Builder(), sl = look.top.color, skin = look.skin;
-    B.add(lathe([[0, .0], [.052, -.01], [.048, -.2], [.044, -.42], [.046, -.44], [0, -.45]], 1, 1, 14), sl, 0, null, { jit: .03 });
-    B.add(G.cyl, shade(sl, .7), 0, TF(V(0, -.43, 0), [0, 0, 0], V(.047, .03, .047)));
-    B.add(G.sph, skin, 0, TF(V(0, -.48, .004), [0, 0, 0], V(.026, .046, .042)));
-    for (let i = 0; i < 4; i++){ const z = -.024 + i * .016, len = [.026, .032, .03, .024][i]; B.add(G.cap, skin, 0, TF(V(-sx * .006, -.535 - len * .2, z), [.35, 0, -sx * .1], V(.008, len, .008))); }
-    B.add(G.cap, skin, 0, TF(V(-sx * .012, -.475, .042), [.8, 0, sx * .4], V(.0095, .022, .0095)));
+    B.add(lathe([[0, .0], [.038, -.01], [.034, -.2], [.031, -.42], [.034, -.44], [0, -.45]], 1, 1, 14), sl, 0, null, { jit: .03 });
+    B.add(G.cyl, shade(sl, .62), 0, TF(V(0, -.425, 0), [0, 0, 0], V(.037, .026, .037)));                         // ribbed cuff
+    B.add(G.cyl, shade(sl, .8), 0, TF(V(0, -.4, 0), [0, 0, 0], V(.036, .01, .036)));
+    B.add(G.sph, skin, 0, TF(V(0, -.455, .0), [0, 0, 0], V(.03, .03, .03)));                                    // wrist
+    B.add(G.sph, skin, 0, TF(V(0, -.495, .006), [0, 0, 0], V(.034, .048, .02)));                                 // palm
+    B.add(G.sph, shade(skin, .9), 0, TF(V(0, -.505, .02), [0, 0, 0], V(.03, .03, .012)));
+    for (let i = 0; i < 4; i++){ const z = -.027 + i * .018, len = [.03, .038, .036, .028][i];                      // fingers: two phalanges + nail
+      const bx = -sx * .004; B.add(G.cap, skin, 0, TF(V(bx, -.54 - len * .15, z + .012), [.55, 0, -sx * .05], V(.0078, len * .5, .0078)));
+      B.add(G.cap, skin, 0, TF(V(bx, -.565 - len * .3, z + .028), [1.15, 0, -sx * .05], V(.0072, len * .45, .0072)));
+      B.add(G.sph, shade(skin, 1.12), 0, TF(V(bx, -.568 - len * .42, z + .042), [0, 0, 0], V(.0042, .0035, .0042))); }
+    B.add(G.cap, skin, 0, TF(V(-sx * .02, -.49, .032), [.9, 0, sx * .5], V(.0105, .024, .0105)));                // thumb
+    B.add(G.cap, skin, 0, TF(V(-sx * .03, -.515, .052), [1.2, 0, sx * .4], V(.0095, .02, .0095)));
+    if (sx > 0){ B.add(G.cyl, '#2a2a30', 0, TF(V(0, -.445, 0), [0, 0, 0], V(.034, .009, .034))); B.add(G.plane, '#e8e8f0', 0, TF(V(sx * .03, -.445, .03), [0, Math.PI / 2, 0], V(.026, .026, 1)), { tile: LOGOS.tick }); }   // watch
     if (sx > 0) B.add(G.plane, '#ffffff', 0, TF(V(sx * .045, -.12, .0), [0, Math.PI / 2, 0], V(.07, .07, 1)), { tile: LOGOS.tick });
     const geo = B.merge(); geo.deleteAttribute('skinIndex'); geo.deleteAttribute('skinWeight');
     const m = new THREE.Mesh(geo, sx > 0 ? mat : mat); m.material = charMaterial().clone(); m.material.alphaTest = .5;

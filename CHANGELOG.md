@@ -2,6 +2,19 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v5.7 – Větší Görlitz: Obermarkt, kluziště, Corndogs, nákupy u stánků
+
+- **Churros v kornoutku:** kratší žebrované tyčinky se rozevírají z kornoutku (spodní část je uvnitř papíru), ne už jako hromádka vedle něj.
+- **Nové náměstí:** z Untermarktu vede uličkou (Brüderstraße) cesta na **Obermarkt** – dlouhé náměstí s řadami domů, osvětlením, lampami, jedlemi a světelnými řetězy. Hra je několikanásobně větší.
+- **Dreifaltigkeitskirche:** dlouhý kostel se strmou střechou, vysokými lomenými okny, opěráky a štíhlou věží s ciferníkem a zelenou měděnou špicí.
+- **Renesanční podloubí** (Laubengänge) na západní a jižní straně Untermarktu: kamenné pilíře, oblouky, tmavé průchody a teplé světlo.
+- **Kluziště ⛸ Eisbahn Görlitz** na Obermarktu: ledová plocha s rýhami od bruslí, mantinely, plexi, reflektory, světýlka a nápis. **Můžeš bruslit** – na ledě klouzeš a brzdíš pomalu, je i půjčovna bruslí. Po ledě jezdí dalších 9 bruslařů.
+- **Corndog stánek** poblíž Neptunovy kašny (pozici jsem odhadl podle souřadnic 51°09'21.5"N 14°59'24.8"E) s otáčejícím se corndogem na střeše, nápisem a nabídkou.
+- **Nakupování u ostatních stánků:** zamiř na stánek a vyber zboží (Glühwein, Bratwurst, Crêpes, Langoš, Lebkuchen, Käse…). Platíš z hospodářství hry.
+- **Víc lidí všude:** fond chodců zdvojnásoben (44), výchozí množství na PC 20, noví chodci se potulují i po Obermarktu.
+- **Ruce v první osobě:** štíhlejší rukávy s manžetou, dlaň, dva články prstů s nehty, palec a hodinky na levé ruce; ruce jsou víc vidět.
+- Nové stánky na Obermarktu, nové lampy a světelné řetězy.
+
 ## v5.6 – Rework kašny a texturované churros
 
 - **Neptunova kašna kompletně přepracovaná:** kulatá (48 segmentů) dvoupatrová kašna místo osmiúhelníku – dva široké stupně, profilovaná mísa s okrajem, sloup s dvěma pohárovými mísami, čtyři delfíní chrliče, skalní podstavec.

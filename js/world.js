@@ -1,4 +1,5 @@
 // Görlitz – Untermarkt Christmas market environment
+import { buildExtras } from './world2.js';
 import { makeSky } from './sky.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -166,7 +167,7 @@ export function building(o, ctx){
   return g;
 }
 
-function tower(ctx){
+export function tower(ctx){
   // Rathaus tower (Untermarkt) – stone shaft, clock, octagonal lantern with dome
   const g = new THREE.Group();
   const stone = new THREE.MeshStandardMaterial({ map: T.stonePhoto([1, 5]) || T.woodTexture('#8a8478', true, 40), color: '#cfc8b8', roughness: .95 });
@@ -269,7 +270,7 @@ export function banner(ctx, tex, w = 1, h = 2){
   m.castShadow = true; m.userData.dynamic = true; return m;
 }
 
-function lampPost(ctx){
+export function lampPost(ctx){
   const g0 = lampPost0(ctx); return g0;
 }
 function lampPost0(ctx){
@@ -369,9 +370,9 @@ export function buildWorld(scene, ctx){
   moon.scale.set(40, 40, 1); moon.position.set(-120, 180, -260); moon.visible = false; scene.add(moon); ctx.moonSprite = moon;
 
   // ground: wet cobblestones
-  const cob = T.cobbleTextures(18);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ map: cob.map, bumpMap: cob.bump, bumpScale: cob.photo ? 1.6 : 2.5, ...(cob.rough ? { roughnessMap: cob.rough } : {}), roughness: .72, metalness: .12, color: cob.photo ? '#a29a8e' : '#b0a898' }));
-  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  const cob = T.cobbleTextures(50);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), new THREE.MeshStandardMaterial({ map: cob.map, bumpMap: cob.bump, bumpScale: cob.photo ? 1.6 : 2.5, ...(cob.rough ? { roughnessMap: cob.rough } : {}), roughness: .72, metalness: .12, color: cob.photo ? '#a29a8e' : '#b0a898' }));
+  ground.rotation.x = -Math.PI / 2; ground.position.z = 40; ground.receiveShadow = true; scene.add(ground);
   // granite sidewalk band near facades
   const walk = mat('#5c5852', { roughness: .7 });
 
@@ -395,7 +396,7 @@ export function buildWorld(scene, ctx){
   B({ w: 8, h: 14, d: 9, floors: 4, cols: 5, color: '#efe7c8', trim: '#ffffff', windowStyle: 'pediment', lit: .4, dormers: 2, seed: 47, shop: true }, -19.5, 18, Math.PI / 2);
   // South side (what you see from behind the counter)
   B({ w: 9, h: 15, d: 9, floors: 4, cols: 5, color: '#f0e2b6', trim: '#fff8e6', windowStyle: 'arch', lit: .55, dormers: 3, seed: 51, shop: true, rustic: true, sign: 'Flüsterbogen' }, -11, 24, Math.PI);
-  B({ w: 8, h: 13, d: 9, floors: 4, cols: 5, color: '#c4d6b0', trim: '#f5f8ee', windowStyle: 'pediment', lit: .5, dormers: 3, seed: 53, shop: true }, -2.5, 24, Math.PI);
+  // (gap here: Brüderstraße leads south to the Obermarkt)
   B({ w: 8, h: 16, d: 9, floors: 5, cols: 5, color: '#e5b0a8', trim: '#fff2ee', windowStyle: 'flat', lit: .5, dormers: 2, seed: 57, shop: true, sign: 'Schwibbogen' }, 5.8, 24, Math.PI);
   B({ w: 8, h: 12, d: 9, floors: 4, cols: 5, color: '#f2d27a', trim: '#fff7df', windowStyle: 'arch', lit: .6, dormers: 3, seed: 59, shop: true }, 14, 24, Math.PI);
 
@@ -424,7 +425,7 @@ export function buildWorld(scene, ctx){
     { label: 'Langos', x: 12, z: 5, ry: -Math.PI / 2, inner: '#f0b060' },
     { label: 'Crêpes', x: 12, z: 10, ry: -Math.PI / 2, inner: '#f0c070' },
     { label: 'Kunsthandwerk', x: 12, z: 18, ry: -Math.PI / 2, inner: '#d8a060', w: 4.2 },
-    { label: 'Pulsnitzer', x: -2, z: 18.5, ry: Math.PI, inner: '#f09850' },
+    { label: 'Pulsnitzer', x: -8.2, z: 18.5, ry: Math.PI, inner: '#f09850' },
     { label: 'Feuerzangenbowle', x: 3.5, z: 18.5, ry: Math.PI, inner: '#e07040', w: 4.4 },
     { label: 'Oberlausitzer Käse', x: 9.6, z: -6.5, ry: -Math.PI / 3, inner: '#f0b868', w: 4 },
     { label: 'Pyramide & Räuchermann', x: -10, z: -6, ry: Math.PI / 4, inner: '#e8a060', w: 4.4 },
@@ -468,6 +469,7 @@ export function buildWorld(scene, ctx){
   for (let i = 0; i < 40; i++){ const s = new THREE.Mesh(new THREE.SphereGeometry(Math.random() * .6 + .3, 8, 6), snowM); const side = i % 4; const t = Math.random() * 36 - 18;
     const p = side === 0 ? [t, -12.2] : side === 1 ? [t, 19.5] : side === 2 ? [-15.2, t] : [15.2, t]; s.position.set(p[0], -.1, p[1]); s.scale.y = .35; s.receiveShadow = true; scene.add(s); }
 
+  buildExtras(scene, ctx);
   decorate(scene, ctx);
   return { ground, tree };
 }
@@ -490,7 +492,7 @@ export function makeSnow(scene, count){
   scene.add(pts); return pts;
 }
 
-function boxAround(x, z, ry, w, d){
+export function boxAround(x, z, ry, w, d){
   // axis-aligned box for a building rotated by multiples of ~90°
   const c = Math.abs(Math.cos(ry)), sn = Math.abs(Math.sin(ry));
   const hw = (w * c + d * sn) / 2, hd = (w * sn + d * c) / 2;

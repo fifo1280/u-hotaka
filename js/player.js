@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 const R = .27;                       // player radius
-const BOUNDS = [-17, 17, -12.5, 20.5];
+import { clampRegion, inRink } from './regions.js';
 const STALL = { x0: -3.25, x1: 3.25, z0: -1.55, z1: 1.55 }; // floor of the stall (raised .18)
 const DOOR_OUT = new THREE.Vector3(-4.1, 0, 0), DOOR_IN = new THREE.Vector3(-2.75, 0, 0);
 const v = new THREE.Vector3(), tmp = new THREE.Vector3();
@@ -41,6 +41,7 @@ export class Player {
   }
   update(dt){
     const k = this.keys, fp = this.mode === 'fp';
+    this.onIce = inRink(this.pos.x, this.pos.z);
     if (k.has('ArrowLeft')) this.camYaw += dt * 2.2; if (k.has('ArrowRight')) this.camYaw -= dt * 2.2;
     let dir = this.locked ? null : this.inputDir();
     if (dir){ this.path = null; this.camFollow = 0; }
@@ -53,12 +54,19 @@ export class Player {
     }
     const run = k.has('ShiftLeft') || k.has('ShiftRight') || this.joy.length() > .92;
     const maxV = run ? 3.8 : 2.3;
-    if (dir){
+    this.vel ??= new THREE.Vector2();
+    if (this.onIce){                                  // skating: momentum, slow braking, a little extra speed
+      const k = Math.min(1, dt * 2.2);
+      if (dir){ const n = dir.clone().normalize(), sp = (run ? 5.4 : 3.6) * dir.length(); this.vel.x += (n.x * sp - this.vel.x) * k; this.vel.y += (n.z * sp - this.vel.y) * k; if (!fp){ this.turnTo(Math.atan2(n.x, n.z), dt, 6); this.faceTo = null; } }
+      else { const f = Math.max(0, 1 - dt * .55); this.vel.multiplyScalar(f); }
+      this.pos.x += this.vel.x * dt; this.pos.z += this.vel.y * dt; this.speed = this.vel.length() * .6;
+    } else if (dir){
+      this.vel.set(0, 0);
       this.speed = Math.min(maxV * dir.length(), this.speed + dt * 12);
       const n = dir.clone().normalize();
       this.pos.x += n.x * this.speed * dt; this.pos.z += n.z * this.speed * dt;
       if (!fp){ this.turnTo(Math.atan2(n.x, n.z), dt, 12); this.faceTo = null; }
-    } else this.speed = Math.max(0, this.speed - dt * 14);
+    } else { this.vel.set(0, 0); this.speed = Math.max(0, this.speed - dt * 14); }
     // camera swings to the walking direction / facing target during auto-walk
     if (this.camFollow > 0) this.camFollow -= dt;
     let want = null;
@@ -91,7 +99,7 @@ export class Player {
       }
       for (const d of this.dyn) this.pushCircle(d.x, d.z, d.r);
     }
-    p.x = THREE.MathUtils.clamp(p.x, BOUNDS[0], BOUNDS[1]); p.z = THREE.MathUtils.clamp(p.z, BOUNDS[2], BOUNDS[3]);
+    clampRegion(p);
   }
   pushCircle(x, z, r){
     const p = this.pos, dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), m = r + R;
@@ -116,8 +124,8 @@ export class Player {
     const bx = Math.sin(this.bob * .5) * .012 * sp, by = Math.abs(Math.sin(this.bob)) * .016 * sp, idle = Math.sin(t * 1.4) * .004;
     const hold = held ? 1 : 0;
     // right arm
-    let rx = 1.3 + hold * .15, ry = .22, rz = 0, px = .2 + bx, py = -.2 + by + idle, pz = -.25;
-    let lx = 1.25, ly = -.22, lz = 0, lpx = -.2 - bx, lpy = -.2 + by + idle, lpz = -.25;
+    let rx = .9 + hold * .15, ry = .22, rz = 0, px = .2 + bx, py = -.02 + by + idle, pz = -.3;
+    let lx = .85, ly = -.22, lz = 0, lpx = -.2 - bx, lpy = -.02 + by + idle, lpz = -.3;
     if (A.crank != null){ // right hand turns the crank: circle in the view plane
       const a = A.crank; rx = 1.25 + Math.sin(a) * .22; ry = .2 + Math.cos(a) * .28; px = .13 + Math.cos(a) * .05; py = -.2 + Math.sin(a) * .06; pz = -.28;
       lx = 1.2; ly = -.35; lpx = -.15; lpy = -.28; lpz = -.25;
