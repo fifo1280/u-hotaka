@@ -34,7 +34,7 @@ Rules: stay in character, keep replies short and spoken (max ~25 words), be funn
 Always also give an accurate Czech translation in "cs".`;
 }
 
-export const aiReady = s => s.aiOn && (s.aiProvider === 'claude' ? !!s.aiKey : s.aiProvider === 'local' ? localReady() : true);
+export const aiReady = s => s.aiOn && (s.aiProvider === 'claude' ? !!s.aiKey : s.aiProvider === 'local' ? localReady() : s.aiProvider === 'puter' ? puterOK : true);
 
 // ---- local provider: a small open model running in the browser on the user's own GPU (WebLLM / WebGPU) – free, unlimited, no key
 const LOCAL_MODEL = 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC';
@@ -70,6 +70,32 @@ function localReply(c, playerText){
   const p = chain.then(run, run); chain = p.catch(() => {}); return p;
 }
 
+// ---- Puter provider: free, no API key, strong cloud models (user signs into a free Puter account once; usage is billed to that user's free allowance, not to the game)
+let puterP = null;
+export function loadPuter(){
+  if (window.puter) return Promise.resolve(window.puter);
+  if (!puterP) puterP = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://js.puter.com/v2/'; s.onload = () => res(window.puter); s.onerror = () => { puterP = null; rej(new Error('puter load')); }; document.head.appendChild(s); });
+  return puterP;
+}
+export const puterSignedIn = async () => { try { const p = await loadPuter(); return !!(await p.auth.isSignedIn()); } catch { return false; } };
+export async function puterSignIn(){ const p = await loadPuter(); await p.auth.signIn(); return p.auth.isSignedIn(); }
+async function puterReply(settings, c, playerText){
+  const p = await loadPuter();
+  if (!(await p.auth.isSignedIn())) throw new Error('puter not signed in');
+  c.aiHistory = c.aiHistory || [];
+  c.aiHistory.push({ role: 'user', content: playerText });
+  const sys = systemPrompt(c) + '\nReply with ONE JSON object only, no markdown: {"say": string, "cs": string (Czech translation), "mood": integer -3..3, "leave": boolean, "change_order": string ("" if none, otherwise e.g. "churros:nutella", "poffertjes:jahody", "kakao")}.';
+  const r = await Promise.race([p.ai.chat([{ role: 'system', content: sys }, ...c.aiHistory.slice(-10)], { model: settings.puterModel || 'gpt-4o-mini', temperature: .9, max_tokens: 300 }), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 15000))]);
+  let txt = r?.message?.content ?? r?.text ?? String(r);
+  if (Array.isArray(txt)) txt = txt.map(b => b.text || '').join('');
+  const m = String(txt).match(/\{[\s\S]*\}/); const data = JSON.parse(m ? m[0] : txt);
+  data.say = String(data.say || '').slice(0, 300); data.cs = String(data.cs || ''); data.mood = Math.max(-3, Math.min(3, parseInt(data.mood) || 0)); data.leave = !!data.leave; data.change_order = String(data.change_order || '');
+  if (!data.say) throw new Error('empty');
+  c.aiHistory.push({ role: 'assistant', content: JSON.stringify(data) });
+  return data;
+}
+let puterOK = false; export const setPuterOK = v => { puterOK = v; };
+
 // free provider: Pollinations text API (no key, no account, OpenAI-compatible)
 async function freeReply(c, playerText){
   c.aiHistory = c.aiHistory || [];
@@ -91,6 +117,7 @@ async function freeReply(c, playerText){
 
 export async function aiReply(settings, c, playerText){
   if (settings.aiProvider === 'local') return localReply(c, playerText);
+  if (settings.aiProvider === 'puter') return puterReply(settings, c, playerText);
   if (settings.aiProvider !== 'claude') return freeReply(c, playerText);
   const cl = await getClient(settings.aiKey);
   c.aiHistory = c.aiHistory || [];
