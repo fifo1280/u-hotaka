@@ -45,6 +45,45 @@ function blobMat(){
     BLOB = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); }
   return BLOB;
 }
+// ---------- photo faces (assets/tex/faces.webp, 91 real faces) ----------
+export const FACE = { data: null, tex: null, mat: null };
+export async function loadFaces(){
+  try {
+    const [data, img] = await Promise.all([fetch('assets/tex/faces.json').then(r => r.json()), new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = 'assets/tex/faces.webp'; })]);
+    const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; FACE.tex = t; FACE.data = data;
+    FACE.mat = new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: .72, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  } catch (e){ console.warn('faces unavailable', e); }
+}
+const FCOLS = 10, FROWS = 10;
+function faceGeo(k, HC, HR, headDeform){
+  const NX = 16, NY = 14, A = .9, y0 = 1.553, y1 = 1.745, pos = [], uv = [], idx = [], v = new THREE.Vector3();
+  const c = k % FCOLS, r = Math.floor(k / FCOLS);
+  for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++){
+    const az = -A + 2 * A * i / NX, t = j / NY, yy = y1 - t * (y1 - y0);
+    const uy = THREE.MathUtils.clamp((yy - HC.y) / (HR * 1.16), -.985, .985), rho = Math.sqrt(1 - uy * uy);
+    v.set(rho * Math.sin(az), uy, rho * Math.cos(az)); headDeform(v);
+    pos.push(HC.x + v.x * HR * 1.12, HC.y + v.y * HR * 1.16, HC.z + v.z * HR * 1.06 * 1.12);
+    uv.push((c + i / NX) / FCOLS, 1 - (r + t) / FROWS);
+  }
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++){ const a = j * (NX + 1) + i, b = a + 1, d = a + NX + 1, e = d + 1; idx.push(a, d, b, b, d, e); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  const n = pos.length / 3, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4); for (let q = 0; q < n; q++){ si[q * 4] = BI.head; sw[q * 4] = 1; }
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); g.computeBoundingSphere(); g.boundingSphere.radius *= 1.5;
+  return g;
+}
+// give a random look the identity (face, skin, hair, jacket colour) of a real photographed person
+export function applyPhoto(L, k = null){
+  if (!FACE.data) return L;
+  const ageOk = f => L.age === 'child' || L.age === 'teen' ? f.a === 't' : L.age === 'senior' ? f.a === 's' : f.a !== 't';
+  let f = k != null ? FACE.data[k] : null;
+  if (!f){ let pool = FACE.data.filter(x => !!x.f === L.female && ageOk(x)); if (!pool.length) pool = FACE.data.filter(x => !!x.f === L.female); f = pick(pool); }
+  L.photo = f.k; L.skin = f.s; L.beard = null; L.mustache = false; L.glasses = null; L.lipstick = null; L.freckles = false;
+  if (f.h) L.hair.color = f.h; else L.hair.color = pick(['#14100d', '#2a1c13', '#3d2818']);
+  if (f.t) L.hat = { type: 'beanie', color: f.t, color2: shade(f.t, .85), brand: null }; else if (['beanie', 'pompom', 'cap', 'bucket', 'headband', 'ushanka', 'flatcap', 'earmuffs'].includes(L.hat.type)) L.hat = { type: 'none' };
+  if (f.c && L.top.type !== 'coat'){ const c = new THREE.Color(f.c); const l = lum(f.c); if (l > .08 && l < .9){ L.top.color = f.c; L.top.color2 = shade(f.c, .75); } }
+  return L;
+}
+
 let SHARED_MAT = null;
 export function charMaterial(){
   if (!SHARED_MAT){ ATLAS = ATLAS || makeAtlas(); SHARED_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, map: ATLAS, alphaTest: .5, roughness: .82, metalness: 0 }); }
@@ -114,7 +153,8 @@ const PANTS = ['#1c2433', '#283548', '#3d4f6a', '#16161a', '#2c2c30', '#4a4038',
 const BRANDS = ['tick', 'tick', 'peak', 'peak', 'arktis', 'drip', 'snow', 'gorlitz', 'bars', null, null];
 export const HAIR_STYLES = ['short', 'fade', 'curly', 'curtains', 'quiff', 'sidepart', 'buzz', 'long', 'wavy', 'ponytail', 'bun', 'bob', 'afro', 'braids', 'mullet', 'bald'];
 
-export function randomLook(o = {}){
+export function randomLook(o = {}){ return applyPhoto(randomLook0(o)); }
+function randomLook0(o = {}){
   const age = o.age ?? pick(['child', 'teen', 'teen', 'adult', 'adult', 'adult', 'adult', 'senior', 'senior']);
   const female = o.female ?? chance(.5);
   let style = pick(HAIR_STYLES);
@@ -345,6 +385,7 @@ function buildPerson(L, o = {}){
   mesh.add(bones[0]); mesh.updateMatrixWorld(true);
   mesh.bind(new THREE.Skeleton(bones));
   mesh.castShadow = true;
+  if (L.photo != null && FACE.mat){ const fm = new THREE.SkinnedMesh(faceGeo(L.photo, HC, HR, headDeform), FACE.mat); fm.bind(mesh.skeleton, mesh.bindMatrix); fm.frustumCulled = false; fm.renderOrder = 3; mesh.add(fm); mesh.userData.face = fm; }
   return { mesh, bones, child };
 }
 
@@ -507,18 +548,19 @@ export class Character {
 }
 
 // Hoťák – curly brown hair, black hoodie with a white tick, joggers, white sneakers
-export const HOTAK_LOOK = { female: false, age: 'teen', skin: '#f4d2b8', height: 1.0, girth: .95,
+export const HOTAK_LOOK = { female: false, age: 'teen', skin: '#d3a198', height: 1.0, girth: .95,
   hair: { style: 'curly', color: '#6b4426' }, eyes: '#6f8fa8',
   top: { type: 'hoodie', color: '#141416', color2: '#141416', brand: 'tick', hood: true },
   pants: { type: 'joggers', color: '#2a2a2e', stripe: false }, shoes: { type: 'sneakers', color: '#f2f2f2', brand: true },
   hat: { type: 'none' }, scarf: null, gloves: null, glasses: null, beard: null, mustache: false, bag: null, headphones: false, lipstick: null, freckles: true };
-export function makeHotak(){ return new Character({ ...HOTAK_LOOK }, { name: 'Hoťák', apron: '#9a1a22' }); }
+export function makeHotak(){ const L = { ...HOTAK_LOOK, hair: { ...HOTAK_LOOK.hair }, top: { ...HOTAK_LOOK.top } }; if (FACE.data){ applyPhoto(L, 83); L.top = { ...HOTAK_LOOK.top }; L.hair = { style: 'curly', color: '#5a3d2a' }; L.hat = { type: 'none' }; } return new Character(L, { name: 'Hoťák', apron: '#9a1a22' }); }
 export function makeDawid(){
   const look = { female: false, age: 'senior', skin: '#e6b693', height: 1.0, girth: 1.18,
     hair: { style: 'short', color: '#8a8480' }, eyes: '#4a78a8',
     top: { type: 'puffer', color: '#22314a', color2: '#1a2538', brand: null },
     pants: { type: 'trousers', color: '#2a2a2a' }, shoes: { type: 'boots', color: '#3a2416' },
     hat: { type: 'flatcap' }, scarf: null, gloves: null, glasses: '#6a4a2a', beard: 'stubble', mustache: true, bag: null, headphones: false, lipstick: null };
+  if (FACE.data){ applyPhoto(look, 0); look.top = { type: 'puffer', color: '#22314a', color2: '#1a2538', brand: null }; look.hat = { type: 'flatcap' }; look.hair = { style: 'short', color: '#9a9690' }; }
   return new Character(look, { name: 'Dawid Kazimierski', apron: '#9a1a22', chestLogo: LOGOS.arktis, sleeveLogo: LOGOS.polska });
 }
 

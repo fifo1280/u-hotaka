@@ -2,6 +2,17 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v5.3 – „Skuteční lidé a stánek bez vetřelců"
+
+### Lidé podle fotek
+- Z vašich fotek jsem automaticky vyřezal **91 skutečných obličejů** (atlas `assets/tex/faces.webp`) a přiřadil je 3D postavám: fotka obličeje je napnutá na hlavě (měkké okraje), takže každý chodec má skutečnou tvář.
+- Postava přebírá z fotky i **odstín pleti, barvu vlasů, kulich a barvu bundy**. Pohlaví a věk se k obličeji hledají podle fotky (děti a teenageři = mladé tváře, senioři = starší).
+- **Hoťák** a **Dawid** dostali vlastní fotky (kudrnatý teenager, šedovlasý senior).
+- Při použití fotky se vypnou 3D vousy, brýle a rtěnka, aby se nekryly s fotkou.
+
+### Opravy
+- **Zákazníci procházeli stánkem:** přicházející a odcházející zákazníci šli po přímce k pultu, i když začali za stánkem. Teď stánek obcházejí po rohu (test: 0 kroků uvnitř). Kolemjdoucí mají k tomu pevnou překážku i uvnitř stánku.
+
 ## v5.2 – „Skutečné textury a zavřený stánek"
 
 ### Nové textury (z vašich fotek)

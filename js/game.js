@@ -22,6 +22,23 @@ export const STATIONS = {
 const NEEDS = { press: 'churros', fryer: 'churros', cone: 'churros', pan: 'poffertjes', topping: 'poffertjes', krapfen: 'apfelkrapfen', kakao: 'kakao' };
 const DIP = { none: '— bez dipu', cokolada: '🍫 Čokoláda', bila: '🤍 Bílá čokoláda', nutella: '🌰 Nutella', oreo: '🍪 Oreo', karamel: '🍯 Karamel' };
 const TOP = { cukr: '🧈 Cukr + máslo', nutella: '🌰 Nutella', jahody: '🍓 Jahody' };
+// keep walkers out of the stall: if the straight line to the target crosses the stall footprint, detour around its corners
+const STALL_BOX = [-4.0, 4.0, -2.2, 2.2];
+function crossesStall(p, t){
+  let t0 = 0, t1 = 1; const dx = t.x - p.x, dz = t.z - p.z;
+  for (const [d, lo, hi, o] of [[dx, STALL_BOX[0], STALL_BOX[1], p.x], [dz, STALL_BOX[2], STALL_BOX[3], p.z]]){
+    if (Math.abs(d) < 1e-6){ if (o < lo || o > hi) return false; }
+    else { let a = (lo - o) / d, b = (hi - o) / d; if (a > b) [a, b] = [b, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, b); if (t0 > t1) return false; }
+  }
+  return true;
+}
+const _wp = new THREE.Vector3();
+export function routeAround(p, t){
+  if (!crossesStall(p, t)) return t;
+  const side = Math.abs(p.x - 4.5) + Math.abs(t.x - 4.5) < Math.abs(p.x + 4.5) + Math.abs(t.x + 4.5) ? 1 : -1;
+  if (Math.abs(p.x) < 4.3) return _wp.set(side * 4.5, 0, p.z < 0 ? -2.6 : 2.6);
+  return _wp.set(side * 4.5, 0, t.z);
+}
 const SPOTS = [new THREE.Vector3(-1.5, 0, 2.4), new THREE.Vector3(1.5, 0, 2.4)];
 const SPAWNS = [[-15, 6], [15, 6], [-6, 19], [7, 20], [16, -2], [-16, -2], [0, 20]];
 const INSTA_ASK = {
@@ -764,7 +781,8 @@ export class Game {
     for (const c of this.customers){
       const ch = c.char, p = ch.group.position;
       if (c.target && (c.state === 'walkin' || c.state === 'queue' || c.state === 'leaving')){
-        const d = c.target.clone().sub(p); d.y = 0; const dist = d.length();
+        const aim = routeAround(p, c.target), final = aim === c.target;
+        const d = aim.clone().sub(p); d.y = 0; const dist = d.length();
         if (dist > .08){
           const steer = d.normalize();
           for (const col of this.app.colliders){ if (col.r){ const ox = p.x - col.x, oz = p.z - col.z, l = Math.hypot(ox, oz); if (l < col.r + .5 && l > 0){ steer.x += ox / l * (col.r + .5 - l) * 2; steer.z += oz / l * (col.r + .5 - l) * 2; } } else if (col.box){ const [x0, x1, z0, z1] = col.box; if (p.x > x0 - .3 && p.x < x1 + .3 && p.z > z0 - .3 && p.z < z1 + .3) steer.z += 2; } }
@@ -774,6 +792,7 @@ export class Game {
           const sp = c.state === 'leaving' ? 1.5 : 1.3;
           p.addScaledVector(steer, Math.min(dist, sp * dt)); ch.walk = Math.min(1, ch.walk + dt * 4);
           const yaw = Math.atan2(steer.x, steer.z); let dy = yaw - ch.group.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); ch.group.rotation.y += dy * Math.min(1, dt * 8);
+        } else if (!final){ ch.walk = Math.min(1, ch.walk + dt * 4); p.addScaledVector(d.normalize(), .1);
         } else {
           ch.walk = Math.max(0, ch.walk - dt * 5);
           if (c.state === 'walkin' && c.spot != null) this.arrive(c);
