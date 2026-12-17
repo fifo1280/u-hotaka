@@ -7,6 +7,7 @@ import { TTS } from './tts.js';
 import { Audio } from './audio.js';
 import { aiReply, aiOrderLine, aiReady } from './ai.js';
 import { SPECIALS } from './story.js';
+import * as T from './textures.js';
 import { insideStall } from './player.js';
 
 const $ = id => document.getElementById(id);
@@ -62,13 +63,22 @@ export const RECIPES = {
   kakao: { icon: '☕', name: 'Horká čokoláda', steps: ['☕ Drž E a natoč čokoládu po okraj (zastav v zelené)', '✋ Podej zákazníkovi'] },
 };
 
+let _rg = null;
+function ridgedGeo(r, len){ // star-shaped (ridged) churro cross-section
+  if (_rg) return _rg;
+  const g = new THREE.CylinderGeometry(r, r, len, 24, 1); const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++){ const x = p.getX(i), z = p.getZ(i), a = Math.atan2(z, x), k = 1 + .16 * Math.cos(a * 8); p.setX(i, x * k); p.setZ(i, z * k); }
+  g.computeVertexNormals(); return (_rg = g);
+}
 function itemMesh(it){
   const g = new THREE.Group();
   const M = c => new THREE.MeshStandardMaterial({ color: c, roughness: .7 });
   if (it.type === 'churros'){
     if (it.cone) g.add(paperCone());
-    const col = it.q > BURNT ? '#4a2208' : it.q < RAW ? '#e8cf90' : '#d08a30', sm = M(it.sugar ? '#e8b868' : col);
-    for (let i = 0; i < 4; i++){ const s = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .22, 8), sm); s.position.set((i - 1.5) * .018, it.cone ? .2 : .08, (i % 2) * .01); s.rotation.z = (i - 1.5) * .12 + (it.cone ? 0 : Math.PI / 2); g.add(s); }
+    const col = it.q > BURNT ? '#5a2c10' : it.q < RAW ? '#f0dca0' : '#e0a050', tint = it.sugar ? '#f0c888' : col;
+    const cm = T.churrosPhoto([5, 1]); const sm = new THREE.MeshStandardMaterial({ map: cm, color: tint, roughness: .75 });
+    const rg = ridgedGeo(.014, .24);
+    for (let i = 0; i < 4; i++){ const s = new THREE.Mesh(rg, sm); s.castShadow = true; s.position.set((i - 1.5) * .02, it.cone ? .2 : .08, (i % 2) * .012); s.rotation.z = (i - 1.5) * .12 + (it.cone ? 0 : Math.PI / 2); s.rotation.y = i * .7; g.add(s); }
     if (it.v && it.v !== 'none'){ const cols = { cokolada: '#3a1a0a', bila: '#f2e6c8', nutella: '#5a2e12', oreo: '#2a2a2a', karamel: '#c87a20' }; const cup = new THREE.Mesh(new THREE.CylinderGeometry(.03, .025, .04, 12), M('#f7f1e3')); cup.position.set(.07, .02, 0); g.add(cup); const top = new THREE.Mesh(new THREE.CircleGeometry(.027, 12), M(cols[it.v])); top.rotation.x = -Math.PI / 2; top.position.set(.07, .041, 0); g.add(top); }
   } else if (it.type === 'poffertjes'){
     g.add(new THREE.Mesh(new THREE.BoxGeometry(.16, .015, .1), M('#f4efe0')));

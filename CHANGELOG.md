@@ -2,6 +2,14 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v5.6 – Rework kašny a texturované churros
+
+- **Neptunova kašna kompletně přepracovaná:** kulatá (48 segmentů) dvoupatrová kašna místo osmiúhelníku – dva široké stupně, profilovaná mísa s okrajem, sloup s dvěma pohárovými mísami, čtyři delfíní chrliče, skalní podstavec.
+- Kámen s fotkou skály, sníh na okraji i v mísách, zamrzlá hladina, rampouchy místo proudů vody.
+- Neptun je nově sochařsky členěný (nohy, draperie, trup, ramena, ruce, hlava s vousy, korunou a plášť), patinovaný bronz, zlatý trojzubec se sněhem.
+- Světelné řetězy kolem spodního stupně a horní mísy; větší kolize, ať do ní nikdo nechodí.
+- **Hotové churros mají fotku textury** (v ruce, na pultu i v kornoutku), nově se **žebrovaným profilem** a barvou podle propečení.
+
 ## v5.5 – „Olej, toppingy a stánky z fototextur"
 
 ### Opravené chyby

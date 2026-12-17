@@ -287,24 +287,71 @@ function lampPost0(ctx){
   return g;
 }
 
-function fountain(ctx){ // Neptunbrunnen on Untermarkt
+function fountain(ctx){ // Neptunbrunnen on Untermarkt – tiered stone fountain with a bronze Neptune, snow and icicles
   const g = new THREE.Group();
-  const stone = mat('#9a9284', { roughness: .9 });
-  const basin = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.5, .8, 8), stone); basin.position.y = .4; basin.castShadow = basin.receiveShadow = true; g.add(basin);
-  const water = new THREE.Mesh(new THREE.CircleGeometry(2.2, 8), new THREE.MeshStandardMaterial({ color: '#c8d8e8', roughness: .3, metalness: .1 })); water.rotation.x = -Math.PI / 2; water.position.y = .78; g.add(water); // frozen / snowy
-  cyl(.35, .5, 2.2, stone, 8, 0, 1.6, 0, g);
-  cyl(.9, .7, .25, stone, 8, 0, 2.8, 0, g);
-  // Neptune figure (stylised bronze)
-  const bronze = mat('#4f5f4a', { metalness: .7, roughness: .45 });
-  const f = new THREE.Group(); f.position.y = 2.9;
-  rbox(.42, .8, .3, .1, bronze, 0, .9, 0, f); rbox(.35, .7, .28, .1, bronze, 0, .35, 0, f);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(.16, 12, 10), bronze); head.position.y = 1.45; f.add(head);
-  const arm = rbox(.1, .6, .1, .04, bronze, .28, 1.3, 0, f); arm.rotation.z = -.4;
-  cyl(.025, .025, 2.2, bronze, 6, .45, 1.6, 0, f);
-  for (const dx of [-.12, 0, .12]){ const p = new THREE.Mesh(new THREE.ConeGeometry(.03, .22, 6), bronze); p.position.set(.45 + dx, 2.75, 0); f.add(p); }
-  g.add(f);
-  // garland & lights around basin
-  for (let i = 0; i < 40; i++){ const a = i / 40 * Math.PI * 2; ctx.bulbs.add(new THREE.Vector3(Math.cos(a) * 2.5 + 0, .85, Math.sin(a) * 2.5).add(ctx._tmpOff || new THREE.Vector3()), .04, '#fff0c0', .2); }
+  const sm = T.stonePhoto([3, 1]);
+  const stone = new THREE.MeshStandardMaterial({ map: sm, color: sm ? '#cfc8bc' : '#9a9284', roughness: .92, side: THREE.DoubleSide });
+  const stoneL = new THREE.MeshStandardMaterial({ map: T.stonePhoto([2, 1]), color: '#e2dccf', roughness: .9, side: THREE.DoubleSide });
+  const bronze = new THREE.MeshStandardMaterial({ color: '#5d8573', metalness: .35, roughness: .5 });          // verdigris bronze
+  const gold = new THREE.MeshStandardMaterial({ color: '#c8a050', metalness: .5, roughness: .4 });
+  const snow = new THREE.MeshStandardMaterial({ color: '#f1f5fb', map: T.snowPhoto([2, 1]), roughness: .95 });
+  const ice = new THREE.MeshStandardMaterial({ color: '#cfe6f6', roughness: .12, metalness: .15, transparent: true, opacity: .72 });
+  const L = (pts, m, seg = 40, y = 0) => { const me = new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, yy]) => new THREE.Vector2(r, yy)), seg), m); me.position.y = y; me.castShadow = me.receiveShadow = true; g.add(me); return me; };
+  const S = (geo, m, x, y, z, sx = 1, sy = 1, sz = 1, parent = g) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.scale.set(sx, sy, sz); me.castShadow = true; parent.add(me); return me; };
+  const sph = new THREE.SphereGeometry(1, 14, 10), cone = new THREE.ConeGeometry(1, 1, 8), tor = (r, t) => new THREE.TorusGeometry(r, t, 8, 48);
+  // two wide steps + basin wall with moulded rim
+  L([[0, 0], [3.35, 0], [3.35, .1], [3.2, .12], [3.2, .2], [0, .2]], stoneL, 48);
+  L([[0, .2], [2.95, .2], [2.95, .34], [2.8, .36], [2.8, .42], [0, .42]], stoneL, 48);
+  L([[0, .42], [2.62, .42], [2.62, .66], [2.55, .74], [2.7, .8], [2.74, .94], [2.5, .96], [2.44, .86], [2.4, .5], [0, .5]], stone, 48);
+  // frozen water + snow patches
+  const water = new THREE.Mesh(new THREE.CircleGeometry(2.42, 48), new THREE.MeshStandardMaterial({ color: '#b9d2e4', roughness: .1, metalness: .2 })); water.rotation.x = -Math.PI / 2; water.position.y = .7; g.add(water);
+  for (let i = 0; i < 9; i++){ const a = i * 2.3, r = .9 + (i % 4) * .4; const p = S(new THREE.CircleGeometry(.5 + (i % 3) * .2, 14), snow, Math.cos(a) * r, .705, Math.sin(a) * r); p.rotation.x = -Math.PI / 2; p.castShadow = false; }
+  S(tor(2.62, .09), snow, 0, .97, 0, 1, 1, 1).rotation.x = Math.PI / 2;                              // snow along the rim
+  // central shaft with lower bowl
+  L([[.0, .5], [.95, .5], [.95, .72], [.72, .86], [.52, 1.1], [.44, 1.5], [.4, 2.0], [.52, 2.08], [.78, 2.18], [1.25, 2.38], [1.52, 2.6], [1.56, 2.72], [1.46, 2.72], [1.38, 2.6], [1.0, 2.5], [.5, 2.42], [0, 2.42]], stone, 40);
+  S(tor(1.56, .05), stoneL, 0, 2.72, 0).rotation.x = Math.PI / 2;
+  S(new THREE.CircleGeometry(1.38, 36), ice, 0, 2.62, 0).rotation.x = -Math.PI / 2;
+  S(sph, snow, 0, 2.66, 0, 1.0, .09, 1.0);
+  // upper shaft + bowl
+  L([[.0, 2.42], [.3, 2.42], [.26, 2.7], [.24, 3.2], [.4, 3.3], [.7, 3.44], [.9, 3.58], [.92, 3.66], [.84, 3.66], [.7, 3.56], [.3, 3.5], [0, 3.5]], stone, 32);
+  S(sph, snow, 0, 3.6, 0, .72, .07, .72);
+  // frozen water jets: icicles falling from the upper bowl to the lower bowl, and from the lower bowl into the basin
+  for (let i = 0; i < 10; i++){ const a = i / 10 * Math.PI * 2, len = .55 + (i % 3) * .18; const c = S(cone, ice, Math.cos(a) * .88, 3.5 - len / 2, Math.sin(a) * .88, .05, len, .05); c.rotation.x = Math.PI; c.castShadow = false; }
+  for (let i = 0; i < 20; i++){ const a = i / 20 * Math.PI * 2 + .1, len = .5 + (i % 4) * .2; const c = S(cone, ice, Math.cos(a) * 1.44, 2.66 - len / 2, Math.sin(a) * 1.44, .05, len, .05); c.rotation.x = Math.PI; c.castShadow = false; }
+  // four dolphin-like spouts on the lower shaft
+  for (let i = 0; i < 4; i++){ const a = i * Math.PI / 2 + Math.PI / 4, d = new THREE.Group(); d.position.set(Math.cos(a) * .5, 1.55, Math.sin(a) * .5); d.rotation.y = -a + Math.PI / 2; g.add(d);
+    S(sph, bronze, 0, 0, .12, .11, .13, .3, d); S(sph, bronze, 0, -.2, .34, .08, .1, .22, d).rotation.x = -.8; S(cone, bronze, 0, -.42, .42, .07, .22, .03, d).rotation.x = .4;   // body, tail, fin
+    S(sph, gold, .05, .03, .3, .02, .02, .02, d); S(sph, gold, -.05, .03, .3, .02, .02, .02, d); }
+  // rocky plinth
+  L([[0, 3.5], [.62, 3.5], [.55, 3.72], [.46, 3.95], [.36, 4.1], [0, 4.1]], stone, 12);
+  // ---- Neptune ----
+  const f = new THREE.Group(); f.position.y = 4.1; g.add(f);
+  S(new THREE.CylinderGeometry(.1, .08, .62, 10), bronze, -.1, .31, 0, 1, 1, 1, f); S(new THREE.CylinderGeometry(.1, .08, .6, 10), bronze, .12, .3, .04, 1, 1, 1, f).rotation.z = -.05;
+  S(sph, bronze, -.1, .04, .08, .1, .05, .17, f); S(sph, bronze, .12, .03, .12, .1, .05, .17, f);                             // feet
+  const cloak = L([[.1, .0], [.26, -.05], [.3, -.35], [.34, -.62], [.0, -.62]], bronze, 20); g.remove(cloak); cloak.position.set(0, .95, 0); cloak.scale.set(1, 1, .8); f.add(cloak);   // drapery at the hips
+  S(sph, bronze, 0, .95, 0, .24, .12, .16, f);                                                                                 // pelvis
+  S(sph, bronze, 0, 1.28, 0, .27, .4, .17, f);                                                                                 // torso
+  for (const sx of [-1, 1]) S(sph, bronze, sx * .3, 1.55, 0, .11, .1, .11, f);                                                  // shoulders
+  const armR = S(new THREE.CylinderGeometry(.07, .06, .62, 10), bronze, .44, 1.78, 0, 1, 1, 1, f); armR.rotation.z = -.32;           // raised arm with trident
+  S(sph, bronze, .53, 2.07, 0, .07, .07, .07, f);
+  const armL = S(new THREE.CylinderGeometry(.07, .06, .62, 10), bronze, -.5, 1.42, .1, 1, 1, 1, f); armL.rotation.z = .7; armL.rotation.x = -.35;
+  S(sph, bronze, -.7, 1.2, .2, .07, .07, .07, f);
+  S(new THREE.CylinderGeometry(.05, .07, .1, 10), bronze, 0, 1.64, 0, 1, 1, 1, f);                                              // neck
+  S(sph, bronze, 0, 1.78, .01, .12, .14, .125, f);                                                                             // head
+  S(cone, bronze, 0, 1.6, .1, .09, .22, .07, f).rotation.x = Math.PI;                                                           // beard
+  S(sph, bronze, 0, 1.82, -.05, .14, .15, .1, f);                                                                              // hair
+  for (let i = 0; i < 5; i++){ const a = -.8 + i * .4; const c = S(cone, gold, Math.sin(a) * .13, 1.98, Math.cos(a) * .1 + .0, .022, .11, .022, f); c.rotation.z = -a * .5; }   // crown
+  // cloak over the back
+  const back = S(sph, bronze, -.02, 1.2, -.14, .3, .55, .06, f); back.rotation.z = .08;
+  // trident
+  S(new THREE.CylinderGeometry(.022, .022, 2.3, 8), bronze, .6, 1.5, 0, 1, 1, 1, f);
+  S(new THREE.BoxGeometry(.4, .04, .04), gold, .6, 2.68, 0, 1, 1, 1, f);
+  for (const dx of [-.18, 0, .18]){ const hgt = dx ? .3 : .42; S(new THREE.CylinderGeometry(.012, .018, hgt, 6), gold, .6 + dx, 2.68 + hgt / 2, 0, 1, 1, 1, f); S(cone, gold, .6 + dx, 2.68 + hgt + .06, 0, .03, .14, .03, f); }
+  // snow on the shoulders, head and crossbar
+  S(sph, snow, -.3, 1.64, 0, .12, .04, .11, f); S(sph, snow, 0, 1.92, -.03, .1, .035, .09, f); S(sph, snow, .6, 2.71, 0, .22, .03, .04, f);
+  // string lights around the lower step and the basin rim (positions in world space come from ctx._tmpOff)
+  for (let i = 0; i < 56; i++){ const a = i / 56 * Math.PI * 2; ctx.bulbs.add(new THREE.Vector3(Math.cos(a) * 2.85, 1.02, Math.sin(a) * 2.85).add(ctx._tmpOff || new THREE.Vector3()), .04, '#fff0c0', .2); }
+  for (let i = 0; i < 12; i++){ const a = i / 12 * Math.PI * 2; ctx.bulbs.add(new THREE.Vector3(Math.cos(a) * 1.5, 2.78, Math.sin(a) * 1.5).add(ctx._tmpOff || new THREE.Vector3()), .035, '#ffe6a8', .2); }
   return g;
 }
 
@@ -359,7 +406,7 @@ export function buildWorld(scene, ctx){
   // Fountain in the square
   ctx._tmpOff = new THREE.Vector3(6, 0, 13);
   const ft = fountain(ctx); ft.position.set(6, 0, 13); scene.add(ft);
-  ctx.colliders.push({ x: 6, z: 13, r: 3 }); ctx.solids.push({ x: 6, z: 13, r: 2.6 });
+  ctx.colliders.push({ x: 6, z: 13, r: 3.6 }); ctx.solids.push({ x: 6, z: 13, r: 3.0 });
 
   // pale hut to the left of the stall (photo) and small trees to the right
   const h1 = marketHut(ctx, { light: true, w: 3.4, snowRoof: false }); h1.position.set(-6.4, 0, -.6); h1.rotation.y = .12; scene.add(h1);
