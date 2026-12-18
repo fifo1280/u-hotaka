@@ -6,7 +6,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildWorld, makeSnow, Bulbs, mergeStatic } from './world.js';
 import { buildStall } from './stall.js';
 import { Tables } from './tables.js';
-import { Character, loadFaces, randomLook, makeHotak, makeDawid, makeFPArms, HOTAK_LOOK } from './characters.js';
+import { Character, loadFaces, randomLook, makeHotak, makeDawid, makeFPArms, HOTAK_LOOK, LOD_CAM } from './characters.js';
 import { Game, RECIPES } from './game.js';
 import { Player } from './player.js';
 import { DAYS } from './story.js';
@@ -82,6 +82,8 @@ function applyPR(){ const pr = Math.max(.5, basePR() * dynScale); renderer.setPi
 function applyGfx(){
   const s = app.settings, q = s.quality;
   renderer.shadowMap.enabled = s.shadows && q !== 'low';
+  renderer.shadowMap.type = q === 'ultra' || q === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;   // v7.3: cheaper filtering below high
+  { const n = rtSamples ? (q === 'ultra' ? 4 : q === 'high' ? 2 : 0) : 0; for (const rt of [composer.renderTarget1, composer.renderTarget2]) if (rt.samples !== n){ rt.samples = n; rt.dispose(); } }
   const sm = q === 'ultra' ? 4096 : q === 'high' ? 2048 : 1024; moon.shadow.mapSize.set(sm, sm); moon.shadow.map?.dispose(); moon.shadow.map = null;
   renderer.shadowMap.needsUpdate = true;
   scene.traverse(o => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; });
@@ -114,7 +116,7 @@ async function build(){
   stall = app.stall = buildStall(scene, ctx);
   app.tables = new Tables(scene, ctx);
   setLoad(58, 'Optimalizujeme scénu…'); await frame();
-  const m = mergeStatic(scene); console.info('merged', m);
+  const m = mergeStatic(scene, new Set([...ctx.glow.map(g => g.m), ctx.skyline].filter(Boolean))); console.info('merged', m);
   setLoad(65, 'Hoťák a Dawid se oblékají…'); await frame();
   hotak = makeHotak(); hotak.group.position.set(-1.2, .18, .4); scene.add(hotak.group);
   dawid = makeDawid(); dawid.group.position.set(2.85, .18, .35); scene.add(dawid.group);
@@ -639,7 +641,7 @@ function loop(){
     else { hotak.update(dt); dawid.update(dt); for (const c of game.customers) c.char.update(dt); }
   }
   updatePeds(dt); ambientGreetings(dt);
-  updateCamera(dt, t);
+  updateCamera(dt, t); LOD_CAM.copy(camera.position);
   if (player?.fp){ const on = app.view === 'game' && player.mode === 'fp'; player.fp.group.visible = on; if (on) player.animateArms(dt, !!game.held); }
   if (renderer.shadowMap.enabled && (frameN++ % 3) === 0) renderer.shadowMap.needsUpdate = true;
   if ((frameN & 7) === 0){ document.body.classList.toggle('in-game', app.view === 'game'); syncLockHint(); }

@@ -2,6 +2,16 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v7.3 – Velká optimalizace
+- Postavy mají o 40–50 % méně trojúhelníků: drobné části (oči, prsty, knoflíky, obočí) mají jednodušší geometrii, aniž by to bylo vidět
+- Lidé v dálce (přes ~11 m) se kreslí zjednodušeným modelem a ti hodně daleko se animují poloviční rychlostí
+- Domy kolem náměstí se už nekreslí po šesti kouscích, ale jednou dávkou
+- Materiály, které se liší jen barvou, se slučují do jednoho (295 → 173 sloučených dávek)
+- Statické části strojů ve stánku a pevné části pohyblivých dílů (klika, koš, vypínač…) se kreslí najednou
+- Světélka na řetězech mají 4× méně polygonů
+- Na střední kvalitě levnější stíny, vyhlazování 2× místo 4× na vysoké kvalitě
+- Výsledek: o 30–50 % méně vykreslovacích volání a o 35–45 % méně trojúhelníků podle toho, kam se díváš
+
 ## v7.2 – Nové textury
 - Nové fotorealistické textury: dřevo stánků, dlažba náměstí, mokrá dlažba, omítka fasád a pískovcové kvádry
 - Textury se teď opakují bez zrcadlení, takže dlažba nevypadá souměrně

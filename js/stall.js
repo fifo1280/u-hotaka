@@ -215,5 +215,9 @@ export function buildStall(scene, ctx){
     const want = door.open ? 1.62 : 0; door.t += (want - door.t) * Math.min(1, dt * 5); door.pivot.rotation.y = door.t;
     door.solid.off = door.t > .6;
   };
+  // v7.3: lift every station's static (already merged) meshes up to the stall, so mergeStatic can batch them with the rest
+  // of the scene by material – clicks use the invisible hit boxes, animated parts stay where they are
+  g.updateMatrix();
+  for (const s of Object.values(stations)){ s.obj.updateMatrix(); for (const m of [...s.obj.children]) if (m.isMesh && m.userData.ml){ m.geometry.applyMatrix4(s.obj.matrix); s.obj.remove(m); m.userData.station = undefined; g.add(m); } }
   return { group: g, stations, slotPos, tools: { scis, scRest, strand, nozzle: strand.position.clone() }, setPosText: t => posObj.userData.anim.setText(t), W, D, sign, door, updateDoor, inside: { x0: -W / 2 + .1, x1: W / 2 - .1, z0: -D / 2 + .1, z1: D / 2 - .1 } };
 }

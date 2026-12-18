@@ -98,6 +98,19 @@ const G = {
   cyl: new THREE.CylinderGeometry(1, 1, 1, 16), cap: new THREE.CapsuleGeometry(1, 1, 4, 10), tor: new THREE.TorusGeometry(1, .3, 8, 24),
   box: new THREE.BoxGeometry(1, 1, 1), cone: new THREE.ConeGeometry(1, 1, 14), plane: new THREE.PlaneGeometry(1, 1), circ: new THREE.CircleGeometry(1, 18),
 };
+// v7.3: size-based geometry LOD – tiny parts (eyes, fingers, buttons…) don't need 500+ triangles each
+const LO = {
+  s5: new THREE.SphereGeometry(1, 6, 4), s8: new THREE.SphereGeometry(1, 8, 6), s12: new THREE.SphereGeometry(1, 12, 8), s16: new THREE.SphereGeometry(1, 16, 12),
+  cap: new THREE.CapsuleGeometry(1, 1, 2, 6), cap8: new THREE.CapsuleGeometry(1, 1, 3, 8), cyl8: new THREE.CylinderGeometry(1, 1, 1, 8), cyl12: new THREE.CylinderGeometry(1, 1, 1, 12),
+  tor: new THREE.TorusGeometry(1, .3, 5, 12), tor16: new THREE.TorusGeometry(1, .3, 6, 16), cone: new THREE.ConeGeometry(1, 1, 6), circ: new THREE.CircleGeometry(1, 10),
+};
+const LOD_SWAP = new Map([
+  [G.sphHi, [[.03, LO.s8], [.06, LO.s12], [.115, G.sph]]], [G.sph, [[.012, LO.s5], [.03, LO.s8], [.06, LO.s12], [.1, LO.s16]]], [G.sphLo, [[.012, LO.s5]]],
+  [G.cap, [[.015, LO.cap], [.04, LO.cap8]]], [G.cyl, [[.035, LO.cyl8], [.07, LO.cyl12]]], [G.tor, [[.04, LO.tor], [.08, LO.tor16]]], [G.cone, [[.015, LO.cone]]], [G.circ, [[.012, LO.circ]]],
+]);
+const _sv = new THREE.Vector3();
+const lodGeo = (geo, m, k = 1) => { const t = LOD_SWAP.get(geo); if (!t || !m) return geo; _sv.setFromMatrixScale(m); const sc = (geo === G.cap || geo === G.cyl ? Math.max(_sv.x, _sv.z) : Math.max(_sv.x, _sv.y, _sv.z))  * k;   /* capsules/cylinders by radius */ for (const [lim, g] of t) if (sc < lim) return g; return geo; };
+export const LOD_CAM = new THREE.Vector3(0, 1.6, 10);
 const tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler();
 const TF = (p = V(), r = [0, 0, 0], s = V(1, 1, 1)) => new THREE.Matrix4().compose(p, tmpQ.setFromEuler(tmpE.set(r[0], r[1], r[2])), s);
 
@@ -105,6 +118,11 @@ class Builder {
   constructor(){ this.list = []; }
   // bone: index or fn(x,y,z) → [[bone, w], ...]; o: { tile, jit, deform(v) }
   add(geo, color, bone, m, o = {}){
+    if (this.lo){ const sc = m ? m.getMaxScaleOnAxis() : 1;   // far-LOD copy: drop sub-5mm details, coarser primitives
+      if (!(LOD_SWAP.has(geo) && sc < .0055)) this.lo.push(this._geo(LOD_SWAP.has(geo) ? lodGeo(geo, m, .35) : geo, color, bone, m, o)); }
+    this.list.push(this._geo(lodGeo(geo, m), color, bone, m, o)); return this;
+  }
+  _geo(geo, color, bone, m, o){
     const g = geo.clone();
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
     if (!g.index){ const n = g.attributes.position.count, idx = []; for (let i = 0; i < n; i++) idx.push(i); g.setIndex(idx); }
@@ -130,7 +148,7 @@ class Builder {
     g.setAttribute('color', new THREE.BufferAttribute(ca, 3));
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
     g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
-    this.list.push(g); return this;
+    return g;
   }
   merge(){ return mergeGeometries(this.list); }
 }
@@ -200,7 +218,8 @@ const PARENT = { hips: 'root', spine: 'hips', chest: 'spine', neck: 'chest', hea
 
 // ---------- the person builder ----------
 function buildPerson(L, o = {}){
-  const B = new Builder(), F = L.female, W = L.girth, child = L.age === 'child';
+  const B = new Builder(); if (!o.noLod) B.lo = [];
+  const F = L.female, W = L.girth, child = L.age === 'child';
   const SH = (F ? .15 : .168) * Math.max(.95, W * .98) + (['puffer', 'ski', 'parka'].includes(L.top.type) ? .02 : 0);
   const HX = .088 * (F ? 1.05 : 1);
   const HR = .104;               // head radius
@@ -430,9 +449,11 @@ function buildPerson(L, o = {}){
   const mesh = new THREE.SkinnedMesh(geo, charMaterial());
   mesh.add(bones[0]); mesh.updateMatrixWorld(true);
   mesh.bind(new THREE.Skeleton(bones));
-  mesh.castShadow = true;
-  if (L.photo != null && FACE.mat){ const fm = new THREE.SkinnedMesh(faceGeo(L.photo, HC, HR, headDeform), FACE.mat); fm.bind(mesh.skeleton, mesh.bindMatrix); fm.frustumCulled = false; fm.renderOrder = 3; mesh.add(fm); mesh.userData.face = fm; }
-  return { mesh, bones, child };
+  mesh.castShadow = true; mesh.boundingSphere = geo.boundingSphere.clone();   // skip the costly skinned bounds pass
+  let lo = null;
+  if (B.lo){ const lg = mergeGeometries(B.lo); lo = new THREE.SkinnedMesh(lg, charMaterial()); lo.bind(mesh.skeleton, mesh.bindMatrix); lo.boundingSphere = geo.boundingSphere.clone(); lo.castShadow = true; lo.visible = false; }
+  if (L.photo != null && FACE.mat){ const fm = new THREE.SkinnedMesh(faceGeo(L.photo, HC, HR, headDeform), FACE.mat); fm.bind(mesh.skeleton, mesh.bindMatrix); fm.boundingSphere = new THREE.Sphere(V(0, 1.65, 0), .5); fm.renderOrder = 3; mesh.add(fm); mesh.userData.face = fm; }
+  return { mesh, bones, child, lo };
 }
 
 // fursuit: big plush head with muzzle, cartoon eyes, ears, cheek fluff + a tail
@@ -567,10 +588,12 @@ export class Character {
   constructor(L, opts = {}){
     this.look = L; this.name = opts.name || '';
     if (L.gloves && L.mittens == null) L.mittens = chance(.5);
-    const { mesh, bones, child } = buildPerson(L, opts);
+    const { mesh, bones, child, lo } = buildPerson(L, opts);
     this.mesh = mesh; this.b = Object.fromEntries(BONES.map((n, i) => [n, bones[i]]));
     this.rest = Object.fromEntries(BONES.map((n, i) => [n, bones[i].position.clone()]));
     const g = this.group = new THREE.Group(); const root = this.root = new THREE.Group(); g.add(root); root.add(mesh);
+    this.lo = lo; this.far = false; this._acc = 0; this._odd = Math.random() < .5; if (lo) root.add(lo);
+    if (mesh.userData.face) root.add(mesh.userData.face);   // the photo face stays on the far LOD too
     root.scale.setScalar(L.height);
     if (child) this.b.head.scale.setScalar(1.18);
     this.t = Math.random() * 10; this.ph = Math.random() * 6; this.walk = 0; this.speaking = 0; this.emote = null; this.emoteT = 0; this.blink = 2 + Math.random() * 3;
@@ -580,10 +603,14 @@ export class Character {
     if (!opts.noBlob){ const bl = new THREE.Mesh(G.plane, blobMat()); bl.rotation.x = -Math.PI / 2; bl.position.y = .012; bl.scale.set(.62, .5, 1); bl.renderOrder = 2; bl.userData.blob = true; g.add(bl); this.blob = bl; }
     g.traverse(o => { o.userData.char = this; });
   }
-  shadows(on){ this.mesh.castShadow = on; }
+  shadows(on){ this.mesh.castShadow = on; if (this.lo) this.lo.castShadow = on; }
   say(d = 2){ this.speaking = Math.max(this.speaking, d); }
   setEmote(e, d = 2.5){ this.emote = e; this.emoteT = d; }
   update(dt){
+    // distance LOD (camera position from the last frame): low-poly mesh past ~11 m, half-rate animation past ~24 m
+    if (this.lo){ const e = this.group.matrixWorld.elements, dx = e[12] - LOD_CAM.x, dz = e[14] - LOD_CAM.z, d2 = dx * dx + dz * dz;
+      const far = this.far ? d2 > 100 : d2 > 144; if (far !== this.far){ this.far = far; this.mesh.visible = !far; this.lo.visible = far; }
+      if (d2 > 576){ this._acc += dt; this._odd = !this._odd; if (this._odd) return; dt = this._acc; this._acc = 0; } else this._acc = 0; }
     this.t += dt; const t = this.t, w = Math.min(1.3, this.walk), b = this.b;
     if (w > .02) this.ph += dt * (2.2 + w * 6.2);
     const p = this.ph, s = Math.sin(p);

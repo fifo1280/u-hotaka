@@ -35,7 +35,7 @@ export class Bulbs {
       sh.uniforms.uTime = uT; sh.uniforms.uBright = uB;
       sh.vertexShader = 'uniform float uTime;\nuniform float uBright;\nattribute vec2 aTw;\n' + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n vColor *= uBright * (1.0 - aTw.y + aTw.y * (0.5 + 0.5 * sin(uTime * 2.2 + aTw.x)));');
     };
-    const geo = new THREE.SphereGeometry(1, 8, 6);
+    const geo = new THREE.IcosahedronGeometry(1, 0);
     this.tw = new Float32Array(max * 2);
     geo.setAttribute('aTw', new THREE.InstancedBufferAttribute(this.tw, 2));
     this.mesh = new THREE.InstancedMesh(geo, this.mat, max);
@@ -62,20 +62,41 @@ export class Bulbs {
 }
 
 // Merge all static meshes that share a material into one mesh each (massively fewer draw calls)
-export function mergeStatic(root){
+// v7.3: materials that differ only in colour are folded into ONE vertex-coloured material (hundreds → a few dozen draw calls);
+// `keep` = materials changed at runtime (glowing windows, skyline…) that must stay untouched
+const BAKED = new Map();
+const qR = v => v == null ? v : Math.round(v * 5) / 5, qM = v => v == null ? v : Math.round(v * 4) / 4;   // roughness/metalness quantised for batching
+const matKey = m => [m.type, m.map?.uuid, m.emissive?.getHexString(), m.emissiveIntensity, m.emissiveMap?.uuid, qR(m.roughness), qM(m.metalness), m.transparent, m.opacity, m.side, m.alphaTest, m.toneMapped,
+  m.depthWrite, m.depthTest, m.normalMap?.uuid, m.bumpMap?.uuid, m.bumpScale, m.roughnessMap?.uuid, m.metalnessMap?.uuid, m.alphaMap?.uuid, m.aoMap?.uuid, m.fog, m.blending, m.flatShading, m.polygonOffset, m.polygonOffsetFactor, m.wireframe, m.envMapIntensity].join('|');
+export function mergeStatic(root, keep = new Set()){
   root.updateMatrixWorld(true);
   const groups = new Map(), remove = [];
+  const bakeable = m => !keep.has(m) && m.color && !m.vertexColors && !m.isShaderMaterial && m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile && !m.userData.noBake;
+  const put = (m, cast, g) => {
+    let k, mm = m;
+    if (bakeable(m)){
+      k = 'B' + matKey(m); if (!BAKED.has(k)){ const c = m.clone(); c.color.set('#ffffff'); c.vertexColors = true; if (c.roughness != null){ c.roughness = qR(c.roughness); c.metalness = qM(c.metalness); } BAKED.set(k, c); } mm = BAKED.get(k);
+      const n = g.attributes.position.count, ca = new Float32Array(n * 3); for (let i = 0; i < n; i++){ ca[i * 3] = m.color.r; ca[i * 3 + 1] = m.color.g; ca[i * 3 + 2] = m.color.b; }
+      g.setAttribute('color', new THREE.BufferAttribute(ca, 3));
+    } else k = m.uuid;
+    k += cast ? 's' : '';
+    if (!groups.has(k)) groups.set(k, { mat: mm, cast, geos: [] }); groups.get(k).geos.push(g); };
   root.traverse(o => {
-    if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material) || !o.visible || !o.material.visible) return;
-    for (let p = o; p; p = p.parent) if (p.userData.dynamic || p.userData.station) return;
-    const k = o.material.uuid + (o.castShadow ? 's' : '');
-    if (!groups.has(k)) groups.set(k, { mat: o.material, cast: o.castShadow, geos: [] });
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.visible) return;
+    const multi = Array.isArray(o.material);
+    if (multi ? !o.geometry.groups.length || o.material.some(m => !m.visible) : !o.material.visible) return;
+    for (let p = o; p; p = p.parent) if (p.userData.dynamic || p.userData.station || p.userData.char) return;
     let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
     for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a);
     if (!g.attributes.normal) g.computeVertexNormals();
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
     g.applyMatrix4(o.matrixWorld);
-    groups.get(k).geos.push(g); remove.push(o);
+    if (multi){   // v7.3: split multi-material meshes (building bodies: 6 draw calls each) per material group
+      for (const gr of o.geometry.groups){ const sub = new THREE.BufferGeometry(), end = Math.min(gr.start + gr.count, g.attributes.position.count);
+        for (const a of ['position', 'normal', 'uv']){ const at = g.attributes[a]; sub.setAttribute(a, new THREE.BufferAttribute(at.array.slice(gr.start * at.itemSize, end * at.itemSize), at.itemSize)); }
+        put(o.material[gr.materialIndex], o.castShadow, sub); }
+    } else put(o.material, o.castShadow, g);
+    remove.push(o);
   });
   for (const o of remove) o.parent.remove(o);
   let n = 0;
@@ -100,7 +121,29 @@ export function mergeLocal(obj){
     g.applyMatrix4(inv.clone().multiply(o.matrixWorld)); groups.get(k).geos.push(g); remove.push(o);
   });
   for (const o of remove) o.parent.remove(o);
-  for (const { mat, geos } of groups.values()){ const m = new THREE.Mesh(mergeGeometries(geos), mat); m.receiveShadow = true; obj.add(m); }
+  for (const { mat, geos } of groups.values()){ const m = new THREE.Mesh(mergeGeometries(geos), mat); m.receiveShadow = true; m.userData.ml = true; obj.add(m); }
+  // v7.3: also batch the rigid insides of every animated part (crank, basket, switch…) – the part still moves as one;
+  // nested animated parts, hidden pieces and parts the game addresses child-by-child stay untouched
+  for (const [key, v] of Object.entries(obj.userData.anim || {})){
+    if (!v || !v.isObject3D || v.isMesh || ['roller', 'cones', 'spoons'].includes(key)) continue;
+    v.updateMatrixWorld(true); const vi = v.matrixWorld.clone().invert(), gr = new Map();
+    v.traverse(o => {
+      if (o === v || !o.isMesh || o.isInstancedMesh || Array.isArray(o.material) || anim.has(o) || !o.visible) return;
+      for (let p = o.parent; p && p !== v; p = p.parent) if (anim.has(p) || !p.visible) return;
+      if (!gr.has(o.material)) gr.set(o.material, []); gr.get(o.material).push(o);
+    });
+    for (const [mat, list] of gr){
+      if (list.length < 2) continue;
+      const geos = list.map(o => { let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+        for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a);
+        if (!g.attributes.normal) g.computeVertexNormals();
+        if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+        return g.applyMatrix4(vi.clone().multiply(o.matrixWorld)); });
+      const merged = mergeGeometries(geos); if (!merged) continue;
+      for (const o of list) o.parent.remove(o);
+      const m = new THREE.Mesh(merged, mat); m.castShadow = list[0].castShadow; m.receiveShadow = true; v.add(m);
+    }
+  }
   return obj;
 }
 
