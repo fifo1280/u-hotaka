@@ -808,19 +808,21 @@ export const PEOPLE = { data: null, tex: [], geo: [], used: [] };
 const NO_MIRROR = new Set(['man_puffer_black', 'man_northface_style', 'woman_ski_jacket', 'woman_senior_coat']);
 export async function loadPeople(){
   try {
-    const data = await fetch('assets/people/people.json?v=1').then(r => r.json());
+    const data = await fetch('assets/people/people.json?v=2').then(r => r.json());
     const ld = new THREE.TextureLoader();
     PEOPLE.tex = await Promise.all(data.map(p => new Promise(res => ld.load(`assets/people/${p.k}.webp?v=1`, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; res(t); }, undefined, () => res(null)))));
     if (PEOPLE.tex.some(t => !t)) throw new Error('missing photo');
     PEOPLE.data = data; PEOPLE.used = data.map(() => 0);
   } catch (e){ console.warn('people photos unavailable', e); PEOPLE.data = null; }
 }
+export function crewDecal(id){ const i = PEOPLE.data ? PEOPLE.data.findIndex(p => p.crew === id) : -1; return i < 0 ? null : i; }
 // pick a photo person that fits the wanted age / sex; the least used ones first so duplicates stay rare
 export function pickPerson(o = {}){
   const D = PEOPLE.data; if (!D) return null;
-  let c = D.map((p, i) => i).filter(i => (o.female == null || !!D[i].f === !!o.female) && (o.age == null || D[i].a === o.age));
-  if (!c.length) c = D.map((p, i) => i).filter(i => o.female == null || !!D[i].f === !!o.female);
-  if (!c.length) c = D.map((p, i) => i);
+  const all = D.map((p, i) => i).filter(i => !D[i].crew);   // the crew's photos belong to them only
+  let c = all.filter(i => (o.female == null || !!D[i].f === !!o.female) && (o.age == null || D[i].a === o.age));
+  if (!c.length) c = all.filter(i => o.female == null || !!D[i].f === !!o.female);
+  if (!c.length) c = all;
   const m = Math.min(...c.map(i => PEOPLE.used[i])); c = c.filter(i => PEOPLE.used[i] <= m + 1);
   const i = pick(c); PEOPLE.used[i]++; return i;
 }

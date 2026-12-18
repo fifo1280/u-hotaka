@@ -2,6 +2,10 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v9.1
+- **Parta z tvých fotek**: Calin, Ace, Bryce a Ben jsou teď fotkové postavy s obličeji z tvých fotek – Calin v černé péřovce, Ace v kožené bundě s kloboukem, Bryce v péřovce s kšiltovkou, Ben v tmavomodrém bomberu
+- Jejich fotky dostanou jen oni, nikdo jiný z davu je mít nemůže
+
 ## v9.0
 - **Lidé z fotek**: chodci i běžní zákazníci jsou nově 20 vyříznutých fotek skutečných lidí v zimním oblečení (místo 3D panáčků)
 - Postavy mají objem – z boku nejsou placaté, tělo je „nafouknuté“ podle obrysu
