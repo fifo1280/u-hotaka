@@ -1,4 +1,4 @@
-// Table maintenance: people leave a mess on the bistro tables (wipe it), sometimes a table breaks (stand it up and screw the leg back on)
+// Table maintenance: sometimes a table breaks (stand it up and screw the leg back on). Wiping tables was removed in v8.0.
 import * as THREE from 'three';
 import * as T from './textures.js';
 import { Audio } from './audio.js';
@@ -63,9 +63,9 @@ export class Tables {
   event(game){
     const ok = this.list.filter(t => t.state === 'ok'); if (!ok.length || this.list.filter(t => t.state !== 'ok').length >= 2) return;
     const tb = ok[(Math.random() * ok.length) | 0];
-    const now = performance.now() / 1000, canBreak = now - (this.lastBreak ?? -1e9) > 300 && Math.random() < .15;   // a table breaks rarely: max once per 5 min
-    if (!canBreak){ tb.state = 'mess'; this.fillMess(tb); game.app.toast('🧽 Někdo nechal bordel na stole – jdi uklidit!', 'gold'); }
-    else { this.lastBreak = now; this.breakTable(tb); game.app.toast('💥 Někdo rozbil stůl! Vezmi nářadí a oprav ho', 'bad', 6); Audio.play('bell'); game.dawidSay?.([['Hoťák! Stolik się przewrócił, napraw go!', 'Hoťáku! Stolek se převrátil, oprav ho!']][0]); }
+    // v8.0: no more wiping tables – only a rare broken table (max once per 5 min)
+    const now = performance.now() / 1000; if (now - (this.lastBreak ?? -1e9) < 300 || Math.random() > .35) return;
+    { this.lastBreak = now; this.breakTable(tb); game.app.toast('💥 Někdo rozbil stůl! Vezmi nářadí a oprav ho', 'bad', 6); Audio.play('bell'); game.dawidSay?.([['Hoťák! Stolik się przewrócił, napraw go!', 'Hoťáku! Stolek se převrátil, oprav ho!']][0]); }
   }
   interactables(){ return this.list.filter(t => t.state !== 'ok').map(t => ({ kind: 'table', tb: t, key: t.key, p: new THREE.Vector3(t.x, .9, t.z), reach: 2.8, rad: .7, x: t.x, z: t.z })); }
   options(t, game, add){

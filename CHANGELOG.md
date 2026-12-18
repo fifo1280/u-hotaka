@@ -2,6 +2,14 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v8.0
+- Churros těsto z lisu teče plynule podle točení pákou. Vytlačuje se z trysky, prohýbá se vlastní vahou a na pultu se položí a teče dál. Už to není rovná tyčka.
+- Táta:
+  - Churros dělá jako ty. Nejdřív jde k lisu, točí pákou (je vidět, jak teče těsto a jak se točí páka), pak ustřihne a smaží.
+  - Jedna jeho várka jsou taky 3 porce: 1 dá na výdej a 2 nechá v cukru.
+- Utírání stolů je pryč. Zůstalo jen občasné rozbití stolu.
+- Oprava: těsto z lisu se už neslučuje s pevnými objekty stánku, dřív kvůli tomu někdy vůbec nebylo vidět.
+
 ## v7.9
 - Misky s dipy:
   - Mají fototextury od Gemini: tmavá a bílá čokoláda, Nutella, Oreo krém s drobky a karamel.

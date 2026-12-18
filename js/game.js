@@ -454,8 +454,8 @@ export class Game {
       A.a.rotation.x = open; A.b.rotation.x = -open;
       if (k >= .53 && !cut){ cut = true; Audio.play('snip'); if (this.settings.vibe) navigator.vibrate?.(20);
         const p0 = strand.position.clone(), r0 = strand.rotation.z;
-        this.tween(.5, t => { strand.position.set(p0.x + .03 + t * (-1.92 - p0.x - .12), p0.y + .04 * Math.sin(t * Math.PI) - t * .2, p0.z); strand.rotation.z = r0 - t * .9; strand.rotation.y = t * 1.5; strand.scale.set(len * (1 - t * .5), 1, 1); },
-          () => { strand.visible = false; strand.position.copy(nozzle); strand.rotation.set(0, 0, 0); this.extrude(q); }); }
+        this.tween(.5, t => { strand.position.set(p0.x + .03 + t * (-1.92 - p0.x - .12), p0.y + .04 * Math.sin(t * Math.PI) - t * .2, p0.z); strand.rotation.z = r0 - t * .9; strand.rotation.y = t * 1.5; strand.scale.setScalar(1 - t * .35); },
+          () => { strand.visible = false; strand.position.copy(nozzle); strand.rotation.set(0, 0, 0); strand.scale.setScalar(1); this.extrude(q); }); }
     });
   }
   // --- small machine animations driven by doBusy progress
@@ -929,7 +929,9 @@ export class Game {
     { // dough strand grows out of the nozzle while cranking
       const T_ = this.stall.tools;
       if (T_ && !this.cutting){ const on = this.crankOn && this.crankMode !== 'screw' && this.crankProg > .02; T_.strand.visible = on;
-        if (on){ const len = .1 + Math.min(1.1, this.crankProg) * .3; T_.strand.scale.set(len, 1, 1); T_.strand.rotation.z = -Math.min(1.1, len * 2.4) + Math.sin(this.time * 6) * .02; } }
+        if (on) T_.strand.userData.shape(.02 + Math.min(1.1, this.crankProg) * .36, this.time);
+        else if (this.dadPress != null && !this.crankOn){ T_.strand.visible = this.dadPress > .02; T_.strand.userData.shape(.02 + Math.min(1.1, this.dadPress) * .36, this.time);   // dad cranks the press too
+          pan_.crank.rotation.x += dt * 5; rack.position.y += (.66 - Math.min(1.1, this.dadPress) * .2 - rack.position.y) * Math.min(1, dt * 12); } }
     }
     if (this.hold){
       const h = this.hold, rate = h.kind === 'pan' ? .55 : .5; h.q += dt * rate;
@@ -1063,7 +1065,7 @@ export class Game {
   // dad cooks the orders on his own (co-op): picks an unserved order, works at the right station and leaves the dish at the pass
   dawidCooking(dt){
     const d = this.dawid, K = this.k;
-    if (!this.dawidCook || this.restocking > 0 || K.jam > 0){ if (this.job){ this.job = null; d.working = false; d.goal = d.home.clone(); } return; }
+    if (!this.dawidCook || this.restocking > 0 || K.jam > 0){ this.dadPress = null; if (this.job){ this.job = null; d.working = false; d.goal = d.home.clone(); } return; }
     if (!this.job){
       this.jobT = (this.jobT || 0) - dt; if (this.jobT > 0) return;
       const free = this.slots.findIndex(x => !x); if (free < 0) return;
@@ -1075,19 +1077,27 @@ export class Game {
       if (want.type === 'churros') K.fryOn = true; else if (want.type === 'poffertjes') K.panOn = true;
       const fromStock = want.type === 'churros' && K.stock?.n > 0;
       this.job = { o: want, t: 0, dur: fromStock ? 6 : { churros: 22, poffertjes: 20, apfelkrapfen: 7, kakao: 9 }[want.type] * (this.k.jam > 0 ? 2 : 1), out: false, fromStock };
-      if (fromStock) d.goal = new THREE.Vector3(this.stall.stations.sugar.x, 0, -.5);
-      d.goal = new THREE.Vector3(THREE.MathUtils.clamp(S.x, -2.9, 2.9), 0, -.5);
+      d.goal = new THREE.Vector3(THREE.MathUtils.clamp(fromStock ? this.stall.stations.sugar.x : S.x, -2.9, 2.9), 0, -.5);
+      if (want.type === 'churros' && !fromStock){ this.job.press = 0; d.goal = new THREE.Vector3(-2.55, 0, -.5); }   // first the press
       if (Math.random() < .5) this.dawidSay(['Robię, robię!', 'Dělám, dělám!']);
       return;
     }
     const j = this.job; j.t += dt;
     const near = Math.hypot(d.group.position.x - d.goal.x, d.group.position.z - d.goal.z) < .25; d.working = near && !j.out;
+    if (j.press != null){   // dad presses the dough: the strand flows out while he cranks, then he snips it into the fryer
+      if (j.t > j.dur * .7) j.t = j.dur * .7;   // the clock waits for the pressing
+      if (near && !this.crankOn && !this.cutting){ j.press += dt / 4.5; this.dadPress = j.press;
+        if (j.press >= 1.05){ this.dadPress = null; j.press = null; Audio.play('snip'); const T_ = this.stall.tools; if (T_) T_.strand.visible = false; j.t = Math.min(j.t, j.dur * .35); d.goal = new THREE.Vector3(THREE.MathUtils.clamp(this.stall.stations.fryer.x, -2.9, 2.9), 0, -.5); } }
+      else this.dadPress = null;
+      return;
+    }
     if (!j.out && j.t > j.dur * .8){ j.out = true; d.working = false; d.goal = new THREE.Vector3(-1.2, 0, .45); }
     if (j.t >= j.dur){
       const free = this.slots.findIndex(x => !x); if (free < 0) return;
       const o = j.o; if (o.type === 'apfelkrapfen'){ K.krapfen -= 3; this.updateKrapfen(); }
       let q = (PERF[0] + PERF[1]) / 2 + rand(-.06, .06), size = 1;
       if (j.fromStock && K.stock){ q = K.stock.q; size = K.stock.size; if (--K.stock.n <= 0) K.stock = null; }
+      else if (o.type === 'churros'){ if (K.stock) K.stock.n += 2; else K.stock = { n: 2, q, size }; }   // a batch is 3 portions: 1 to the pass, 2 stay in the sugar
       this.slots[free] = { type: o.type, v: o.v, sugar: true, cone: true, q, size, dad: true }; this.syncSlotMeshes();
       Audio.play('click'); this.app.toast(`👨 Táta dodal na výdej: ${MENU[o.type].icon} ${itemLabel(o).replace(/<[^>]+>/g, '')}`, 'good');
       this.job = null; this.jobT = rand(2, 4); d.working = false; d.goal = d.home.clone(); this._sig = '';

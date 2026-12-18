@@ -18,15 +18,35 @@ const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); 
 const plate = (g, text, w, h, x, y, z, ry = 0, bg = '#1a1a1a', fg = '#eee') => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: T.labelTexture(text, bg, fg, 256, Math.round(256 * h / w), '700 30px Arial') })); m.position.set(x, y, z); m.rotation.y = ry; g.add(m); return m; };
 
 // star-shaped (ridged) churros profile along the y axis
-export function starGeo(r = .013, len = 1){
-  const g = new THREE.CylinderGeometry(r, r, len, 12, 1); const p = g.attributes.position;
+export function starGeo(r = .013, len = 1, hs = 1){
+  const g = new THREE.CylinderGeometry(r, r, len, 12, hs); const p = g.attributes.position;
   for (let i = 0; i < p.count; i++){ const x = p.getX(i), z = p.getZ(i), l = Math.hypot(x, z); if (l < 1e-5) continue; const k = Math.round(Math.atan2(z, x) / (Math.PI / 6)); if (((k % 2) + 2) % 2){ p.setX(i, x * .7); p.setZ(i, z * .7); } }
   g.computeVertexNormals(); return g;
 }
 // dough strand that grows out of the press nozzle (along +x, droops while it gets longer)
+// v8.0: the strand is a bendable tube – it grows with the cranking and flows down under its own weight
 export function doughStrand(){
-  const g = new THREE.Group(), geo = starGeo(.014, 1); geo.rotateZ(-Math.PI / 2); geo.translate(.5, 0, 0);
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#f6dfae', emissive: '#4a3010', emissiveIntensity: .35, roughness: .7 })); m.castShadow = true; g.add(m); g.visible = false; return g;
+  const g = new THREE.Group(), N = 28, geo = starGeo(.014, 1, N);
+  const p = geo.attributes.position, base = Float32Array.from(p.array);   // base: y = -.5..5 along the strand, x/z = cross-section
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#f6dfae', emissive: '#4a3010', emissiveIntensity: .35, roughness: .7 })); m.castShadow = true; m.frustumCulled = false; g.add(m); g.visible = false; g.userData.dynamic = true;   // never merged into static batches
+  const cx = new Float32Array(N + 1), cy = new Float32Array(N + 1), th = new Float32Array(N + 1);
+  // len in metres; t = time (for the little wobble of the hanging end)
+  g.userData.shape = (len, t = 0) => {
+    const ds = len / N; let x = 0, y = 0;
+    for (let j = 0; j <= N; j++){
+      const s = j * ds, a = Math.min(1.5, 1.6 * Math.pow(s / .32, 1.7)) + (s > .12 ? Math.sin(t * 3.1 + s * 9) * .03 * (s / len) : 0);   // droops more the further from the nozzle
+      const lie = y <= -.135;   // reached the counter: the dough lies down and keeps flowing along it
+      th[j] = lie ? 0 : a; cx[j] = x; cy[j] = y; x += Math.cos(th[j]) * ds; y = Math.max(-.135, y - Math.sin(th[j]) * ds);
+    }
+    for (let i = 0; i < p.count; i++){
+      const by = base[i * 3 + 1], bx = base[i * 3], bz = base[i * 3 + 2];
+      const u = (by + .5) * N, j = Math.min(N, Math.max(0, Math.round(u))), a = th[j];
+      const taper = j === N ? .85 : 1;   // rounded-ish tip
+      p.setXYZ(i, cx[j] + Math.sin(a) * bx * taper, cy[j] + Math.cos(a) * bx * taper, bz * taper);
+    }
+    p.needsUpdate = true; geo.computeVertexNormals();
+  };
+  g.userData.shape(.1); return g;
 }
 // kitchen scissors – built in the cutting pose: blades point to -z and open/close in the y-z plane
 export function scissors(){
