@@ -2,6 +2,10 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v8.2
+- Opraveny knoflíky plynu u pánve na lívanečky. Při zapalování se každý otáčí kolem své osy. Dřív se slily do jednoho kusu a točily se divně.
+- Tabule s menu jsou posunuté víc ven a dopředu. Už je nezakrývá sloupek stánku ani tyč praporu, takže je vidět celé menu.
+
 ## v8.1
 - Skutečné fotky jídla (churros, poffertjes, Apfelkrapfen, horká čokoláda) na plakátech na pultu, v menu i na praporech.
 - Menu jsou teď křídové tabule se žlutými nadpisy a bílým písmem.

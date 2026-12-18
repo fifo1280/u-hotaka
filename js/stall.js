@@ -116,8 +116,8 @@ export function buildStall(scene, ctx){
   // menu boards
   const menuL = T.menuBoardTexture('SÜSSES MENÜ', [{ name: 'CHURROS', img: 'churros', rows: [['mit Zucker', '5,00 €'], ['+ Dip (Schoko, Nutella…)', '+1,00 €']] }, { name: 'TRINKEN', img: 'kakao', rows: [['Heiße Schokolade', '3,50 €']] }]);
   const menuR = T.menuBoardTexture('SÜSSES MENÜ', [{ name: 'POFFERTJES', img: 'poffertjes', rows: [['Puderzucker & Butter', '5,00 €'], ['Nutella / Erdbeeren', '5,50 €']] }, { name: 'APFELKRAPFEN', img: 'apfelkrapfen', rows: [['3 Stück, Zimtzucker', '4,50 €']] }]);
-  const mb = (t, x, ry) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.72, 1.0, .04), [darker, darker, darker, darker, new THREE.MeshStandardMaterial({ map: t.map, emissive: '#fff7e6', emissiveMap: t.map, emissiveIntensity: .35 }), darker]); m.position.set(x, 1.72, D / 2 + .16); m.rotation.y = ry; g.add(m); };
-  mb(menuL, -W / 2 - .3, .12); mb(menuR, W / 2 + .3, -.12);
+  const mb = (t, x, ry) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.72, 1.0, .04), [darker, darker, darker, darker, new THREE.MeshStandardMaterial({ map: t.map, emissive: '#fff7e6', emissiveMap: t.map, emissiveIntensity: .35 }), darker]); m.position.set(x, 1.72, D / 2 + .28); m.rotation.y = ry; g.add(m); };
+  mb(menuL, -W / 2 - .58, .12); mb(menuR, W / 2 + .58, -.12);
   // flags
   const pole = cyl(.03, .03, 3.4, mat('#6a6a6a', { metalness: .6 }), 6); pole.rotation.z = -.55; pole.position.set(W / 2 + .9, 3.4, D / 2 + .2); g.add(pole);
   const fl = banner(ctx, T.bannerTexture('POFFERTJES', '#e04a1a', 'poffertjes'), .8, 1.35); fl.position.set(W / 2 + 1.55, 3.6, D / 2 + .2); fl.rotation.z = -.4; g.add(fl);

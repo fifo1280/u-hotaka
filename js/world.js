@@ -125,7 +125,7 @@ export function mergeLocal(obj){
   // v7.3: also batch the rigid insides of every animated part (crank, basket, switch…) – the part still moves as one;
   // nested animated parts, hidden pieces and parts the game addresses child-by-child stay untouched
   for (const [key, v] of Object.entries(obj.userData.anim || {})){
-    if (!v || !v.isObject3D || v.isMesh || ['roller', 'cones', 'spoons'].includes(key)) continue;
+    if (!v || !v.isObject3D || v.isMesh || ['roller', 'cones', 'spoons', 'knobs'].includes(key)) continue;
     v.updateMatrixWorld(true); const vi = v.matrixWorld.clone().invert(), gr = new Map();
     v.traverse(o => {
       if (o === v || !o.isMesh || o.isInstancedMesh || Array.isArray(o.material) || anim.has(o) || !o.visible) return;
