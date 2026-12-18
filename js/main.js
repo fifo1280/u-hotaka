@@ -12,7 +12,7 @@ import { Player } from './player.js';
 import { DAYS } from './story.js';
 import { FLAGS, MENU } from './dialogue.js';
 import { TTS } from './tts.js';
-import { loadPhotos as T_loadPhotos } from './textures.js';
+import { loadPhotos as T_loadPhotos, setTexScale as T_setTexScale, setPersistCanvases as T_setPersist } from './textures.js';
 import { Audio } from './audio.js';
 import { Auth } from './auth.js';
 import { RARES, RARITY, CATS } from './rares.js';
@@ -107,6 +107,7 @@ async function build(){
   setLoad(10, 'Dláždíme Untermarkt…'); await frame();
   bulbs = ctx.bulbs = new Bulbs(scene, 6000);
   await Promise.all([T_loadPhotos(), loadFaces()]);
+  T_setTexScale(isTouch ? .6 : app.settings.quality === 'low' ? .6 : 1); T_setPersist(isTouch);
   buildWorld(scene, ctx);
   setLoad(45, 'Stavíme stánek U Hoťáka…'); await frame();
   stall = app.stall = buildStall(scene, ctx);

@@ -3,6 +3,20 @@ import * as THREE from 'three';
 
 export let maxAniso = 4;
 export function setAniso(a){ maxAniso = a; }
+// texture resolution scale (phones/tablets: .5 – iOS runs out of GPU memory with full-size facades → black walls)
+export let texScale = 1;
+export function setTexScale(s){ texScale = s; }
+// iOS: 2D canvases can be wiped when the app goes to the background (and total canvas memory is capped).
+// If WebGL then re-uploads, canvas-made textures come back blank → black facades. So on phones/tablets big static
+// canvas textures are turned into a JPEG/PNG image, which the browser can always decode again, and the canvas is released.
+export let persistCanvases = false;
+export function setPersistCanvases(v){ persistCanvases = v; }
+export function fr(t, alpha = false){
+  if (!t || !persistCanvases) return t;
+  const c = t.image; if (!c || !c.toBlob) return t;
+  c.toBlob(b => { if (!b) return; const im = new Image(); im.onload = () => { t.image = im; t.needsUpdate = true; c.width = c.height = 1; }; im.src = URL.createObjectURL(b); }, alpha && c.width * c.height <= 600000 ? 'image/png' : 'image/jpeg', .9);
+  return t;
+}
 
 function cv(w, h){ const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
 function tex(c, srgb = true, rep){
@@ -10,7 +24,7 @@ function tex(c, srgb = true, rep){
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = maxAniso;
   if (rep){ t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); }
-  return t;
+  return fr(t, true);
 }
 // ---------- real photo textures (assets/tex) ----------
 export const PH = {};
@@ -23,7 +37,7 @@ function photoTex(name, rep, { srgb = true, mirror = false, gray = false } = {})
   if (gray) g.filter = 'grayscale(1) contrast(1.5)';
   g.drawImage(im, 0, 0);
   const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso;
-  t.wrapS = t.wrapT = mirror ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); return t;
+  t.wrapS = t.wrapT = mirror ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); return fr(t);
 }
 export const sprucePhoto = rep => photoTex('spruce', rep);
 export const snowPhoto = rep => photoTex('snow', rep);
@@ -85,7 +99,7 @@ export function cobbleTextures(rep = 14){
 // ---------- FACADE ----------
 // opts: {w (m), h (m), floors, cols, color, trim, windowStyle, lit(0..1), seed, shop, ground}
 export function facadeTexture(o){
-  const ppm = 48, W = Math.min(2048, Math.round(o.w * ppm)), H = Math.min(2048, Math.round(o.h * ppm));
+  const ppm = 48 * texScale, cap = Math.round(2048 * texScale), W = Math.min(cap, Math.round(o.w * ppm)), H = Math.min(cap, Math.round(o.h * ppm));
   const [c, g] = cv(W, H), [ec, e] = cv(W, H);
   const R = rng(o.seed || 1);
   g.fillStyle = o.color; g.fillRect(0, 0, W, H);

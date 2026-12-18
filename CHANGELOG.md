@@ -2,6 +2,11 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v6.4 – Oprava černých domů na iPhonu
+
+- Na iPhonu/iPadu se po přepnutí do jiné aplikace (nebo při nedostatku paměti) mohly fasády domů a další vygenerované textury zbarvit načerno. iOS smaže obsah kreslicích pláten a hra pak neměla co znovu nahrát.
+- Teď se na mobilu všechny vygenerované textury hned po vytvoření uloží jako obrázek, který si prohlížeč umí kdykoli znovu načíst. Textury domů jsou na mobilu menší (šetří paměť).
+
 ## v6.3 – Mobil: UI mnohem menší + posuvník Velikost UI
 
 - Na telefonu je celé herní UI výrazně menší (výchozí 72 %) – statistiky, úkol, objednávky, nabídka, tlačítka, titulky, klika, pokladna.
