@@ -196,6 +196,11 @@ export function buildStall(scene, ctx){
   // invisible hit boxes for clicking/tapping
   for (const [k, s] of Object.entries(stations)){
     const hb = new THREE.Mesh(new THREE.BoxGeometry(.55, .6, .55), new THREE.MeshBasicMaterial({ visible: false })); hb.position.set(s.x, (s.z < 0 ? BACK_Y : FRONT_Y) + .3, s.z); hb.userData.station = k; g.add(hb); s.hit = hb;
+    // v7.4: the tap box follows the real size of the machine (tall press lever, krapfen display, cocoa pot…)
+    if (k !== 'pass' && k !== 'door'){ g.updateMatrixWorld(true); const bb = new THREE.Box3(); s.obj.traverseVisible(o => { if (o.isMesh && !o.isInstancedMesh) bb.expandByObject(o, false); }); bb.applyMatrix4(g.matrixWorld.clone().invert());
+      if (!bb.isEmpty()){ bb.expandByScalar(.03); const sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3()); sz.x = Math.max(sz.x, .3); sz.y = Math.max(sz.y, .35); sz.z = Math.max(sz.z, .3);
+        hb.geometry = new THREE.BoxGeometry(sz.x, sz.y, sz.z); hb.position.copy(c); } }
+    if (k === 'door'){ hb.geometry = new THREE.BoxGeometry(.4, 2, 1.4); hb.position.set(-W / 2, 1, 0); }
   }
   { const ph = stations.pass.hit; ph.geometry = new THREE.BoxGeometry(4.5, .3, .5); ph.position.x = -.35; ph.position.y = FRONT_Y + .15; }   // tap anywhere on the counter
   // world colliders: NPCs see one box, the player sees walls/counters
@@ -219,5 +224,5 @@ export function buildStall(scene, ctx){
   // of the scene by material – clicks use the invisible hit boxes, animated parts stay where they are
   g.updateMatrix();
   for (const s of Object.values(stations)){ s.obj.updateMatrix(); for (const m of [...s.obj.children]) if (m.isMesh && m.userData.ml){ m.geometry.applyMatrix4(s.obj.matrix); s.obj.remove(m); m.userData.station = undefined; g.add(m); } }
-  return { group: g, stations, slotPos, tools: { scis, scRest, strand, nozzle: strand.position.clone() }, setPosText: t => posObj.userData.anim.setText(t), W, D, sign, door, updateDoor, inside: { x0: -W / 2 + .1, x1: W / 2 - .1, z0: -D / 2 + .1, z1: D / 2 - .1 } };
+  return { group: g, stations, slotPos, tools: { scis, scRest, strand, nozzle: strand.position.clone() }, setPosText: (t, sub) => posObj.userData.anim.setText(t, sub), setCard: st => posObj.userData.anim.setCard?.(st), W, D, sign, door, updateDoor, inside: { x0: -W / 2 + .1, x1: W / 2 - .1, z0: -D / 2 + .1, z1: D / 2 - .1 } };
 }

@@ -8,31 +8,31 @@
 <meta name="claude:search" content="A 3D cooking and story game set at a churros stall on a snowy Christmas market square at dusk. You fry churros, poffertjes and apple fritters, coat them in sugar, add dips and serve multilingual customers with subtitles, chat with them or scold rude ones. Warm string lights, a big Christmas tree and old town facades; story mode with five days plus a sandbox.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=7.3">
+<link rel="stylesheet" href="css/style.css?v=7.4">
 <script type="importmap">
 {
  "imports": {
   "three": "./lib/three.module.js",
   "three/addons/": "./lib/addons/",
-  "./js/ai.js": "./js/ai.js?v=7.3",
-  "./js/audio.js": "./js/audio.js?v=7.3",
-  "./js/auth.js": "./js/auth.js?v=7.3",
-  "./js/characters.js": "./js/characters.js?v=7.3",
-  "./js/dialogue.js": "./js/dialogue.js?v=7.3",
-  "./js/equipment.js": "./js/equipment.js?v=7.3",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=7.3",
-  "./js/game.js": "./js/game.js?v=7.3",
-  "./js/main.js": "./js/main.js?v=7.3",
-  "./js/player.js": "./js/player.js?v=7.3",
-  "./js/rares.js": "./js/rares.js?v=7.3",
-  "./js/sky.js": "./js/sky.js?v=7.3",
-  "./js/stall.js": "./js/stall.js?v=7.3",
-  "./js/story.js": "./js/story.js?v=7.3",
-  "./js/tables.js": "./js/tables.js?v=7.3",
-  "./js/textures.js": "./js/textures.js?v=7.3",
-  "./js/tts.js": "./js/tts.js?v=7.3",
-  "./js/world.js": "./js/world.js?v=7.3",
-  "./js/world2.js": "./js/world2.js?v=7.3"
+  "./js/ai.js": "./js/ai.js?v=7.4",
+  "./js/audio.js": "./js/audio.js?v=7.4",
+  "./js/auth.js": "./js/auth.js?v=7.4",
+  "./js/characters.js": "./js/characters.js?v=7.4",
+  "./js/dialogue.js": "./js/dialogue.js?v=7.4",
+  "./js/equipment.js": "./js/equipment.js?v=7.4",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=7.4",
+  "./js/game.js": "./js/game.js?v=7.4",
+  "./js/main.js": "./js/main.js?v=7.4",
+  "./js/player.js": "./js/player.js?v=7.4",
+  "./js/rares.js": "./js/rares.js?v=7.4",
+  "./js/sky.js": "./js/sky.js?v=7.4",
+  "./js/stall.js": "./js/stall.js?v=7.4",
+  "./js/story.js": "./js/story.js?v=7.4",
+  "./js/tables.js": "./js/tables.js?v=7.4",
+  "./js/textures.js": "./js/textures.js?v=7.4",
+  "./js/tts.js": "./js/tts.js?v=7.4",
+  "./js/world.js": "./js/world.js?v=7.4",
+  "./js/world2.js": "./js/world2.js?v=7.4"
  }
 }
 </script>
@@ -108,7 +108,7 @@
     <button class="mm-item" id="btnLog"><svg class="ic"><use href="#i-doc"/></svg><span class="mm-txt"><b>Co je nového</b><small>Seznam změn ve hře</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
     </nav>
     <footer class="mm-foot"><div id="menuUser" class="mm-user"></div><button class="mm-link" id="btnLogout" title="Odhlásit"><svg class="ic"><use href="#i-logout"/></svg><span>Odhlásit</span></button></footer>
-    <div class="mm-ver">v<b>7.3</b> · Hoťák &amp; Dawid Kazimierski</div>
+    <div class="mm-ver">v<b>7.4</b> · Hoťák &amp; Dawid Kazimierski</div>
   </aside>
 </div>
 
@@ -197,18 +197,30 @@
   <div id="keysHelp"><kbd>WASD</kbd> chůze · <kbd>myš</kbd> rozhlížení · <kbd>E</kbd>/klik použít · <kbd>1–7</kbd> volby · <kbd>T</kbd> mluvit · <kbd>R</kbd> recepty</div>
 </div>
 <div id="pos" class="hidden"><div class="pos-box">
-  <div class="pos-head"><span id="posWho"></span><button id="posClose" title="Zavřít">✕</button></div>
+  <div class="pos-head"><span id="posWho"></span><button id="posClose" title="Zavřít (Esc)">✕</button></div>
   <div class="pos-main">
     <div class="pos-left">
-      <div class="pos-screen"><small>CELKEM</small><b id="posScreen">0,00 €</b></div>
-      <div id="posItems"></div>
-      <div class="pos-line"><span>K zaplacení</span><b id="posTotal"></b></div>
-      <div class="pos-line" id="posPaid"></div>
-      <div class="pos-line" id="posChange"><span>Vrátit zákazníkovi</span><b id="posDue"></b></div>
-      <div id="posInsta"><div id="posInstaQ">📸 „Máte Instagram?“</div><button id="posGive" class="btn">📸 Dát @u_hotaka</button><button id="posNo" class="btn ghost">🙅 Odmítnout</button></div>
+      <div class="pos-screen"><small id="posScreenL">K ZAPLACENÍ</small><b id="posScreen">0,00 €</b></div>
+      <div class="receipt"><div class="rc-head">U HOŤÁKA<small>Untermarkt · Görlitz</small></div><div id="posItems"></div><div class="rc-total"><span>CELKEM</span><b id="posTotal"></b></div></div>
+      <div class="pos-paid" id="posPaid"></div>
+      <div id="posInsta"><div id="posInstaQ">📸 „Máte Instagram?“</div><div class="row"><button id="posGive" class="btn">📸 Dát @u_hotaka</button><button id="posNo" class="btn ghost">🙅 Odmítnout</button></div></div>
     </div>
     <div class="pos-right">
-      <div id="posTrayRow"><div class="pos-line"><span>Z kasy vracíš</span><b id="posGiven"></b></div><div id="posTray"></div></div>
+      <div id="posCash">
+        <div id="posChange" class="pos-change"><div class="pc-row"><span>Máš vrátit</span><b id="posDue"></b></div><div class="pc-row"><span>Vracíš</span><b id="posGiven"></b></div><div class="pc-bar"><i id="posBar"></i></div></div>
+        <div id="posTrayRow"><div id="posTray"></div></div>
+        <div id="posKeys" class="drawer-ui">
+          <div class="notes"><button data-v="5" class="note n5">5 €</button><button data-v="10" class="note n10">10 €</button><button data-v="20" class="note n20">20 €</button><button data-v="50" class="note n50">50 €</button></div>
+          <div class="coins"><button data-v="2" class="coin bi">2 €</button><button data-v="1" class="coin bi1">1 €</button><button data-v="0.5" class="coin au">50c</button><button data-v="0.2" class="coin au">20c</button><button data-v="0.1" class="coin au">10c</button><button data-v="0.05" class="coin cu">5c</button></div>
+        </div>
+      </div>
+      <div id="posCard"><div class="term"><div class="term-scr" id="termScr"></div><div class="term-led" id="termLed"></div></div><button id="posTerm" class="btn">💳 Zadat částku do terminálu</button></div>
+      <div id="posMsg"></div>
+      <div class="pos-act"><button id="posClear" class="btn ghost">↺ Vše zpět</button><button id="posCfm" class="btn primary">✔ Hotovo</button></div>
+    </div>
+  </div>
+  <div class="pos-tip" id="posTip">Klikni na bankovky a mince v šuplíku · klik na minci v řádku ji vrátí · <kbd>Enter</kbd> potvrdit · <kbd>⌫</kbd> zpět · <kbd>Esc</kbd> zavřít</div>
+</div></div>
       <div id="posKeys">
         <button data-v="0.05" class="c">5c</button><button data-v="0.1" class="c">10c</button><button data-v="0.2" class="c">20c</button><button data-v="0.5" class="c">50c</button>
         <button data-v="1" class="c e">1 €</button><button data-v="2" class="c e">2 €</button><button data-v="5" class="n">5 €</button><button data-v="10" class="n">10 €</button><button data-v="20" class="n">20 €</button>
@@ -252,6 +264,6 @@
 <div id="toast"></div>
 <div id="fps" class="hidden"></div>
 
-<script type="module" src="js/main.js?v=7.3"></script>
+<script type="module" src="js/main.js?v=7.4"></script>
 </body>
 </html>

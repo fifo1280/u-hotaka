@@ -310,38 +310,84 @@ export function cocoaPot(){
 
 // ---------- POS terminal + cash drawer ----------
 export function register(){
+  // v7.4 – proper till: cash drawer with note + coin compartments, operator touchscreen on a swivel stand,
+  // customer display on the back, card terminal in a cradle, receipt printer, change mat, tip jar
   const g = new THREE.Group();
-  const body = mat('#26282e', { roughness: .4, metalness: .3 });
-  rbox(.4, .09, .32, .015, body, 0, .045, 0, g);                                     // cash drawer body
-  box(.38, .012, .3, mat('#b8bcc2', { metalness: .8, roughness: .3 }), 0, .096, 0, g);
-  const drawer = new THREE.Group(); drawer.position.set(0, .05, .16); g.add(drawer);
-  box(.36, .05, .02, mat('#3a3d44'), 0, 0, 0, drawer); box(.1, .012, .01, chrome(), 0, .005, .014, drawer);
-  // screen on a hinged stand
-  const stand = new THREE.Group(); stand.position.set(0, .1, -.06); stand.rotation.x = -.35; g.add(stand);
-  rbox(.3, .2, .025, .012, body, 0, .12, 0, stand);
-  const state = { text: '0,00 €' };
-  const screenTex = canvasTex(256, 160, () => {});
-  const draw = txt => { const c = screenTex.image.getContext('2d'); c.fillStyle = '#06222e'; c.fillRect(0, 0, 256, 160); c.strokeStyle = '#2b8fb0'; c.lineWidth = 4; c.strokeRect(4, 4, 248, 152);
-    c.fillStyle = '#7fd8f5'; c.font = '600 18px Arial'; c.textAlign = 'left'; c.fillText('U HOŤÁKA · POS', 14, 30); c.fillStyle = '#8af0ff'; c.font = 'bold 46px monospace'; c.textAlign = 'center'; c.fillText(txt, 128, 100);
-    c.fillStyle = '#5ac88a'; c.font = '700 16px Arial'; c.fillText('● ONLINE', 128, 140); screenTex.needsUpdate = true; };
-  draw('0,00 €');
-  const scr = new THREE.Mesh(new THREE.PlaneGeometry(.27, .17), new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false })); scr.position.set(0, .12, .014); stand.add(scr);
-  box(.04, .1, .03, body, 0, .03, -.02, stand);
-  // card reader + keypad
-  const rd = new THREE.Group(); rd.position.set(.14, .1, .08); rd.rotation.x = -.35; g.add(rd);
-  rbox(.08, .13, .03, .008, body, 0, 0, 0, rd);
-  box(.06, .035, .004, mat('#0a2a3a', { emissive: '#2a9ac0', emissiveIntensity: .6 }), 0, .035, .017, rd);
-  for (let i = 0; i < 9; i++) box(.014, .012, .004, mat('#c8ccd2'), -.02 + (i % 3) * .02, -.005 - Math.floor(i / 3) * .018, .017, rd);
-  // receipt printer with paper
-  rbox(.1, .07, .1, .01, mat('#d8d8dc', { roughness: .5 }), -.18, .035 + .09, .06, g);
-  box(.07, .004, .01, black(), -.18, .161, .03, g);
-  const paper = new THREE.Group(); paper.position.set(-.18, .16, .03); paper.rotation.x = -.2; g.add(paper);
-  box(.06, .1, .003, mat('#ffffff', { roughness: .9 }), 0, .05, 0, paper); paper.scale.y = .15;
-  // tip jar
-  const jar = new THREE.Mesh(new THREE.CylinderGeometry(.052, .052, .13, 20), new THREE.MeshStandardMaterial({ color: '#e8f4ff', transparent: true, opacity: .3, roughness: .05, depthWrite: false }));
-  jar.position.set(.27, .065, .04); g.add(jar);
-  for (let i = 0; i < 9; i++){ const cn = cyl(.012, .012, .003, mat('#d8b040', { metalness: .8, roughness: .3 }), 8, .27 + (Math.random() - .5) * .06, .005 + i * .004, .04 + (Math.random() - .5) * .05, g); }
-  plate(g, 'TIPS ♥', .09, .035, .27, .07, .094, 0, '#c8202f', '#fff');
-  g.userData.anim = { setText: draw, drawer, paper };
+  const body = mat('#23252b', { roughness: .45, metalness: .25 }), dark = mat('#15161a', { roughness: .5 }), trim = mat('#3a3d45', { roughness: .4, metalness: .3 });
+  rbox(.46, .1, .42, .018, body, 0, .05, 0, g);                                                // drawer housing
+  box(.44, .006, .4, trim, 0, .102, 0, g);
+  box(.06, .012, .006, chrome(), .17, .06, .212, g);                                             // key lock plate
+  cyl(.007, .007, .008, chrome(), 10, .17, .06, .214, g).rotation.x = Math.PI / 2;
+  // drawer (closed z .16 → open .40), insides slide out with it
+  const drawer = new THREE.Group(); drawer.position.set(0, .048, .16); drawer.userData.closed = .16; drawer.userData.open = .40; g.add(drawer);
+  box(.43, .07, .018, trim, 0, 0, .05, drawer); box(.16, .014, .012, chrome(), 0, .012, .062, drawer);   // front + handle
+  box(.42, .006, .3, mat('#0e0f12', { roughness: .8 }), 0, -.03, -.1, drawer);                            // tray floor
+  for (const x of [-.21, .21]) box(.006, .05, .3, trim, x, -.006, -.1, drawer);
+  const NOTE = { 5: '#9aa39f', 10: '#d1665a', 20: '#5f86c9', 50: '#e39a45' };
+  [5, 10, 20, 50].forEach((v, i) => { const x = -.155 + i * .103;                                        // note compartments (back row)
+    box(.004, .045, .15, trim, x + .05, -.008, -.17, drawer);
+    for (let k = 0; k < 4; k++){ const n = box(.09, .003, .13, mat(NOTE[v], { roughness: .85 }), x, -.024 + k * .005, -.17 + k * .003, drawer); n.rotation.x = -.05; }
+    const clip = box(.08, .006, .02, chrome(), x, .012, -.13, drawer); clip.rotation.x = .5; });
+  const COIN = [['#c8783e', .0095], ['#c8783e', .011], ['#d8b040', .0115], ['#d8b040', .012], ['#d8b040', .013], ['#d8b040', .014], ['#cfd2d6', .0125], ['#cfd2d6', .0135]];
+  COIN.forEach(([c, r], i) => { const x = -.18 + i * .051;                                              // coin cups (front row)
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(.022, .02, .03, 14, 1, true), dark); cup.position.set(x, -.012, -.04); drawer.add(cup);
+    for (let k = 0; k < 5; k++) cyl(r, r, .0025, mat(c, { metalness: .75, roughness: .3 }), 12, x + (Math.random() - .5) * .006, -.024 + k * .0028, -.04 + (Math.random() - .5) * .006, drawer); });
+  // operator touchscreen on a swivel stand (faces +z = the person behind the till)
+  cyl(.035, .045, .012, trim, 16, -.02, .11, -.08, g); cyl(.012, .012, .1, chrome(), 10, -.02, .16, -.08, g);
+  const stand = new THREE.Group(); stand.position.set(-.02, .21, -.08); stand.rotation.x = -.38; g.add(stand);
+  rbox(.32, .21, .022, .012, dark, 0, 0, 0, stand);
+  const screenTex = canvasTex(384, 240, () => {}), cdTex = canvasTex(256, 96, () => {});
+  const draw = (txt, sub) => {
+    const c = screenTex.image.getContext('2d'); const idle = !txt || txt === '0,00 €';
+    const gr = c.createLinearGradient(0, 0, 0, 240); gr.addColorStop(0, '#0b2a3a'); gr.addColorStop(1, '#05141c'); c.fillStyle = gr; c.fillRect(0, 0, 384, 240);
+    c.fillStyle = '#e9b04a'; c.fillRect(0, 0, 384, 34); c.fillStyle = '#1a1206'; c.font = '800 19px Arial'; c.textAlign = 'left'; c.fillText('U HOŤÁKA · POKLADNA', 12, 24);
+    c.textAlign = 'right'; c.font = '700 15px Arial'; const d = new Date(); c.fillText(String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'), 372, 23);
+    c.textAlign = 'center';
+    if (idle){ c.fillStyle = '#7fd8f5'; c.font = '700 30px Arial'; c.fillText('Dobrý den!', 192, 110); c.font = '600 18px Arial'; c.fillStyle = '#9fc6d4'; c.fillText('Guten Tag · Dzień dobry · Hello', 192, 145); }
+    else { c.fillStyle = '#9fc6d4'; c.font = '700 16px Arial'; c.fillText(sub || 'K ZAPLACENÍ', 192, 82); c.fillStyle = '#8af0ff'; c.font = 'bold 62px monospace'; c.fillText(txt, 192, 150); }
+    // touch buttons row
+    [['HOTOVOST', '#3a9a5a'], ['KARTA', '#2b6fb0'], ['STORNO', '#8a2a2a']].forEach(([l, col], i) => { c.fillStyle = col; c.fillRect(12 + i * 124, 190, 114, 38); c.fillStyle = '#fff'; c.font = '800 15px Arial'; c.fillText(l, 69 + i * 124, 215); });
+    screenTex.needsUpdate = true;
+    const d2 = cdTex.image.getContext('2d'); d2.fillStyle = '#031006'; d2.fillRect(0, 0, 256, 96); d2.fillStyle = idle ? '#3cd87a' : '#7dffa8'; d2.textAlign = 'center';
+    if (idle){ d2.font = '700 26px monospace'; d2.fillText('U HOTAKA', 128, 42); d2.font = '600 18px monospace'; d2.fillText('CHURROS · KAKAO', 128, 74); }
+    else { d2.font = '600 16px monospace'; d2.fillText('ZU ZAHLEN / CELKEM', 128, 28); d2.font = 'bold 40px monospace'; d2.fillText(txt, 128, 76); }
+    cdTex.needsUpdate = true;
+  };
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(.295, .185), new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false })); scr.position.set(0, 0, .0115); stand.add(scr);
+  // customer display on the back of the stand (faces −z = the customer)
+  cyl(.008, .008, .2, chrome(), 8, -.02, .25, -.15, g);
+  const cd = new THREE.Group(); cd.position.set(-.02, .37, -.155); cd.rotation.set(-.12, Math.PI, 0); g.add(cd);
+  rbox(.23, .095, .024, .01, dark, 0, 0, 0, cd);
+  const cdm = new THREE.Mesh(new THREE.PlaneGeometry(.21, .079), new THREE.MeshBasicMaterial({ map: cdTex, toneMapped: false })); cdm.position.z = .0125; cd.add(cdm);
+  draw('');
+  // card terminal in its cradle (right front)
+  const ct = new THREE.Group(); ct.position.set(.19, .12, .12); ct.rotation.x = -.5; g.add(ct);
+  rbox(.075, .14, .03, .01, dark, 0, 0, 0, ct); box(.085, .02, .04, trim, 0, -.07, -.004, ct);
+  const ctTex = canvasTex(128, 96, () => {});
+  const ctDraw = st => { const c = ctTex.image.getContext('2d'); c.fillStyle = st === 'ok' ? '#0b3a1c' : '#0a1e2c'; c.fillRect(0, 0, 128, 96); c.textAlign = 'center'; c.fillStyle = '#fff';
+    if (st === 'ok'){ c.fillStyle = '#5cf08a'; c.font = 'bold 44px Arial'; c.fillText('✓', 64, 52); c.font = '700 15px Arial'; c.fillText('SCHVÁLENO', 64, 82); }
+    else if (st && st !== 'idle'){ c.font = '700 14px Arial'; c.fillText('PŘILOŽTE KARTU', 64, 22); c.strokeStyle = '#7fd8f5'; c.lineWidth = 4; for (let i = 0; i < 3; i++){ c.beginPath(); c.arc(50, 60, 10 + i * 9, -.8, .8); c.stroke(); } c.font = 'bold 18px monospace'; c.fillText(st, 64, 92); }
+    else { c.fillStyle = '#7fd8f5'; c.font = '700 16px Arial'; c.fillText('KARTY · NFC', 64, 40); c.font = '600 12px Arial'; c.fillText('Visa · Mastercard', 64, 64); }
+    ctTex.needsUpdate = true; };
+  ctDraw('idle');
+  const cts = new THREE.Mesh(new THREE.PlaneGeometry(.06, .045), new THREE.MeshBasicMaterial({ map: ctTex, toneMapped: false })); cts.position.set(0, .035, .0155); ct.add(cts);
+  for (let i = 0; i < 12; i++) box(.014, .009, .004, mat(i === 9 ? '#c83030' : i === 11 ? '#30a050' : '#c8ccd2'), -.02 + (i % 3) * .02, -.005 - Math.floor(i / 3) * .014, .016, ct);
+  const ctLed = new THREE.Mesh(new THREE.PlaneGeometry(.012, .004), new THREE.MeshBasicMaterial({ color: '#3cff8a', toneMapped: false })); ctLed.position.set(0, .066, .0155); ctLed.visible = false; ct.add(ctLed);
+  // receipt printer with a paper roll
+  rbox(.11, .075, .12, .012, mat('#d8d8dc', { roughness: .5 }), -.2, .1 + .0375, .1, g);
+  box(.08, .004, .012, black(), -.2, .177, .07, g);
+  const roll = cyl(.03, .03, .07, mat('#fbfbf7', { roughness: .9 }), 14, -.2, .145, .12, g); roll.rotation.z = Math.PI / 2;
+  const paper = new THREE.Group(); paper.position.set(-.2, .176, .07); paper.rotation.x = -.2; g.add(paper);
+  const rcTex = canvasTex(64, 128, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.fillStyle = '#333'; c.font = '700 9px monospace'; c.fillText('U HOTAKA', 8, 14); for (let i = 0; i < 7; i++) c.fillRect(6, 24 + i * 12, 20 + Math.random() * 30, 3); c.fillRect(6, 112, 52, 4); });
+  const pm = new THREE.Mesh(new THREE.PlaneGeometry(.06, .1), new THREE.MeshStandardMaterial({ map: rcTex, roughness: .9, side: THREE.DoubleSide })); pm.position.y = .05; paper.add(pm); paper.scale.y = .15;
+  // rubber change mat in front of the customer + tip jar
+  const cm = new THREE.Mesh(new THREE.CircleGeometry(.07, 24), mat('#2a5a3a', { roughness: .95 })); cm.rotation.x = -Math.PI / 2; cm.position.set(.12, .002, -.27); g.add(cm);
+  plate(g, '€', .03, .03, .12, .003, -.27, 0, '#2a5a3a', '#e8f0e0').rotation.x = -Math.PI / 2;
+  const jar = new THREE.Mesh(new THREE.CylinderGeometry(.05, .046, .13, 20, 1, true), new THREE.MeshStandardMaterial({ color: '#e8f4ff', transparent: true, opacity: .3, roughness: .05, depthWrite: false, side: THREE.DoubleSide }));
+  jar.position.set(-.2, .065, -.2); g.add(jar);
+  for (let i = 0; i < 12; i++) cyl(.012, .012, .003, mat(i % 3 ? '#d8b040' : '#cfd2d6', { metalness: .8, roughness: .3 }), 8, -.2 + (Math.random() - .5) * .06, .005 + i * .004, -.2 + (Math.random() - .5) * .05, g);
+  const tipNote = box(.05, .003, .08, mat(NOTE[5], { roughness: .85 }), -.2, .05, -.2, g); tipNote.rotation.set(.3, .4, 1.2);
+  plate(g, 'TRINKGELD ♥', .1, .03, -.2, .07, -.248, Math.PI, '#c8202f', '#fff');
+  g.userData.anim = { setText: draw, drawer, paper, setCard: st => { ctDraw(st); ctLed.visible = st === 'ok'; } };
   return g;
 }

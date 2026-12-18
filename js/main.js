@@ -29,7 +29,7 @@ const isPhone = isTouch && Math.min(screen.width, screen.height) < 520;
 { const ob = document.getElementById('objective'); if (ob){ const om = localStorage.getItem('uh_objMini'); if (om === '1' || (om == null && isPhone)) ob.classList.add('mini');
   ob.addEventListener('click', e => { e.stopPropagation(); const m = ob.classList.toggle('mini'); localStorage.setItem('uh_objMini', m ? '1' : '0'); }); } }
 const DEFAULTS = {
-  quality: isTouch ? 'medium' : 'high', res: Math.min(window.devicePixelRatio || 1, 1.5), autoRes: true, shadows: true, bloom: !isTouch, snow: true, crowd: isTouch ? 7 : 13, fov: 68, tod: 'night', fps: false,
+  quality: isTouch ? 'medium' : 'high', res: Math.min(window.devicePixelRatio || 1, 1.5), autoRes: true, shadows: true, bloom: !isTouch, snow: true, crowd: 30, fov: 68, tod: 'night', fps: false,
   musicVol: .5, sfxVol: .8, voiceVol: 1, tts: 'browser', elKey: '', elModel: 'eleven_multilingual_v2',
   aiOn: true, aiProvider: 'auto', localModel: 'fast', aiLocalAuto: false, puterModel: 'gpt-4o-mini', gpuPref: 'high', aiKey: '', aiModel: 'claude-opus-5-5', langs: ['de', 'pl', 'cs', 'en'],
   difficulty: 'normal', subs: true, hints: true, vibe: true, sens: 1, uiScale: isPhone ? .72 : 1,
@@ -37,7 +37,7 @@ const DEFAULTS = {
 const applyUi = v => { document.documentElement.style.setProperty('--hz', v); const e = document.getElementById('sUiV'); if (e) e.textContent = Math.round(v * 100) + ' %'; };
 const LS_SET = 'uh_settings2';
 const app = window.app = {
-  settings: (() => { const sv = JSON.parse(localStorage.getItem(LS_SET) || '{}'); if (sv.v !== 12){ if (sv.tts === 'puter' || !sv.tts) sv.tts = 'browser'; delete sv.res; delete sv.crowd; delete sv.bloom; delete sv.quality; if (!sv.aiKey || sv.aiProvider !== 'claude'){ delete sv.aiOn; delete sv.aiProvider; } sv.v = 12; } return { ...DEFAULTS, ...sv }; })(),
+  settings: (() => { const sv = JSON.parse(localStorage.getItem(LS_SET) || '{}'); if (sv.v !== 13){ if (sv.tts === 'puter' || !sv.tts) sv.tts = 'browser'; delete sv.res; delete sv.crowd; delete sv.bloom; delete sv.quality; if (!sv.aiKey || sv.aiProvider !== 'claude'){ delete sv.aiOn; delete sv.aiProvider; } sv.v = 13; } return { ...DEFAULTS, ...sv }; })(),
   days: DAYS, colliders: [], save: null, view: 'menu', isTouch,
 };
 applyUi(app.settings.uiScale ?? 1);
@@ -123,7 +123,7 @@ async function build(){
   player = app.player = new Player(hotak, ctx.solids);
   player.fp = makeFPArms(HOTAK_LOOK); for (const a of [player.fp.R, player.fp.L]){ a.mesh.visible = false; } /* hands hidden; pivots stay so held items still show */ fpScene.add(player.fp.group); player.fp.group.visible = false; player.mode = isTouch ? 'fp' : 'fp';
   setLoad(80, 'Na trh přicházejí lidé…'); await frame();
-  for (let i = 0; i < 22; i++){ const c = new Character(randomLook()); c.shadows(false); c.group.visible = false; scene.add(c.group); peds.push({ c, t: null, pause: 0, claimed: false, clear: 0, placed: false }); }
+  for (let i = 0; i < 34; i++){ const c = new Character(randomLook()); c.shadows(false); c.group.visible = false; scene.add(c.group); peds.push({ c, t: null, pause: 0, claimed: false, clear: 0, placed: false }); }
   app.peds = peds;
   game = app.game = new Game(app); game.setStaff(hotak, dawid, player);
   app.renderOrders = () => game.renderOrders();
@@ -334,13 +334,13 @@ const endPtr = e => {
   if (!p || e.type === 'pointercancel' || p.moved > 10 || performance.now() - p.t > 450 || !inGame() || e.pointerType !== 'touch') return;
   // tap / click → walk to the clicked station or talk to the clicked customer
   ptr.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ptr, camera);
-  const custs = game.customers.filter(c => c.state === 'wait' || c.state === 'order');
+  const custs = game.customers.filter(c => c.state === 'wait' || c.state === 'order' || c.state === 'topay');
   const targets = [...Object.values(stall.stations).map(s => s.hit), ...custs.map(c => c.char.group)];
   const hit = ray.intersectObjects(targets, true)[0]; if (!hit) return;
   let o = hit.object; while (o && !o.userData.station && !custs.some(c => c.char.group === o)) o = o.parent;
   if (!o) return;
   if (o.userData.station){ const k = o.userData.station; if (game.target?.key === k) game.usePrimary(); else game.walkToStation(k); }
-  else { const c = custs.find(c => c.char.group === o); if (game.target?.c === c) game.openChat(c); else game.walkToCustomer(c); }
+  else { const c = custs.find(c => c.char.group === o); if (c.state === 'topay') game.openPOS(c); else if (game.target?.c === c) game.openChat(c); else game.walkToCustomer(c); }
 };
 canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
 canvas.addEventListener('wheel', e => { if (app.view === 'photo') cam.orbit.r = THREE.MathUtils.clamp(cam.orbit.r + e.deltaY * .01, 4, 34); else if (inGame()) player.zoom(e.deltaY * .003); }, { passive: true });

@@ -269,11 +269,6 @@ body.touch #lockHint{display:none!important}
 #posTray em{color:#fff8;font-size:13px}
 #posTray i{font-style:normal;font-weight:800;padding:5px 9px;border-radius:50%;background:radial-gradient(#e8c860,#b8902a);color:#2a1a00;font-size:12px}
 #posTray i.note{border-radius:6px;background:linear-gradient(#7fd08a,#3a9a5a);color:#06240f}
-#posKeys{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
-#posKeys button{padding:14px 4px;border:none;border-radius:12px;font-weight:800;font-size:16px;color:#2a1a00;background:radial-gradient(#f2d878,#c8a030);box-shadow:0 3px 0 #7a5a10;touch-action:manipulation}
-#posKeys button.e{background:radial-gradient(#e8e8f0,#b0b4c0);box-shadow:0 3px 0 #60646f}
-#posKeys button.n{grid-column:span 1;background:linear-gradient(#8ee09a,#3a9a5a);box-shadow:0 3px 0 #1f5a33;color:#06240f}
-#posKeys button:active{transform:translateY(3px);box-shadow:none}
 #posMsg{min-height:22px;margin-top:8px;font-weight:700;color:#ffd24a}#posMsg.bad{color:#ff7a7a}
 .pos-act{display:flex;gap:8px;margin-top:6px}.pos-act .btn{flex:1}
 
@@ -362,7 +357,6 @@ body.touch #chat{max-height:52vh}
 body.touch #chatLog{font-size:calc(12.5px*var(--hz))}
 body.touch .pos-box{padding:calc(9px*var(--hz)) calc(10px*var(--hz))}
 body.touch .pos-screen b{font-size:calc(24px*var(--hz))}
-body.touch #posKeys button{padding:calc(10px*var(--hz)) calc(3px*var(--hz));font-size:calc(14px*var(--hz))}
 body.touch .idx-grid{grid-template-columns:repeat(auto-fill,minmax(calc(92px*var(--hz)),1fr));gap:calc(7px*var(--hz))}
 body.touch .idx-emo{font-size:calc(28px*var(--hz))}
 body.touch .idx-card{padding:calc(8px*var(--hz)) calc(5px*var(--hz)) calc(7px*var(--hz))}
@@ -435,8 +429,6 @@ html,body{touch-action:manipulation;-webkit-touch-callout:none;overscroll-behavi
   body.touch #posItems div,body.touch .pos-line{padding:2px;font-size:12px}
   body.touch .pos-line b{font-size:13px}
   body.touch #posTray{min-height:32px;padding:4px 6px;margin:3px 0 5px}
-  body.touch #posKeys{grid-template-columns:repeat(5,1fr);gap:5px}
-  body.touch #posKeys button{padding:7px 2px;font-size:13px}
   body.touch .pos-act{margin-top:4px}
   body.touch .pos-act .btn{padding:7px;margin:0;font-size:13px}
   body.touch #posInsta{padding:6px;margin-top:6px;font-size:12px}
@@ -562,3 +554,47 @@ button.icon,#mTalk,#mUse{padding:0;line-height:0}
 body.touch .idx-grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
 body.touch .idx-card b{font-size:12px}body.touch .idx-rar{font-size:9px}body.touch .idx-n{font-size:10px}
 body.touch .icon{width:max(32px,calc(34px*var(--hz)));height:max(32px,calc(34px*var(--hz)))}
+
+/* ---------- v7.4 POS / pokladna ---------- */
+.pos-box{width:min(880px,100%)}
+.pos-left{display:flex;flex-direction:column;gap:8px}
+.pos-screen{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:0}
+.receipt{background:#fbfaf5;color:#222;border-radius:4px 4px 0 0;padding:10px 12px 14px;font:13px ui-monospace,Menlo,monospace;position:relative;box-shadow:0 6px 18px #0006;
+  -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat,radial-gradient(circle 6px at 6px 100%,#0000 98%,#000) bottom left/12px 8px repeat-x;
+  mask:linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat,radial-gradient(circle 6px at 6px 100%,#0000 98%,#000) bottom left/12px 8px repeat-x}
+.rc-head{text-align:center;font-weight:800;letter-spacing:2px;border-bottom:1px dashed #999;padding-bottom:6px;margin-bottom:4px}.rc-head small{display:block;font-weight:500;letter-spacing:0;color:#666;font-size:11px}
+.receipt #posItems div{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border:0;font-size:13px}
+.rc-total{display:flex;justify-content:space-between;border-top:2px solid #222;margin-top:6px;padding-top:6px;font-weight:800;font-size:16px}
+.pos-paid{background:#ffffff10;border-radius:12px;padding:8px 10px;font-size:14px}.pos-paid .bill{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:5px;font-weight:800;color:#111}
+#posInsta{background:#ffffff10;border-radius:12px;padding:8px 10px}#posInsta .row{margin-top:6px}#posInsta .btn{flex:1;padding:9px 8px}
+.pos-change{background:#00000055;border-radius:12px;padding:8px 10px;margin-bottom:6px}
+.pc-row{display:flex;justify-content:space-between;font-size:14px;padding:2px 0}.pc-row b{font-size:18px}.pc-row:first-child b{color:#ffd24a}
+.pc-bar{height:7px;border-radius:5px;background:#ffffff18;margin-top:6px;overflow:hidden}.pc-bar i{display:block;height:100%;width:0;background:#ffc94d;transition:width .15s,background .15s}
+.pc-bar i.ok{background:#3cc878}.pc-bar i.over{background:#e84a4a}
+#posTray{min-height:46px;display:flex;flex-wrap:wrap;gap:5px;background:#0006;border-radius:12px;padding:7px;margin:0 0 8px;align-items:center}
+#posTray button{border:none;cursor:pointer;font-weight:800;font-size:11px;touch-action:manipulation}
+#posTray em{color:#fff8;font-size:13px}
+.drawer-ui{background:linear-gradient(#17181c,#0c0d10);border:2px solid #3a3d45;border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:8px;box-shadow:inset 0 6px 14px #000a}
+.drawer-ui .notes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.drawer-ui .coins{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;justify-items:center}
+.note{height:58px;border:none;border-radius:6px;font-weight:900;font-size:15px;color:#141414;cursor:pointer;touch-action:manipulation;position:relative;
+  box-shadow:0 3px 0 #0008,inset 0 0 0 3px #ffffff40;background-image:repeating-linear-gradient(90deg,#ffffff14 0 2px,transparent 2px 6px)}
+.n5{background-color:#a7b0ab}.n10{background-color:#d9786b}.n20{background-color:#7898d4}.n50{background-color:#eda65a}
+.coin{width:min(54px,100%);aspect-ratio:1;border-radius:50%;border:none;font-weight:900;font-size:12px;white-space:nowrap;padding:0;cursor:pointer;touch-action:manipulation;color:#2a1a00;box-shadow:0 3px 0 #0009,inset 0 -3px 6px #0004}
+.coin.au{background:radial-gradient(circle at 35% 30%,#fff3b0,#d8b040 55%,#a07a18)}.coin.cu{background:radial-gradient(circle at 35% 30%,#ffd0a8,#c8783e 55%,#8a4a1e)}
+.coin.bi{background:radial-gradient(circle,#e8c860 0 42%,#c8ccd2 44% 100%)}.coin.bi1{background:radial-gradient(circle,#c8ccd2 0 42%,#e8c860 44% 100%)}
+.note:active,.coin:active,#posTray button:active{transform:translateY(3px);box-shadow:none}
+#posTray .note{height:30px;min-width:46px;font-size:11px}#posTray .coin{width:34px;font-size:10px}
+#posCard{display:flex;flex-direction:column;gap:10px;align-items:center;padding:6px 0}
+.term{width:170px;background:linear-gradient(#26282e,#15161a);border-radius:18px;padding:14px 12px 60px;box-shadow:0 10px 24px #0008;position:relative;
+  background-image:radial-gradient(circle at 30% 82%,#c8ccd2 0 5px,transparent 6px),radial-gradient(circle at 50% 82%,#c8ccd2 0 5px,transparent 6px),radial-gradient(circle at 70% 82%,#c8ccd2 0 5px,transparent 6px),linear-gradient(#26282e,#15161a)}
+.term-scr{background:#0a1e2c;border-radius:8px;height:86px;color:#7fd8f5;font:700 14px Arial;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px}
+.term-scr b{font:800 22px ui-monospace,monospace;color:#fff}.term-scr.ok{background:#0b3a1c;color:#5cf08a}
+.term-scr .nfc{font-size:26px;animation:nfc 1s infinite}@keyframes nfc{50%{opacity:.35;transform:scale(.9)}}
+.term-led{position:absolute;left:50%;top:6px;width:30px;height:4px;margin-left:-15px;border-radius:2px;background:#333}.term-led.on{background:#3cff8a;box-shadow:0 0 8px #3cff8a}
+#posMsg{min-height:20px;font-weight:700;font-size:13px;margin:4px 0}#posMsg.bad{color:#ff8a7a}#posMsg.good{color:#7af0a0}
+#posCfm:disabled{opacity:.45}
+.pos-tip{margin-top:8px;font-size:12px;color:#fff9;text-align:center}.pos-tip kbd{background:#ffffff22;border-radius:4px;padding:0 5px}
+body.touch .pos-tip{display:none}
+body.touch .note{height:calc(44px*var(--hz))}body.touch .coin{width:min(calc(42px*var(--hz)),100%)}
+@media (max-height:500px){.receipt #posItems div{padding:1px 0}.note{height:40px}.coin{width:40px}.pos-screen b{font-size:22px}}

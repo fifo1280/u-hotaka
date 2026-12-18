@@ -607,9 +607,9 @@ export class Character {
   say(d = 2){ this.speaking = Math.max(this.speaking, d); }
   setEmote(e, d = 2.5){ this.emote = e; this.emoteT = d; }
   update(dt){
-    // distance LOD (camera position from the last frame): low-poly mesh past ~11 m, half-rate animation past ~24 m
+    // distance LOD (camera position from the last frame): low-poly mesh past ~8 m, half-rate animation past ~24 m
     if (this.lo){ const e = this.group.matrixWorld.elements, dx = e[12] - LOD_CAM.x, dz = e[14] - LOD_CAM.z, d2 = dx * dx + dz * dz;
-      const far = this.far ? d2 > 100 : d2 > 144; if (far !== this.far){ this.far = far; this.mesh.visible = !far; this.lo.visible = far; }
+      const far = this.far ? d2 > 49 : d2 > 64; if (far !== this.far){ this.far = far; this.mesh.visible = !far; this.lo.visible = far; }
       if (d2 > 576){ this._acc += dt; this._odd = !this._odd; if (this._odd) return; dt = this._acc; this._acc = 0; } else this._acc = 0; }
     this.t += dt; const t = this.t, w = Math.min(1.3, this.walk), b = this.b;
     if (w > .02) this.ph += dt * (2.2 + w * 6.2);

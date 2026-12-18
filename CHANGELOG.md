@@ -2,6 +2,24 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v7.4 – 30 lidí, opravy klikání a nová kasa
+- Na trhu je v základu 30 lidí (nastavení se jednou resetuje). Zjednodušený model postav se kvůli výkonu nasazuje už od 8 m
+- Opraveno klikání:
+  - Ťuknutí na stroje teď odpovídá jejich skutečné velikosti. Dřív nešla trefit horní část lisu, větší část vitríny s krapfeny a kakaa a dveře.
+  - Tlačítka u strojů se už nepřekreslují pod prstem nebo myší, když se mění teplota nebo čas (fritéza, pánev).
+  - Na zákazníka, který čeká na placení, jde kliknout a hned ho vyúčtovat. Zákazníky jde oslovit i z větší dálky.
+- Nová kasa ve stánku:
+  - Šuplík s přihrádkami na bankovky (5/10/20/50 €) a mince, který se při placení vysune
+  - Dotykový displej pro obsluhu a displej pro zákazníka s cenou
+  - Terminál na karty, který ukáže částku a „Schváleno“, a tiskárna účtenek s rolí papíru
+  - Gumová podložka na drobné a sklenice na dýško
+- Nové okno pokladny:
+  - Účtenka a bankovka, kterou ti zákazník podal
+  - Šuplík s eurobankovkami a mincemi a ukazatel, kolik už vracíš
+  - Klik na minci v řádku ji vrátí zpět
+  - Klávesy Enter = potvrdit, ⌫ = vzít zpět, Esc = zavřít
+- Platba kartou: nejdřív zadáš částku do terminálu, zákazník přiloží kartu a až po schválení vytiskneš účtenku
+
 ## v7.3 – Velká optimalizace
 - Postavy mají o 40–50 % méně trojúhelníků: drobné části (oči, prsty, knoflíky, obočí) mají jednodušší geometrii, aniž by to bylo vidět
 - Lidé v dálce (přes ~11 m) se kreslí zjednodušeným modelem a ti hodně daleko se animují poloviční rychlostí
