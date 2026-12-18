@@ -41,13 +41,13 @@ function photoTex(name, rep, { srgb = true, mirror = false, gray = false } = {})
 }
 export const sprucePhoto = rep => photoTex('spruce', rep);
 export const snowPhoto = rep => photoTex('snow', rep);
-export const stonePhoto = rep => photoTex('stone', rep, { mirror: true });
+export const stonePhoto = rep => photoTex('stone', rep);
 export const firePhoto = rep => photoTex('fire', rep);
 export const oilPhoto = rep => photoTex('oil', rep, { mirror: true });
 export const slatePhoto = rep => photoTex('slate', rep);
 export const steelPhoto = rep => photoTex('steel', rep, { mirror: true });
 export const canvasPhoto = rep => photoTex('canvas', rep);
-export const wetCobblePhoto = rep => photoTex('wetcobble', rep, { mirror: true });
+export const wetCobblePhoto = rep => photoTex('wetcobble', rep);
 export const foodPhoto = (n, rep) => photoTex(n, rep, { mirror: true });
 export const churrosPhoto = rep => photoTex('churros', rep);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -56,7 +56,7 @@ export function rng(seed){ let s = seed >>> 0 || 1; return () => ((s = Math.imul
 
 // ---------- COBBLESTONE (wet granite setts) ----------
 export function cobbleTextures(rep = 14){
-  if (PH.cobble) return { map: photoTex('cobble', [rep * 1.4, rep * 1.4], { mirror: true }), bump: photoTex('cobble', [rep * 1.4, rep * 1.4], { srgb: false, mirror: true, gray: true }), rough: null, photo: true };
+  if (PH.cobble) return { map: photoTex('cobble', [rep * 1.4, rep * 1.4], {}), bump: photoTex('cobble', [rep * 1.4, rep * 1.4], { srgb: false, gray: true }), rough: null, photo: true };
   const S = 1024, [c, g] = cv(S, S), [hc, h] = cv(S, S), [rc, r] = cv(S, S);
   g.fillStyle = '#2a2622'; g.fillRect(0, 0, S, S);
   h.fillStyle = '#000'; h.fillRect(0, 0, S, S);
@@ -196,7 +196,7 @@ export function woodTexture(base = '#5a3220', vertical = false, plank = 64, tint
   if (tint && PH.wood){
     const S = 512, [c, g] = cv(S, S); g.save(); if (vertical){ g.translate(S, 0); g.rotate(Math.PI / 2); } g.drawImage(PH.wood, 0, 0, S, S); g.restore();
     g.globalCompositeOperation = 'multiply'; g.fillStyle = tint; g.fillRect(0, 0, S, S);
-    const t = tex(c, true, [1, 1]); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; return t;
+    const t = tex(c, true, [1, 1]); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
   }
   const S = 512, [c, g] = cv(S, S);
   g.fillStyle = base; g.fillRect(0, 0, S, S);

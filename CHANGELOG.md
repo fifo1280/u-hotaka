@@ -2,6 +2,11 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v7.2 – Nové textury
+- Nové fotorealistické textury: dřevo stánků, dlažba náměstí, mokrá dlažba, omítka fasád a pískovcové kvádry
+- Textury se teď opakují bez zrcadlení, takže dlažba nevypadá souměrně
+- Dřevo a kámen jsou barevně sladěné se zbytkem scény
+
 ## v7.1 – Nové obličeje
 - Oči jsou větší a otevřené: bělmo, duhovka s tmavším okrajem, zornice a dva odlesky – lidi už nevypadají ospale
 - Horní víčko s linkou řas, jemný stín pod okem a vráska víčka; ženy mají řasy
