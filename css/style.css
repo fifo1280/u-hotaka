@@ -549,3 +549,16 @@ input[type=range],.set-page input[type=range],.set-page input[type=checkbox]{acc
 .idx-card.locked{filter:none;opacity:.45}.idx-card.locked .idx-emo{color:#8f8a82;background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.12)}
 #indexScr h3{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#8f8a82;font-weight:700}
 @media (max-width:640px), (max-height:520px){ .idx-emo{width:40px;height:40px;font-size:14px} }
+/* v6.9: icon buttons – no UA padding (iOS adds ~6px, which pushed the glyphs off-centre in the small touch buttons) */
+button.icon,#mTalk,#mUse{padding:0;line-height:0}
+.icon .ic{width:56%;height:56%;max-width:22px;max-height:22px;display:block;margin:auto}
+#mTalk .ic{width:50%;height:50%;max-width:24px;max-height:24px;display:block}
+#mUse{line-height:1}
+#mUse .ic{display:block;margin:0 auto}
+/* index cards: long names / rarity labels never spill out */
+.idx-card{min-width:0;overflow:hidden}
+.idx-card b,.idx-n{overflow-wrap:anywhere;hyphens:auto;line-height:1.2}
+.idx-rar{letter-spacing:.03em;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.touch .idx-grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+body.touch .idx-card b{font-size:12px}body.touch .idx-rar{font-size:9px}body.touch .idx-n{font-size:10px}
+body.touch .icon{width:max(32px,calc(34px*var(--hz)));height:max(32px,calc(34px*var(--hz)))}

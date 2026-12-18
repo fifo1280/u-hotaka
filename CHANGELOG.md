@@ -2,6 +2,10 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v6.9 – Opravy ikon a Indexu
+- **Ikonky přesně na středu** – tlačítka (recepty, pohled, pauza, mluvit, použít) měla od prohlížeče vnitřní okraj, takže na telefonu ujížděla ikona doprava. Teď jsou všechny ikony vycentrované a horní tlačítka jsou na mobilu o kousek větší (lépe se trefují).
+- **Index lidí** – dlouhá jména se zalomí a rozdělí, rarita („LEGENDÁRNÍ“) se vejde, karty jsou na mobilu širší a text už nepřečuhuje.
+
 ## v6.8 – Várka churros a samoobslužný pult
 - **Jedna várka = 3 porce** – smažení trvá déle (16 s místo 10 s), ale z koše vytáhneš churros na 3 kornoutky.
 - **Válení v cukru** – koš vysypeš do cukru se skořicí a churros v něm obalíš (animace válení). Porce pak zůstanou ležet v cukru a bereš si je po jedné kleštěmi → kornoutek → dip. Dokud v cukru něco leží, další koš tam vysypat nejde.
