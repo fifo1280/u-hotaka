@@ -2,6 +2,9 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v8.3.5
+- Tabule s menu už nelevitují. Každá stojí na dřevěném stojanu (dvě nohy, patky a příčka).
+
 ## v8.3 – velký texture update
 - Všech 10 ostatních stánků na trhu má uvnitř fotku se zbožím: Glühwein, Bratwurst, Lebkuchen, Langos, Crêpes, rukodělné výrobky, Pulsnitzer perník, Feuerzangenbowle, sýry a pyramidy s Räuchermanny.
 - Denní obloha je z fotky (modré nebe s mraky) a hodiny na radnici mají fotku ciferníku se zlatými římskými číslicemi.
