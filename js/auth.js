@@ -23,7 +23,7 @@ export const Auth = {
     }
     const s = JSON.parse(localStorage.getItem(LS_SESSION) || 'null'); if (s) this.user = s;
   },
-  modeText(){ return this.cloud ? '☁️ Cloudové účty (Firebase) – postup se synchronizuje mezi zařízeními.' : '💾 Lokální účty (tento prohlížeč). Pro synchronizaci mezi zařízeními vyplň js/firebase-config.js, nebo použij Export/Import kódu v Nastavení → Účet.'; },
+  modeText(){ return this.cloud ? 'Cloudové účty (Firebase) – postup se synchronizuje mezi zařízeními.' : 'Lokální účty (tento prohlížeč). Pro synchronizaci mezi zařízeními vyplň js/firebase-config.js, nebo použij Export/Import kódu v Nastavení → Účet.'; },
   async register(name, email, pass){
     email = email.trim().toLowerCase();
     if (this.cloud){

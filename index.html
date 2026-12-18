@@ -8,42 +8,66 @@
 <meta name="claude:search" content="A 3D cooking and story game set at a churros stall on a snowy Christmas market square at dusk. You fry churros, poffertjes and apple fritters, coat them in sugar, add dips and serve multilingual customers with subtitles, chat with them or scold rude ones. Warm string lights, a big Christmas tree and old town facades; story mode with five days plus a sandbox.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=6.4">
+<link rel="stylesheet" href="css/style.css?v=6.5">
 <script type="importmap">
 {
  "imports": {
   "three": "./lib/three.module.js",
   "three/addons/": "./lib/addons/",
-  "./js/ai.js": "./js/ai.js?v=6.4",
-  "./js/audio.js": "./js/audio.js?v=6.4",
-  "./js/auth.js": "./js/auth.js?v=6.4",
-  "./js/characters.js": "./js/characters.js?v=6.4",
-  "./js/dialogue.js": "./js/dialogue.js?v=6.4",
-  "./js/equipment.js": "./js/equipment.js?v=6.4",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=6.4",
-  "./js/game.js": "./js/game.js?v=6.4",
-  "./js/main.js": "./js/main.js?v=6.4",
-  "./js/player.js": "./js/player.js?v=6.4",
-  "./js/rares.js": "./js/rares.js?v=6.4",
-  "./js/sky.js": "./js/sky.js?v=6.4",
-  "./js/stall.js": "./js/stall.js?v=6.4",
-  "./js/story.js": "./js/story.js?v=6.4",
-  "./js/tables.js": "./js/tables.js?v=6.4",
-  "./js/textures.js": "./js/textures.js?v=6.4",
-  "./js/tts.js": "./js/tts.js?v=6.4",
-  "./js/world.js": "./js/world.js?v=6.4",
-  "./js/world2.js": "./js/world2.js?v=6.4"
+  "./js/ai.js": "./js/ai.js?v=6.5",
+  "./js/audio.js": "./js/audio.js?v=6.5",
+  "./js/auth.js": "./js/auth.js?v=6.5",
+  "./js/characters.js": "./js/characters.js?v=6.5",
+  "./js/dialogue.js": "./js/dialogue.js?v=6.5",
+  "./js/equipment.js": "./js/equipment.js?v=6.5",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=6.5",
+  "./js/game.js": "./js/game.js?v=6.5",
+  "./js/main.js": "./js/main.js?v=6.5",
+  "./js/player.js": "./js/player.js?v=6.5",
+  "./js/rares.js": "./js/rares.js?v=6.5",
+  "./js/sky.js": "./js/sky.js?v=6.5",
+  "./js/stall.js": "./js/stall.js?v=6.5",
+  "./js/story.js": "./js/story.js?v=6.5",
+  "./js/tables.js": "./js/tables.js?v=6.5",
+  "./js/textures.js": "./js/textures.js?v=6.5",
+  "./js/tts.js": "./js/tts.js?v=6.5",
+  "./js/world.js": "./js/world.js?v=6.5",
+  "./js/world2.js": "./js/world2.js?v=6.5"
  }
 }
 </script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <symbol id="i-mark" viewBox="0 0 32 32"><rect x="1" y="1" width="30" height="30" rx="9" fill="currentColor"/><path d="M9.5 22.5 22.5 9.5" stroke="#16110c" stroke-width="4.2" stroke-linecap="round" fill="none"/><path d="M12.2 17.6l2.2 2.2M15 14.8l2.2 2.2M17.8 12l2.2 2.2" stroke="#e9b04a" stroke-width="1.3" stroke-linecap="round"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M8 5.8v12.4a.8.8 0 0 0 1.2.7l10-6.2a.8.8 0 0 0 0-1.4l-10-6.2A.8.8 0 0 0 8 5.8z"/></symbol>
+  <symbol id="i-stall" viewBox="0 0 24 24"><path d="M4.5 10.5V20h15v-9.5"/><path d="M3 10.5 5.2 4h13.6L21 10.5"/><path d="M3 10.5a2.25 2.25 0 0 0 4.5 0 2.25 2.25 0 0 0 4.5 0 2.25 2.25 0 0 0 4.5 0 2.25 2.25 0 0 0 4.5 0"/><path d="M9.5 20v-5h5v5"/></symbol>
+  <symbol id="i-cards" viewBox="0 0 24 24"><rect x="3" y="6" width="12.5" height="15" rx="2"/><path d="M7.5 6V4.8A1.8 1.8 0 0 1 9.3 3h9.9A1.8 1.8 0 0 1 21 4.8v11.4a1.8 1.8 0 0 1-1.8 1.8h-3.7"/><circle cx="9.25" cy="11.5" r="2.1"/><path d="M5.8 17.6c.6-1.6 1.9-2.4 3.45-2.4s2.85.8 3.45 2.4"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 8.6A1.6 1.6 0 0 1 4.6 7h2.9l1.6-2.2h5.8L16.5 7h2.9A1.6 1.6 0 0 1 21 8.6v9.3a1.6 1.6 0 0 1-1.6 1.6H4.6A1.6 1.6 0 0 1 3 17.9z"/><circle cx="12" cy="13" r="3.6"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6.5 3h8l4 4v13a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14.5 3v4h4"/><path d="M8.8 11.5h6.5M8.8 15h6.5M8.8 8h2.6"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6.5h9M17.5 6.5H20M4 12h3M11.5 12H20M4 17.5h11M19.5 17.5h.5"/><circle cx="15.25" cy="6.5" r="2.2"/><circle cx="9.25" cy="12" r="2.2"/><circle cx="17.25" cy="17.5" r="2.2"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.8"/><path d="M4.8 20.2c1.1-3.6 4-5.6 7.2-5.6s6.1 2 7.2 5.6"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14.5 4H18a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3.5"/><path d="M9.5 8 5.5 12l4 4M5.8 12H15"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.2A1.7 1.7 0 0 1 5.7 3.5H11a1 1 0 0 1 1 1v15.2a2.2 2.2 0 0 0-2.2-1.7H5.7A1.7 1.7 0 0 1 4 16.3z"/><path d="M20 5.2a1.7 1.7 0 0 0-1.7-1.7H13a1 1 0 0 0-1 1v15.2a2.2 2.2 0 0 1 2.2-1.7h4.1a1.7 1.7 0 0 0 1.7-1.7z"/></symbol>
+  <symbol id="i-view" viewBox="0 0 24 24"><path d="M2.8 12s3.4-6.2 9.2-6.2 9.2 6.2 9.2 6.2-3.4 6.2-9.2 6.2S2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5.5v13M15 5.5v13"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4.5 5.5h15a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5V17H4.5A1.5 1.5 0 0 1 3 15.5V7a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M8 10h8M8 13h5"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 12.5V5.8a1.4 1.4 0 0 1 2.8 0V11M10.8 10.5V4.4a1.4 1.4 0 0 1 2.8 0V11M13.6 10.8V5.6a1.4 1.4 0 0 1 2.8 0V12M16.5 11.2V8.4a1.4 1.4 0 0 1 2.8 0v5.4c0 4.2-2.8 7.2-6.8 7.2-2.6 0-4.3-1.2-5.6-3.2l-2.4-3.8a1.4 1.4 0 0 1 2.3-1.6L8 13.2"/></symbol>
+  <symbol id="i-exit" viewBox="0 0 24 24"><path d="M5 12h12M13 7l5 5-5 5"/><path d="M5 5v14" opacity=".5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5.5 21V4M5.5 4.5h11l-2 3.8 2 3.7h-11"/></symbol>
+ </defs>
+</svg>
 <canvas id="scene"></canvas>
 
 <!-- LOADING -->
 <div id="loading" class="screen show">
   <div class="load-box">
-    <div class="logo">U HOŤÁKA</div>
+    <div class="brand-row"><svg class="mm-mark big"><use href="#i-mark"/></svg><div class="mm-title big">U Hoťáka</div></div>
     <div class="sub">Schlesischer Christkindelmarkt · Görlitz</div>
     <div class="bar"><i id="loadbar"></i></div>
     <div id="loadtxt">Pečeme churros…</div>
@@ -53,7 +77,7 @@
 <!-- AUTH -->
 <div id="auth" class="screen">
   <div class="panel narrow">
-    <div class="logo small">U HOŤÁKA</div>
+    <div class="brand-row"><svg class="mm-mark"><use href="#i-mark"/></svg><div class="mm-title">U Hoťáka</div></div>
     <div class="tabs"><button data-tab="login" class="on">Přihlášení</button><button data-tab="register">Registrace</button></div>
     <form id="authForm" autocomplete="on">
       <input id="authName" placeholder="Přezdívka" autocomplete="nickname" class="reg-only">
@@ -69,20 +93,23 @@
 
 <!-- MENU -->
 <div id="menu" class="screen">
-  <div class="menu-col">
-    <div class="logo big">U HOŤÁKA</div>
-    <div class="sub">Vánoční trh na Untermarktu · Görlitz · <b>v6.4</b></div>
-    <div id="menuUser" class="user-chip"></div>
-    <button class="btn primary big" id="btnStory">▶ Příběh</button>
-    <button class="btn big" id="btnSandbox">🎪 Sandbox</button>
-    <button class="btn big" id="btnIndex">📖 Index lidí</button>
-    <div class="tod-row"><button class="btn" data-tod="night">🌙 Noc</button><button class="btn" data-tod="day">☀️ Den</button></div>
-    <button class="btn big" id="btnPhoto">📷 Prohlídka trhu</button>
-    <button class="btn big" id="btnLog">📜 Co je nového (changelog)</button>
-    <button class="btn big" id="btnSettings">⚙ Nastavení</button>
-    <button class="btn ghost" id="btnLogout">Odhlásit</button>
-    <div class="credits">Hoťák &amp; Dawid Kazimierski · churros · poffertjes · Apfelkrapfen</div>
-  </div>
+  <aside class="mm">
+    <header class="mm-brand"><svg class="mm-mark"><use href="#i-mark"/></svg><div><div class="mm-title">U Hoťáka</div><div class="mm-sub">Vánoční trh · Untermarkt, Görlitz</div></div></header>
+    <nav class="mm-nav">
+    <button class="mm-item primary" id="btnStory"><svg class="ic"><use href="#i-play"/></svg><span class="mm-txt"><b>Příběh</b><small id="mmStoryInfo">Pět večerů u stánku s tátou</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+    <button class="mm-item" id="btnSandbox"><svg class="ic"><use href="#i-stall"/></svg><span class="mm-txt"><b>Volná hra</b><small>Bez úkolů a časového limitu</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+    <button class="mm-item" id="btnIndex"><svg class="ic"><use href="#i-cards"/></svg><span class="mm-txt"><b>Index lidí</b><small>Sbírka vzácných zákazníků</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+    <button class="mm-item" id="btnPhoto"><svg class="ic"><use href="#i-camera"/></svg><span class="mm-txt"><b>Prohlídka trhu</b><small>Volná kamera po náměstí</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+    </nav>
+    <div class="mm-sec">Atmosféra</div>
+    <div class="mm-seg tod-row"><button class="btn" data-tod="night"><svg class="ic"><use href="#i-moon"/></svg>Noc</button><button class="btn" data-tod="day"><svg class="ic"><use href="#i-sun"/></svg>Den</button></div>
+    <nav class="mm-nav mm-nav2">
+    <button class="mm-item" id="btnSettings"><svg class="ic"><use href="#i-sliders"/></svg><span class="mm-txt"><b>Nastavení</b><small>Grafika, zvuk, AI zákazníci, účet</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+    <button class="mm-item" id="btnLog"><svg class="ic"><use href="#i-doc"/></svg><span class="mm-txt"><b>Co je nového</b><small>Seznam změn ve hře</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+    </nav>
+    <footer class="mm-foot"><div id="menuUser" class="mm-user"></div><button class="mm-link" id="btnLogout" title="Odhlásit"><svg class="ic"><use href="#i-logout"/></svg><span>Odhlásit</span></button></footer>
+    <div class="mm-ver">v<b>6.5</b> · Hoťák &amp; Dawid Kazimierski</div>
+  </aside>
 </div>
 
 <!-- SETTINGS -->
@@ -96,8 +123,8 @@
       <label>Kvalita <select id="sQuality"><option value="low">Nízká (slabé mobily)</option><option value="medium">Střední</option><option value="high">Vysoká</option><option value="ultra">Ultra</option></select></label>
       <p class="hint" id="gpuInfo"></p>
       <label>Výběr grafiky (GPU) <select id="sGpu"><option value="high">Dedikovaná / výkonná (doporučeno)</option><option value="default">Výchozí podle prohlížeče</option><option value="low">Úsporná (integrovaná)</option></select></label>
-      <button class="btn" id="gpuReload" style="display:none">🔄 Použít a restartovat hru</button>
-      <label>Denní doba <select id="sTod"><option value="night">🌙 Noc (světýlka)</option><option value="day">☀️ Den</option></select></label>
+      <button class="btn" id="gpuReload" style="display:none">Použít a restartovat hru</button>
+      <label>Denní doba <select id="sTod"><option value="night">Noc (světýlka)</option><option value="day">Den</option></select></label>
       <label>Rozlišení <input type="range" id="sRes" min="0.5" max="2" step="0.25"><span id="sResV"></span></label>
       <label><input type="checkbox" id="sAutoRes"> Automatické rozlišení (plynulost)</label>
       <label><input type="checkbox" id="sShadows"> Stíny</label>
@@ -116,13 +143,13 @@
       <label>Hlasový engine <select id="sTts"><option value="browser">Prohlížeč (zdarma, bez přihlášení, neuronové hlasy Edge/Chrome)</option><option value="puter">Puter – OpenAI hlasy (vyžaduje Puter účet, má limity)</option><option value="elevenlabs">ElevenLabs Multilingual v2 (nejlepší kvalita)</option><option value="off">Vypnuto</option></select></label>
       <label class="el-only">ElevenLabs API klíč <input type="password" id="sElKey" placeholder="sk_…"></label>
       <label class="el-only">ElevenLabs model <select id="sElModel"><option value="eleven_multilingual_v2">eleven_multilingual_v2 (kvalita)</option><option value="eleven_flash_v2_5">eleven_flash_v2_5 (rychlost)</option><option value="eleven_v3">eleven_v3</option></select></label>
-      <button class="btn" id="testVoice">🔊 Vyzkoušet hlasy</button>
+      <button class="btn" id="testVoice">Vyzkoušet hlasy</button>
       <p class="hint">Klíče se ukládají jen do tohoto zařízení (localStorage), nikdy se neposílají jinam než přímo poskytovateli.</p>
     </div>
     <div class="set-page" data-sp="ai">
-      <label>Poskytovatel AI <select id="sAiProv"><option value="auto">✨ Automaticky – zdarma, bez přihlášení, bez limitu (doporučeno)</option><option value="chrome">🟢 Vestavěná AI Chrome (Gemini Nano, v zařízení)</option><option value="local">🖥 Lokální model na tvé GPU (WebGPU)</option><option value="free">🌐 Online Pollinations (1 odpověď / 45 s)</option><option value="puter">☁️ Puter (vyžaduje účet, má limity)</option><option value="claude">Claude (vlastní klíč)</option></select></label>
+      <label>Poskytovatel AI <select id="sAiProv"><option value="auto">Automaticky – zdarma, bez přihlášení, bez limitu (doporučeno)</option><option value="chrome">Vestavěná AI Chrome (Gemini Nano, v zařízení)</option><option value="local">Lokální model na tvé GPU (WebGPU)</option><option value="free">Online Pollinations (1 odpověď / 45 s)</option><option value="puter">Puter (vyžaduje účet, má limity)</option><option value="claude">Claude (vlastní klíč)</option></select></label>
       <label>Model (Puter) <select id="sPutModel"><option value="gpt-4o-mini">GPT-4o mini (rychlý)</option><option value="gpt-5-nano">GPT-5 nano</option><option value="gemini-2.0-flash">Gemini 2.0 Flash</option><option value="deepseek-chat">DeepSeek Chat</option><option value="claude-sonnet-4">Claude Sonnet 4 (nejlepší češtinu)</option></select></label>
-      <div class="row"><button class="btn" id="puterSign">🔑 Přihlásit se k Puter (zdarma, 1×)</button><span id="puterState" class="hint"></span></div>
+      <div class="row"><button class="btn" id="puterSign">Přihlásit se k Puter (zdarma, 1×)</button><span id="puterState" class="hint"></span></div>
       <p class="hint" id="aiStatus">Automaticky: použije vestavěnou AI v Chrome (zdarma, bez limitu, v zařízení), jinak lokální model na tvé GPU, jinak online AI, a když nic z toho nejde, chytrý offline mozek zákazníků. Nikdy se nemusíš přihlašovat.</p>
       <label>Lokální model <select id="sLocalModel"><option value="fast">Rychlý – Qwen 2.5 1.5B (~1 GB)</option><option value="smart">Chytřejší – Qwen 2.5 3B (~2 GB)</option></select></label>
       <div class="row"><button class="btn" id="aiDownload">⬇ Stáhnout AI do zařízení (jednou, pak navždy zdarma)</button><span id="aiDlState" class="hint"></span></div>
@@ -138,12 +165,12 @@
       <label><input type="checkbox" id="sSubs"> Titulky + překlad do češtiny</label>
       <label><input type="checkbox" id="sHints"> Nápověda postupu</label>
       <label><input type="checkbox" id="sVibe"> Vibrace (mobil)</label>
-      <button class="btn" id="resetCtrl">🎮 Znovu ukázat návod k ovládání</button>
+      <button class="btn" id="resetCtrl">Znovu ukázat návod k ovládání</button>
     </div>
     <div class="set-page" data-sp="acc">
       <div id="accInfo"></div>
-      <button class="btn" id="exportSave">📤 Exportovat uložení (kód)</button>
-      <button class="btn" id="importSave">📥 Importovat uložení</button>
+      <button class="btn" id="exportSave">Exportovat uložení (kód)</button>
+      <button class="btn" id="importSave">Importovat uložení</button>
       <button class="btn danger" id="resetSave">Smazat postup</button>
     </div>
     <div class="row end"><button class="btn primary" id="setClose">Hotovo</button></div>
@@ -157,7 +184,7 @@
     <div class="srow"><span id="hProg"></span></div>
     <div class="pbar goal"><i id="hGoalBar"></i></div>
   </div>
-  <div id="topBtns"><button class="icon" id="hudBook" title="Recepty a ovládání (R)">📖</button><button class="icon" id="hudCam" title="1./3. osoba (V)">🎥</button><button class="icon" id="hudMenu" title="Pauza (Esc)">⏸</button></div>
+  <div id="topBtns"><button class="icon" id="hudBook" title="Recepty a ovládání (R)"><svg class="ic"><use href="#i-book"/></svg></button><button class="icon" id="hudCam" title="1./3. osoba (V)"><svg class="ic"><use href="#i-view"/></svg></button><button class="icon" id="hudMenu" title="Pauza (Esc)"><svg class="ic"><use href="#i-pause"/></svg></button></div>
   <div id="objective" class="glass"><div class="obj-title" id="objTitle"></div><div class="obj-hint" id="hintTxt"></div><ol id="objSteps"></ol></div>
   <div id="orders"></div>
   <div id="held" class="glass"><div class="held-ico" id="heldIco">🤲</div><div id="heldTxt"></div><button id="heldTrash" title="Vyhodit (X)">🗑</button></div>
@@ -166,7 +193,7 @@
   <div id="lockHint">🖱 Klikni do scény – zamkne se myš a můžeš se rozhlížet</div>
   <div id="crank" class="hidden"><div class="ring"><i id="crankKnob"></i></div><button id="crankCut">✂️ Odříznout</button><small>toč dokola 🔄</small></div>
   <div id="joy"><i></i></div>
-  <div id="mBtns"><button id="mTalk" title="Mluvit">💬</button><button id="mUse">✋<small>Použít</small></button></div>
+  <div id="mBtns"><button id="mTalk" title="Mluvit"><svg class="ic"><use href="#i-chat"/></svg></button><button id="mUse"><svg class="ic"><use href="#i-hand"/></svg><small>Použít</small></button></div>
   <div id="keysHelp"><kbd>WASD</kbd> chůze · <kbd>myš</kbd> rozhlížení · <kbd>E</kbd>/klik použít · <kbd>1–7</kbd> volby · <kbd>T</kbd> mluvit · <kbd>R</kbd> recepty</div>
 </div>
 <div id="pos" class="hidden"><div class="pos-box">
@@ -191,7 +218,7 @@
     </div>
   </div>
 </div></div>
-<div id="indexScr" class="hidden"><div class="panel wide"><h2>📖 Index lidí</h2><p class="hint" id="indexSum"></p><div id="indexBody"></div><div class="row end"><button class="btn primary" id="indexClose">Zavřít</button></div></div></div>
+<div id="indexScr" class="hidden"><div class="panel wide"><h2>Index lidí</h2><p class="hint" id="indexSum"></p><div id="indexBody"></div><div class="row end"><button class="btn primary" id="indexClose">Zavřít</button></div></div></div>
 <div id="log" class="hidden"><div class="panel wide"><div id="logBody"></div><div class="row end"><button class="btn primary" id="logClose">Zavřít</button></div></div></div>
 <div id="book" class="hidden"><div class="panel wide"><h2>📖 Recepty U Hoťáka</h2><div id="bookBody"></div><div class="row end"><button class="btn primary" id="bookClose">Zavřít (R)</button></div></div></div>
 
@@ -225,6 +252,6 @@
 <div id="toast"></div>
 <div id="fps" class="hidden"></div>
 
-<script type="module" src="js/main.js?v=6.4"></script>
+<script type="module" src="js/main.js?v=6.5"></script>
 </body>
 </html>

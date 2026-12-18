@@ -2,6 +2,13 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v6.5 – Nové hlavní menu
+
+- **Kompletně předělané hlavní menu:** tmavý minimalistický panel vlevo, vlastní sada ikon (žádné emoji), položky s krátkým popisem, přepínač Noc/Den, dole účet a odhlášení. Na telefonu na šířku dva sloupce, na výšku přes celou obrazovku.
+- Vlastní logo (značka s churros) v menu, při načítání i na přihlášení.
+- Stejný styl i v pauze, přihlášení, nastavení a Indexu lidí. Index ukazuje místo emoji monogramy v barvě vzácnosti.
+- Ovládací tlačítka ve hře (recepty, kamera, pauza, mluvit, použít) mají nové ikony.
+
 ## v6.4 – Oprava černých domů na iPhonu
 
 - Na iPhonu/iPadu se po přepnutí do jiné aplikace (nebo při nedostatku paměti) mohly fasády domů a další vygenerované textury zbarvit načerno. iOS smaže obsah kreslicích pláten a hra pak neměla co znovu nahrát.

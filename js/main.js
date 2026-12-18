@@ -24,6 +24,7 @@ const $ = id => document.getElementById(id);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 document.body.classList.toggle('touch', isTouch);
 for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });   // iOS pinch-zoom of the page
+const ic = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
 const isPhone = isTouch && Math.min(screen.width, screen.height) < 520;
 { const ob = document.getElementById('objective'); if (ob){ const om = localStorage.getItem('uh_objMini'); if (om === '1' || (om == null && isPhone)) ob.classList.add('mini');
   ob.addEventListener('click', e => { e.stopPropagation(); const m = ob.classList.toggle('mini'); localStorage.setItem('uh_objMini', m ? '1' : '0'); }); } }
@@ -400,7 +401,9 @@ function enterMenu(){
   for (const c of [...game.customers]) game.dropCustomer(c); game.customers = [];
   unlockPtr(); syncLockHint();
   hotak.group.visible = true; hotak.group.position.set(-1.2, .18, .4); hotak.group.rotation.y = 0; hotak.walk = 0; dawid.group.position.set(2.85, .18, .35); dawid.group.rotation.y = 0;
-  $('menuUser').textContent = `👤 ${Auth.user?.name || 'Host'}` + (app.save?.story?.day ? ` · Příběh: den ${Math.min(5, app.save.story.day + 1)}/5` : '');
+  { const nm = String(Auth.user?.name || 'Host').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    $('menuUser').innerHTML = `${ic('user')}<span><b>${nm}</b><small>${Auth.user && Auth.user.uid !== 'guest' ? 'Uloženo do účtu' : 'Hraješ jako host'}</small></span>`;
+    const d = app.save?.story?.day; $('mmStoryInfo').textContent = d ? `Pokračovat · večer ${Math.min(5, d + 1)} z 5` : 'Pět večerů u stánku s tátou'; }
 }
 app.persist = () => { if (!app.save) app.save = {}; app.save.money = game.money; app.save.rep = game.rep; Auth.save(app.save); };
 
@@ -502,7 +505,7 @@ app.endDay = () => {
 function pause(){
   if (app.view !== 'game') return;
   game.running = false; player.keys.clear(); game.releaseHold(); game.endCrank(); unlockPtr();
-  $('modalBody').innerHTML = `<h2>Pauza</h2><button class="btn primary" id="pRes">▶ Pokračovat</button><button class="btn" id="pBook">📖 Recepty a ovládání</button>${game.mode === 'sandbox' ? `<label class="hint" style="display:block;margin:8px 0">Nával zákazníků <input type="range" id="pRate" min=".3" max="3" step=".1" value="${app.sandboxRate || 1}" style="width:100%"></label><button class="btn" id="pEnd">Ukončit směnu</button>` : ''}<button class="btn" id="pSet">⚙ Nastavení</button><button class="btn ghost" id="pMenu">Odejít do menu</button>`;
+  $('modalBody').innerHTML = `<h2>Pauza</h2><button class="btn primary" id="pRes">${ic('play')}Pokračovat</button><button class="btn" id="pBook">${ic('book')}Recepty a ovládání</button>${game.mode === 'sandbox' ? `<label class="hint" style="display:block;margin:8px 0">Nával zákazníků <input type="range" id="pRate" min=".3" max="3" step=".1" value="${app.sandboxRate || 1}" style="width:100%"></label><button class="btn" id="pEnd">${ic('flag')}Ukončit směnu</button>` : ''}<button class="btn" id="pSet">${ic('sliders')}Nastavení</button><button class="btn ghost" id="pMenu">${ic('exit')}Odejít do menu</button>`;
   show('modal');
   $('pRes').onclick = () => { show(null); game.running = true; if (!isTouch) lockPtr(); };
   $('pBook').onclick = () => { show(null); toggleBook(true); };
@@ -524,7 +527,7 @@ function openSettings(back){
   document.querySelectorAll('.sLang').forEach(c => c.checked = s.langs.includes(c.value));
   $('sDiff').value = s.difficulty; if ($('sTod')) $('sTod').value = s.tod; $('sSubs').checked = s.subs; $('sHints').checked = s.hints; $('sVibe').checked = s.vibe;
   $('accInfo').innerHTML = `<p>Přihlášen: <b>${Auth.user?.name || 'Host'}</b> ${Auth.user?.email ? '(' + Auth.user.email + ')' : ''}</p><p class="hint">${Auth.modeText()}</p>`;
-  $('gpuInfo').innerHTML = `Grafika, kterou prohlížeč používá: <b>${app.gpu}</b>` + (app.weakGpu && !isTouch ? `<br>⚠️ Prohlížeč běží na <b>integrované</b> grafice. Přepni ho na dedikovanou: <b>Windows → Nastavení → Systém → Zobrazení → Grafika</b> → přidej Chrome/Edge → Možnosti → <b>Vysoký výkon</b> (u NVIDIA/AMD stejně v jejich ovládacím panelu), pak prohlížeč úplně restartuj. Ověříš na <code>chrome://gpu</code>.` : '');
+  $('gpuInfo').innerHTML = `Grafika, kterou prohlížeč používá: <b>${app.gpu}</b>` + (app.weakGpu && !isTouch ? `<br>Prohlížeč běží na <b>integrované</b> grafice. Přepni ho na dedikovanou: <b>Windows → Nastavení → Systém → Zobrazení → Grafika</b> → přidej Chrome/Edge → Možnosti → <b>Vysoký výkon</b> (u NVIDIA/AMD stejně v jejich ovládacím panelu), pak prohlížeč úplně restartuj. Ověříš na <code>chrome://gpu</code>.` : '');
   $('sGpu').value = s.gpuPref || 'high'; $('sPutModel').value = s.puterModel; $('sLocalModel').value = s.localModel || 'fast'; aiStat('AI teď mluví přes: ' + AI_NAMES[autoEngine()]); if (s.aiProvider === 'puter') puterSignedIn().then(ok => { setPuterOK(ok); $('puterState').textContent = ok ? '✓ přihlášen' : 'nepřihlášen'; }).catch(() => {});
   gpuDiag();
   elToggle();
@@ -574,7 +577,7 @@ $('btnSandbox').onclick = () => { Audio.init(); Audio.resume(); Audio.setVolumes
 let exitPhoto = null;
 $('btnPhoto').onclick = () => {
   app.view = 'photo'; show(null); app.toast('Táhni = otáčet, kolečko/pinch = zoom, Esc = zpět');
-  const back = document.createElement('button'); back.className = 'icon'; back.id = 'photoBack'; back.textContent = '✕ Zpět'; back.style.cssText = 'position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));z-index:60;width:auto;height:48px;padding:0 16px;font-size:17px;font-weight:800;touch-action:manipulation'; document.body.appendChild(back);
+  const back = document.createElement('button'); back.className = 'icon'; back.id = 'photoBack'; back.innerHTML = ic('close') + 'Zpět'; back.style.cssText = 'position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));z-index:60;width:auto;height:48px;padding:0 16px;font-size:17px;font-weight:800;touch-action:manipulation'; document.body.appendChild(back);
   exitPhoto = () => { if (!exitPhoto) return; back.remove(); exitPhoto = null; enterMenu(); };
   back.addEventListener('pointerup', e => { e.stopPropagation(); exitPhoto?.(); }); back.addEventListener('click', () => exitPhoto?.());
   for (const ev of ['pointerdown', 'touchstart']) back.addEventListener(ev, e => e.stopPropagation(), { passive: true });
@@ -592,7 +595,7 @@ $('btnIndex').onclick = () => {
     html += `<h3>${title}</h3><div class="idx-grid">`;
     for (const r of RARES.filter(x => x.cat === cat)){
       const e = idx[r.id]; if (e) got++;
-      html += `<div class="idx-card ${e ? '' : 'locked'}" style="--rc:${RARITY[r.rarity].col}"><div class="idx-emo">${e ? r.emoji : '❔'}</div><b>${e ? r.name : '???'}</b><span class="idx-rar">${RARITY[r.rarity].cs}</span><span class="idx-n">${e ? `obslouženo ${e.n}×` : 'ještě nepotkán'}</span></div>`;
+      html += `<div class="idx-card ${e ? '' : 'locked'}" style="--rc:${RARITY[r.rarity].col}"><div class="idx-emo">${e ? r.name.replace(/[^A-Za-zÀ-ž ]/g, '').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase() : '?'}</div><b>${e ? r.name : '???'}</b><span class="idx-rar">${RARITY[r.rarity].cs}</span><span class="idx-n">${e ? `obslouženo ${e.n}×` : 'ještě nepotkán'}</span></div>`;
     }
     html += '</div>';
   }

@@ -2,7 +2,7 @@
 import { baseLook, randomLook } from './characters.js';
 
 export const RARITY = { rare: { cs: 'Vzácný', col: '#4aa8ff' }, epic: { cs: 'Epický', col: '#b46aff' }, legend: { cs: 'Legendární', col: '#ffb43a' } };
-export const CATS = { furry: '🦊 Furíci', femboy: '🎀 Femboyové', celeb: '⭐ Celebrity', parta: '🤝 Parta' };
+export const CATS = { furry: 'Furíci', femboy: 'Femboyové', celeb: 'Celebrity', parta: 'Parta' };
 
 const fur = (species, furC, fur2, extra = {}) => ({ species, fur: furC, fur2, ...extra });
 export const RARES = [
