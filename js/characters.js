@@ -32,12 +32,12 @@ function makeAtlas(){
   at(10, g => { g.fillStyle = '#111'; g.font = '800 italic 26px Arial'; g.textAlign = 'center'; g.fillText('SNOWLINE', 64, 60); g.fillRect(14, 70, 100, 5); });
   at(11, g => { g.fillStyle = '#fff'; for (let i = 0; i < 3; i++){ g.save(); g.translate(30 + i * 30, 90); g.rotate(-.5); g.fillRect(-6, -60, 14, 64); g.restore(); } });
   at(12, g => { g.fillStyle = '#111'; for (let i = 0; i < 3; i++){ g.save(); g.translate(30 + i * 30, 90); g.rotate(-.5); g.fillRect(-6, -60, 14, 64); g.restore(); } });
-  for (const [i, n] of [[13, 'hairg'], [14, 'linenG'], [15, 'leatherG'], [16, 'knitG']]) at(i, g => { if (PH[n]) g.drawImage(PH[n], 0, 0, 128, 128); else { g.fillStyle = '#e6e6e6'; g.fillRect(0, 0, 128, 128); } });
+  for (const [i, n] of [[13, 'hairg'], [14, 'linenG'], [15, 'leatherG'], [16, 'knitG'], [17, 'denimG'], [18, 'nylonG'], [19, 'furG']]) at(i, g => { if (PH[n]) g.drawImage(PH[n], 0, 0, 128, 128); else { g.fillStyle = '#e6e6e6'; g.fillRect(0, 0, 128, 128); } });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
 let ATLAS = null;
-export const LOGOS = { knit: 16, hair: 13, linen: 14, leather: 15, white: 0, tick: 1, tickB: 2, peak: 3, arktis: 4, drip: 5, gorlitz: 6, hotak: 7, polska: 8, snow: 9, snowB: 10, bars: 11, barsB: 12 };
+export const LOGOS = { denim: 17, nylon: 18, fur: 19, knit: 16, hair: 13, linen: 14, leather: 15, white: 0, tick: 1, tickB: 2, peak: 3, arktis: 4, drip: 5, gorlitz: 6, hotak: 7, polska: 8, snow: 9, snowB: 10, bars: 11, barsB: 12 };
 const tileUV = i => { const c = i % TILE, r = Math.floor(i / TILE); return [c / TILE, 1 - (r + 1) / TILE, (c + 1) / TILE, 1 - r / TILE]; };
 const WHITE_UV = (() => { const [u0, v0, u1, v1] = tileUV(0); return [(u0 + u1) / 2, (v0 + v1) / 2]; })();
 
@@ -249,12 +249,12 @@ function buildPerson(L, o = {}){
     const jog = L.pants.type === 'joggers';
     const prof = [[.0, 1.0], [.092, .985], [.088, .9], [.076, .7], [.062, .54], [.06, .48], [.062, .38], [jog ? .046 : .054, .16], [jog ? .05 : .056, .1], [jog ? .05 : .056, .08], [.0, .079]];
     const g = lathe(prof.map(([r, y]) => [r * Math.min(1.15, W), y]), 1, 1, 16); g.translate(x, 0, 0);
-    B.add(g, legCol, legW(side), null, { jit: .04 });
+    B.add(g, legCol, legW(side), null, { jit: .04, tile: L.pants.type === 'jeans' ? LOGOS.denim : undefined });
     if (L.femboy && skirt){ const sw = Math.min(1.15, W); B.add(lathe([[.0, .565], [.067 * sw, .565], [.071 * sw, .62], [.0, .62]], 1, 1, 14).translate(x, 0, 0), skin, legW(side)); for (const y of [.53, .55]) B.add(G.tor, L.femboy.stripe || '#f28ab0', legW(side), TF(V(x, y, 0), [Math.PI / 2, 0, 0], V(.066 * sw, .066 * sw, .03))); }
     if (L.pants.stripe && !skirt) B.add(G.box, '#f2f2f2', legW(side), TF(V(x + sx * .07 * Math.min(1.15, W), .55, 0), [0, 0, 0], V(.006, .8, .02)));
   }
   // pelvis
-  B.add(lathe([[.0, .8], [.12, .84], [.155, .9], [.16, 1.0], [.155, 1.04], [.0, 1.05]], 1.02 * W * (F ? 1.06 : 1), .72 * W), pc, (x, y) => [[BI.hips, 1 - ss(1.0, 1.08, y) * .4], [BI.spine, ss(1.0, 1.08, y) * .4]]);
+  B.add(lathe([[.0, .8], [.12, .84], [.155, .9], [.16, 1.0], [.155, 1.04], [.0, 1.05]], 1.02 * W * (F ? 1.06 : 1), .72 * W), pc, (x, y) => [[BI.hips, 1 - ss(1.0, 1.08, y) * .4], [BI.spine, ss(1.0, 1.08, y) * .4]], null, { tile: L.pants.type === 'jeans' ? LOGOS.denim : undefined });
   if (skirt) B.add(lathe([[.0, 1.0], [.17, .98], [.2, .82], [.22, .62], [.0, .615]], W, .8 * W), pc, BI.hips, null, { jit: .05 });
 
   // ----- shoes -----
@@ -290,7 +290,7 @@ function buildPerson(L, o = {}){
   const prof = [[0, hem - .005], [.168 + bulk + (hem < .9 ? .02 : 0), hem]];
   if (hem < .9) prof.push([.172 + bulk + (hem < .7 ? .015 : 0), .9]);
   prof.push([.16 + bulk, 1.0], [waist + bulk, 1.1], [chest - .005 + bulk, 1.22], [chest + bulk, 1.32], [chest - .004 + bulk, 1.39], [.165 + bulk * .5, 1.43], [.12, 1.47], [.07, 1.5], [.055, 1.51], [0, 1.512]);
-  B.add(lathe(puffy ? quilt(prof, .014, .1) : prof, 1.0 * W, .66 * W, 28), tc, tw, null, { jit: .03 });
+  B.add(lathe(puffy ? quilt(prof, .014, .1) : prof, 1.0 * W, .66 * W, 28), tc, tw, null, { jit: .03, tile: puffy || top.type === 'parka' || top.type === 'ski' ? LOGOS.nylon : top.type === 'bomber' && top.color === '#1c2638' ? LOGOS.denim : undefined });
   const fz = y => { // approx. front surface z of the torso at height y
     let r = .16; for (let i = 1; i < prof.length; i++){ const [r0, y0] = prof[i - 1], [r1, y1] = prof[i]; if ((y - y0) * (y - y1) <= 0 && y0 !== y1){ r = r0 + (r1 - r0) * (y - y0) / (y1 - y0); break; } } return r * .66 * W;
   };
@@ -437,7 +437,7 @@ function buildPerson(L, o = {}){
   }
 
   // ----- special looks: fursuit heads, femboy accessories, celebrity bling -----
-  if (L.furry) furry(B, L, HC, HR, P);
+  if (L.furry){ B.defTile = LOGOS.fur; furry(B, L, HC, HR, P); B.defTile = null; }
   if (L.femboy){
     const hb = L.femboy.band || '#1a1a1a', ear = L.femboy.ears || '#f6c6d8';
     B.add(G.tor, hb, head, TF(V(0, HC.y + .055, -.005), [-.25, 0, 0], V(HR * 1.13, HR * 1.13, .05)));

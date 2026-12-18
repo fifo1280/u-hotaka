@@ -172,7 +172,7 @@ export function sugarTray(){
 export function paperCone(){
   const g = new THREE.Group();
   const geo = new THREE.ConeGeometry(.05, .18, 20, 1, true); geo.rotateX(Math.PI);
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: T.labelTexture('U HOŤÁKA', '#f7f1e3', '#c8202f', 256, 64, '700 30px Fredoka, Arial'), side: THREE.DoubleSide, roughness: .9 }));
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: T.kraftLabel('U HOŤÁKA') || T.labelTexture('U HOŤÁKA', '#f7f1e3', '#c8202f', 256, 64, '700 30px Fredoka, Arial'), side: THREE.DoubleSide, roughness: .9 }));
   m.position.y = .09; g.add(m); return g;
 }
 

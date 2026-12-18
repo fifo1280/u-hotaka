@@ -29,7 +29,7 @@ function tex(c, srgb = true, rep){
 // ---------- real photo textures (assets/tex) ----------
 export const PH = {};
 export function loadPhotos(){
-  return Promise.all(['wood', 'cobble', 'spruce', 'snow', 'plaster', 'stone', 'fire', 'oil', 'churros', 'hairg', 'linenG', 'leatherG', 'knitG', 'slate', 'steel', 'canvas', 'wetcobble', 'poff', 'krapfen', 'choco', 'sugar'].map(n => new Promise(res => { const i = new Image(); i.onload = () => { PH[n] = i; res(); }; i.onerror = () => res(); i.src = `assets/tex/${n}.jpg`; })));
+  return Promise.all(['wood', 'cobble', 'spruce', 'snow', 'plaster', 'stone', 'fire', 'oil', 'churros', 'hairg', 'linenG', 'leatherG', 'knitG', 'slate', 'steel', 'canvas', 'wetcobble', 'poff', 'krapfen', 'choco', 'sugar', 'tiles', 'paintwood', 'roof', 'cardboard', 'window', 'denimG', 'nylonG', 'furG'].map(n => new Promise(res => { const i = new Image(); i.onload = () => { PH[n] = i; res(); }; i.onerror = () => res(); i.src = `assets/tex/${n}.jpg`; })));
 }
 function photoTex(name, rep, { srgb = true, mirror = false, gray = false } = {}){
   const im = PH[name]; if (!im) return null;
@@ -50,6 +50,15 @@ export const canvasPhoto = rep => photoTex('canvas', rep);
 export const wetCobblePhoto = rep => photoTex('wetcobble', rep);
 export const foodPhoto = (n, rep) => photoTex(n, rep, { mirror: true });
 export const churrosPhoto = rep => photoTex('churros', rep);
+export const tilePhoto = rep => photoTex('tiles', rep);
+export const roofPhoto = rep => photoTex('roof', rep);
+// kraft-paper label (paper cones / bags) — falls back to a plain label
+export function kraftLabel(text, fg = '#b0182a'){
+  if (!PH.cardboard) return null;
+  const [c, g] = cv(256, 64); g.drawImage(PH.cardboard, 0, 0, 256, 256);
+  g.fillStyle = fg; g.font = '700 30px Fredoka, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 34);
+  return tex(c, true);
+}
 const rnd = (a, b) => a + Math.random() * (b - a);
 // seeded rand
 export function rng(seed){ let s = seed >>> 0 || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) ^ Math.imul(s ^ (s >>> 13), 3266489909), (s ^= s >>> 16) >>> 0) / 4294967296); }
@@ -156,6 +165,14 @@ export function facadeTexture(o){
       const glassTop = lit ? '#ffd890' : '#1d2638', glassBot = lit ? '#e08a38' : '#0d1220';
       const wg = g.createLinearGradient(0, y, 0, y + wh); wg.addColorStop(0, glassTop); wg.addColorStop(1, glassBot);
       g.fillStyle = wg; g.fillRect(x, y, ww, wh);
+      const phw = lit && PH.window;
+      if (phw){   // real lit window photo (frame, muntins, curtains)
+        g.drawImage(PH.window, x - 7, y - 7, ww + 14, wh + 14);
+        e.save(); e.beginPath(); e.rect(x + 3, y + 3, ww - 6, wh - 6); e.clip(); e.filter = 'brightness(1.25) saturate(1.2)'; e.drawImage(PH.window, x - 7, y - 7, ww + 14, wh + 14); e.restore();   // glow shows the curtains
+        e.fillStyle = '#000'; e.fillRect(cx - 3, y, 6, wh); e.fillRect(x, y - 7 + (wh + 14) * .53 - 2, ww, 5);
+        if (R() < .2){ e.fillStyle = '#fff2b0'; g.fillStyle = '#ffeaa0'; const sx = cx, sy = y + wh * .3; for (const ctx of [e, g]){ ctx.beginPath(); for (let k = 0; k < 10; k++){ const a = k * Math.PI / 5 - Math.PI / 2, rr = k % 2 ? 6 : 14; ctx.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } ctx.fill(); } } // Herrnhut star!
+        continue;
+      }
       if (lit){
         const eg = e.createLinearGradient(0, y, 0, y + wh); eg.addColorStop(0, '#ffcc80'); eg.addColorStop(1, '#b85d18');
         e.fillStyle = eg; e.fillRect(x, y, ww, wh);
@@ -449,6 +466,11 @@ export function treadTexture(rep = [6, 3]){
 // painted tongue-and-groove planks (interior walls), photo wood multiplied with the paint colour
 export function paintedPlanks(paint = '#f39a40', rep = [4, 1]){
   const S = 512, [c, g] = cv(S, S);
+  if (PH.paintwood){   // photo of weathered orange-painted planks, nudged towards the requested paint
+    g.filter = 'brightness(1.12) saturate(1.05)'; g.drawImage(PH.paintwood, 0, 0, S, S); g.filter = 'none';
+    g.globalAlpha = .18; g.globalCompositeOperation = 'color'; g.fillStyle = paint; g.fillRect(0, 0, S, S); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    return tex(c, true, rep);
+  }
   g.fillStyle = paint; g.fillRect(0, 0, S, S);
   if (PH.wood){ g.globalAlpha = .45; g.globalCompositeOperation = 'multiply'; g.save(); g.translate(S, 0); g.rotate(Math.PI / 2); g.drawImage(PH.wood, 0, 0, S, S); g.restore(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
   const pw = S / 5;

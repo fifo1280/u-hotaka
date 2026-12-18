@@ -155,7 +155,7 @@ export function buildStall(scene, ctx){
   place('kakao', cocoaPot(), 2.68, BACK_Y + .045, BACK_Z - .02);
   // ---------- work-area details (v6.7) ----------
   const det = new THREE.Group(); g.add(det);
-  const tiles = new THREE.Mesh(new THREE.PlaneGeometry(W - .4, .56), new THREE.MeshStandardMaterial({ map: T.tileTexture([15, 1.4]), roughness: .35, metalness: .05 }));
+  const tiles = new THREE.Mesh(new THREE.PlaneGeometry(W - .4, .56), new THREE.MeshStandardMaterial({ map: T.tilePhoto([(W - .4) / .9, .56 / .9]) || T.tileTexture([15, 1.4]), roughness: .35, metalness: .05 }));
   tiles.position.set(0, BACK_Y + .33, -D / 2 + .078); det.add(tiles);
   box(W - .38, .025, .02, mat('#c8ccd2', { metalness: .7, roughness: .3 }), 0, BACK_Y + .62, -D / 2 + .08, det);
   // under-counter fridge doors: handles, vent grille, thermometer

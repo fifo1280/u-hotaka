@@ -174,7 +174,7 @@ export function building(o, ctx){
   box(o.w + .3, .35, .5, mat(o.trim), 0, o.h - .1, d / 2, g);
   box(o.w + .1, .5, .2, mat('#5a5048'), 0, .25, d / 2 + .05, g); // plinth
   const roofH = o.roofH ?? 4.5;
-  const roof = gableRoof(o.w, d, roofH, .35, ctx.slate); roof.position.y = o.h; g.add(roof);
+  const roof = gableRoof(o.w, d, roofH, .35, ctx.roof || ctx.slate); roof.position.y = o.h; g.add(roof);
   // chimneys
   for (let i = 0; i < 2; i++) box(.6, 1.6, .6, mat('#7a5446'), (i ? 1 : -1) * o.w * .3, o.h + roofH * .75, -d * .15, g);
   // dormers (lit windows in the roof)
@@ -187,7 +187,7 @@ export function building(o, ctx){
     const wmat = lit ? new THREE.MeshStandardMaterial({ color: '#ffcf8a', emissive: '#ffa850', emissiveIntensity: 1.8 }) : mat('#1a2236', { roughness: .2, metalness: .5 });
     if (lit) ctx.glow?.push({ m: wmat, night: 1.8, day: .1 });
     box(.6, .75, .05, wmat, 0, .55, .71, dg);
-    const r = gableRoof(1.1, 1.4, .6, .1, ctx.slate); r.position.y = 1.2; r.rotation.y = Math.PI / 2; dg.add(r);
+    const r = gableRoof(1.1, 1.4, .6, .1, ctx.roof || ctx.slate); r.position.y = 1.2; r.rotation.y = Math.PI / 2; dg.add(r);
     g.add(dg);
   }
   if (o.pediment){ // central gable / Zwerchhaus like on the photo
@@ -290,7 +290,7 @@ export function marketHut(ctx, o){
   box(w + .1, .08, .5, wood, 0, 1.1, d / 2, g);
   const inside = new THREE.MeshStandardMaterial({ color: o.inner || '#f0a050', emissive: o.inner || '#f0a050', emissiveIntensity: .45 });
   box(w - .25, h - .2, .02, inside, 0, h / 2 + .1, -d / 2 + .07, g);
-  const roof = gableRoof(w, d, .9, .35, o.snowRoof ? mat('#e8eef8', { roughness: .9 }) : ctx.slate); roof.position.y = h; g.add(roof);
+  const roof = gableRoof(w, d, .9, .35, o.snowRoof ? mat('#e8eef8', { roughness: .9 }) : ctx.roof || ctx.slate); roof.position.y = h; g.add(roof);
   if (o.light){ // pale hut (photo left) closed shutters
     box(w - .2, h - 1.1, .06, wood, 0, 1.7, d / 2 - .02, g);
   } else {
@@ -400,6 +400,7 @@ function fountain(ctx){ // Neptunbrunnen on Untermarkt – tiered stone fountain
 
 export function buildWorld(scene, ctx){
   ctx.slate = new THREE.MeshStandardMaterial({ map: T.slatePhoto([1, 1]) || T.slateTexture(), color: '#b4bac4', roughness: .7, metalness: .05 });
+  { const rm = T.roofPhoto([1, 1]); ctx.roof = rm ? new THREE.MeshStandardMaterial({ map: rm, color: '#c4b4a8', roughness: .82, metalness: 0 }) : ctx.slate; }   // red clay beaver-tail tiles on the old town houses
   ctx.woodDark = T.woodTexture('#5a3220', true, 48, '#a47c64');
   ctx.woodLight = T.woodTexture('#c8924a', false, 40, '#f2e2cc');
   ctx.glowTex = T.glowSprite();

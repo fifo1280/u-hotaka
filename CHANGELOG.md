@@ -2,6 +2,15 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v7.7
+- Nové fototextury z Gemini:
+  - bílé kachličky na zadní stěně kuchyně;
+  - oranžová natřená prkna na pultu a bocích stánku;
+  - červené střešní tašky (bobrovky) na domech kolem náměstí a na stáncích;
+  - svítící okna se záclonami na fasádách;
+  - kornouty z kraftového papíru.
+- Látky postav: rifle mají riflovinu, péřovky a parky šusťák a furry zákazníci srst.
+
 ## v7.6
 - Calin, Bryce, Ace a Ben mají na obličejích skutečné fotky z poslaných obrázků (vyřezané, srovnané podle očí a dorovnaný jas). Vlasy, kšiltovka, řetízky a náušnice zůstávají modelované.
 - Textura tváří se načítá s novou verzí, aby se v prohlížeči neukazovala stará z mezipaměti.
