@@ -464,12 +464,12 @@ export function treadTexture(rep = [6, 3]){
   return tex(c, true, rep);
 }
 // painted tongue-and-groove planks (interior walls), photo wood multiplied with the paint colour
-export function paintedPlanks(paint = '#f39a40', rep = [4, 1]){
+export function paintedPlanks(paint = '#f39a40', rep = [4, 1], photoRep = null){
   const S = 512, [c, g] = cv(S, S);
   if (PH.paintwood){   // photo of weathered orange-painted planks, nudged towards the requested paint
     g.filter = 'brightness(1.12) saturate(1.05)'; g.drawImage(PH.paintwood, 0, 0, S, S); g.filter = 'none';
     g.globalAlpha = .18; g.globalCompositeOperation = 'color'; g.fillStyle = paint; g.fillRect(0, 0, S, S); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-    return tex(c, true, rep);
+    return tex(c, true, photoRep || rep);
   }
   g.fillStyle = paint; g.fillRect(0, 0, S, S);
   if (PH.wood){ g.globalAlpha = .45; g.globalCompositeOperation = 'multiply'; g.save(); g.translate(S, 0); g.rotate(Math.PI / 2); g.drawImage(PH.wood, 0, 0, S, S); g.restore(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }

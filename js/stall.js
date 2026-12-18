@@ -17,9 +17,11 @@ export function buildStall(scene, ctx){
   const dark = new THREE.MeshStandardMaterial({ map: ctx.woodDark, color: '#8a5a40', roughness: .8 });
   const darker = new THREE.MeshStandardMaterial({ map: ctx.woodDark, color: '#5a4034', roughness: .75 });
   const maroon = mat('#4a2a26', { roughness: .8 });
-  const orangeMap = T.paintedPlanks('#f6a24a', [3, 1]);
+  const PL = .95, wallH = EAVE - .2;   // the plank photo covers ~0.95 m (7 planks of ~13 cm)
+  const orangeMap = T.paintedPlanks('#f6a24a', [3, 1], [(W - .2) / PL, wallH / PL]);
   const orange = new THREE.MeshStandardMaterial({ map: orangeMap, color: '#ffffff', emissive: '#e8742a', emissiveMap: orangeMap, emissiveIntensity: .3, roughness: .85 });
-  const orangeSide = orange.clone(); orangeSide.map = orangeSide.emissiveMap = T.paintedPlanks('#f6a24a', [1.5, 1]);
+  const orangeSide = orange.clone(); orangeSide.map = orangeSide.emissiveMap = T.paintedPlanks('#f6a24a', [1.5, 1], [(D - .2) / PL, wallH / PL]);
+  const orangeNarrow = orange.clone(); orangeNarrow.map = orangeNarrow.emissiveMap = T.paintedPlanks('#f6a24a', [.4, 1], [.7 / PL, wallH / PL]);
   const tread = new THREE.MeshStandardMaterial({ map: T.treadTexture([6, 3]), metalness: .55, roughness: .42 });
   const stainless = mat('#d4d8de', { metalness: .55, roughness: .35 }); { const sm = T.steelPhoto([3, 1]); if (sm) stainless.map = sm; }
   const counterTop = new THREE.MeshStandardMaterial({ map: ctx.woodDark, color: '#7a4a30', roughness: .55 });
@@ -52,8 +54,8 @@ export function buildStall(scene, ctx){
   box(W, EAVE, .08, dark, 0, EAVE / 2, -D / 2, g);
   box(W - .2, EAVE - .2, .02, orange, 0, EAVE / 2 + .05, -D / 2 + .06, g).castShadow = false;
   box(.02, EAVE - .2, D - .2, orangeSide, W / 2 - .06, EAVE / 2 + .05, 0, g).castShadow = false;
-  box(.02, EAVE - .2, .7, orange, -W / 2 + .06, EAVE / 2 + .05, -D / 2 + .45, g).castShadow = false;
-  box(.02, EAVE - .2, .7, orange, -W / 2 + .06, EAVE / 2 + .05, D / 2 - .45, g).castShadow = false;
+  box(.02, EAVE - .2, .7, orangeNarrow, -W / 2 + .06, EAVE / 2 + .05, -D / 2 + .45, g).castShadow = false;
+  box(.02, EAVE - .2, .7, orangeNarrow, -W / 2 + .06, EAVE / 2 + .05, D / 2 - .45, g).castShadow = false;
   box(W - .1, .05, D, mat('#3a2418'), 0, EAVE - .05, 0, g);
   // ---------- BACK work counter (stainless) ----------
   box(W - .2, BACK_Y - .05, .62, stainless, 0, (BACK_Y - .05) / 2 + .1, BACK_Z, g);

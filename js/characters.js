@@ -111,6 +111,7 @@ const LOD_SWAP = new Map([
 const _sv = new THREE.Vector3();
 const lodGeo = (geo, m, k = 1) => { const t = LOD_SWAP.get(geo); if (!t || !m) return geo; _sv.setFromMatrixScale(m); const sc = (geo === G.cap || geo === G.cyl ? Math.max(_sv.x, _sv.z) : Math.max(_sv.x, _sv.y, _sv.z))  * k;   /* capsules/cylinders by radius */ for (const [lim, g] of t) if (sc < lim) return g; return geo; };
 export const LOD_CAM = new THREE.Vector3(0, 1.6, 10);
+export const LOD_CFG = { near: 64, out: 49, half: 576 };   // squared distances; the 'Minimální' quality pulls them in
 const tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler();
 const TF = (p = V(), r = [0, 0, 0], s = V(1, 1, 1)) => new THREE.Matrix4().compose(p, tmpQ.setFromEuler(tmpE.set(r[0], r[1], r[2])), s);
 
@@ -649,8 +650,8 @@ export class Character {
   update(dt){
     // distance LOD (camera position from the last frame): low-poly mesh past ~8 m, half-rate animation past ~24 m
     if (this.lo){ const e = this.group.matrixWorld.elements, dx = e[12] - LOD_CAM.x, dz = e[14] - LOD_CAM.z, d2 = dx * dx + dz * dz;
-      const far = this.far ? d2 > 49 : d2 > 64; if (far !== this.far){ this.far = far; this.mesh.visible = !far; this.lo.visible = far; }
-      if (d2 > 576){ this._acc += dt; this._odd = !this._odd; if (this._odd) return; dt = this._acc; this._acc = 0; } else this._acc = 0; }
+      const far = this.far ? d2 > LOD_CFG.out : d2 > LOD_CFG.near; if (far !== this.far){ this.far = far; this.mesh.visible = !far; this.lo.visible = far; }
+      if (d2 > LOD_CFG.half){ this._acc += dt; this._odd = !this._odd; if (this._odd) return; dt = this._acc; this._acc = 0; } else this._acc = 0; }
     this.t += dt; const t = this.t, w = Math.min(1.3, this.walk), b = this.b;
     if (w > .02) this.ph += dt * (2.2 + w * 6.2);
     const p = this.ph, s = Math.sin(p);

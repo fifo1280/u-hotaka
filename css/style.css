@@ -202,6 +202,9 @@ body.touch #held{bottom:calc(14px + var(--safe-b))}
 #toast{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);z-index:30;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:4px}
 .toast{font-family:Fredoka;font-weight:700;font-size:24px;color:#fff;text-shadow:0 3px 0 #000,0 0 20px #000;animation:floatUp 1.6s ease forwards}
 .toast.good{color:#7dffa8}.toast.bad{color:#ff6b6b}.toast.gold{color:var(--gold)}
+/* long alerts (broken table…): pop in, stay readable, then fade */
+.toast.long{animation-name:holdUp;background:#0009;border-radius:14px;padding:6px 16px}
+@keyframes holdUp{0%{transform:scale(.5);opacity:0}6%{transform:scale(1.15);opacity:1}10%{transform:scale(1)}88%{transform:none;opacity:1}100%{transform:translateY(-40px);opacity:0}}
 @keyframes floatUp{0%{transform:scale(.5);opacity:0}15%{transform:scale(1.15);opacity:1}30%{transform:scale(1)}100%{transform:translateY(-70px);opacity:0}}
 
 #fps{position:fixed;left:50%;transform:translateX(-50%);bottom:4px;z-index:40;font:12px monospace;background:#0008;padding:3px 6px;border-radius:6px}

@@ -2,6 +2,16 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v7.8
+- Oranžová prkna ve stánku mají skutečnou šířku (~13 cm), nejsou roztažená. Každá stěna má opakování textury podle svého rozměru.
+- Chodci už neprocházejí stromy ani stánky:
+  - kolize stromečků a velkého vánočního stromu odpovídá šířce spodních větví;
+  - dřevěné stánky na trhu mají kolizi po celé šířce, takže se jim neusekávají rohy.
+- Rozbitý stůl:
+  - stává se mnohem méně (nejvýš jednou za 5 minut a i tak jen občas, jinak jen nepořádek na stole);
+  - upozornění zůstane na obrazovce 6 s v tmavém rámečku a k tomu zazvoní zvonek.
+- Nová kvalita grafiky **Minimální (nejslabší mobily)**: nižší rozlišení, bez stínů a záře, méně sněhu, nejvýš 12 chodců, kratší dohled, dřívější zjednodušení postav a menší textury.
+
 ## v7.7
 - Nové fototextury z Gemini:
   - bílé kachličky na zadní stěně kuchyně;

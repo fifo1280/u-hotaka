@@ -6,7 +6,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildWorld, makeSnow, Bulbs, mergeStatic } from './world.js';
 import { buildStall } from './stall.js';
 import { Tables } from './tables.js';
-import { Character, loadFaces, randomLook, makeHotak, makeDawid, makeFPArms, HOTAK_LOOK, LOD_CAM } from './characters.js';
+import { Character, loadFaces, randomLook, makeHotak, makeDawid, makeFPArms, HOTAK_LOOK, LOD_CAM, LOD_CFG } from './characters.js';
 import { Game, RECIPES } from './game.js';
 import { Player } from './player.js';
 import { DAYS } from './story.js';
@@ -77,11 +77,13 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight 
 composer.addPass(bloom); composer.addPass(new OutputPass());
 
 let snow = null, dynScale = 1;
-const basePR = () => { const s = app.settings, q = s.quality; return Math.min(s.res, q === 'low' ? .9 : q === 'medium' ? 1.5 : q === 'high' ? 2 : 2.5); };
-function applyPR(){ const pr = Math.max(.5, basePR() * dynScale); renderer.setPixelRatio(pr); composer.setPixelRatio(pr); resize(); }
+const basePR = () => { const s = app.settings, q = s.quality; return Math.min(s.res, q === 'potato' ? .6 : q === 'low' ? .9 : q === 'medium' ? 1.5 : q === 'high' ? 2 : 2.5); };
+function applyPR(){ const pr = Math.max(app.settings.quality === 'potato' ? .4 : .5, basePR() * dynScale); renderer.setPixelRatio(pr); composer.setPixelRatio(pr); resize(); }
 function applyGfx(){
   const s = app.settings, q = s.quality;
-  renderer.shadowMap.enabled = s.shadows && q !== 'low';
+  renderer.shadowMap.enabled = s.shadows && q !== 'low' && q !== 'potato';
+  const pot = q === 'potato'; Object.assign(LOD_CFG, pot ? { near: 20, out: 16, half: 144 } : { near: 64, out: 49, half: 576 });
+  camera.far = pot ? 80 : 900; camera.updateProjectionMatrix(); app.updDist = pot ? 400 : 900;
   renderer.shadowMap.type = q === 'ultra' || q === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;   // v7.3: cheaper filtering below high
   { const n = rtSamples ? (q === 'ultra' ? 4 : q === 'high' ? 2 : 0) : 0; for (const rt of [composer.renderTarget1, composer.renderTarget2]) if (rt.samples !== n){ rt.samples = n; rt.dispose(); } }
   const sm = q === 'ultra' ? 4096 : q === 'high' ? 2048 : 1024; moon.shadow.mapSize.set(sm, sm); moon.shadow.map?.dispose(); moon.shadow.map = null;
@@ -89,7 +91,7 @@ function applyGfx(){
   scene.traverse(o => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; });
   bloom.enabled = s.bloom && (q === 'high' || q === 'ultra');
   if (snow){ scene.remove(snow); snow.geometry.dispose(); snow = null; }
-  if (s.snow) snow = makeSnow(scene, { low: 500, medium: 1200, high: 2500, ultra: 4500 }[q]);
+  if (s.snow) snow = makeSnow(scene, { potato: 200, low: 500, medium: 1200, high: 2500, ultra: 4500 }[q]);
   $('fps').classList.toggle('hidden', !s.fps);
   dynScale = 1; applyPR();
 }
@@ -110,7 +112,7 @@ async function build(){
   setLoad(10, 'Dláždíme Untermarkt…'); await frame();
   bulbs = ctx.bulbs = new Bulbs(scene, 6000);
   await Promise.all([T_loadPhotos(), loadFaces()]);
-  T_setTexScale(isTouch ? .6 : app.settings.quality === 'low' ? .6 : 1); T_setPersist(isTouch);
+  T_setTexScale(app.settings.quality === 'potato' ? .4 : isTouch ? .6 : app.settings.quality === 'low' ? .6 : 1); T_setPersist(isTouch);
   buildWorld(scene, ctx);
   setLoad(45, 'Stavíme stánek U Hoťáka…'); await frame();
   stall = app.stall = buildStall(scene, ctx);
@@ -152,7 +154,7 @@ function pickTarget(p, near){
   return p.t = new THREE.Vector3(0, 0, 10);
 }
 function updatePeds(dt){
-  const n = Math.min(peds.length, Math.max(app.settings.crowd, 0));
+  const n = Math.min(peds.length, Math.max(app.settings.crowd, 0), app.settings.quality === 'potato' ? 12 : 99);
   peds.forEach((p, i) => {
     const on = i < n || p.claimed; p.c.group.visible = on; if (!on) return;
     if (p.claimed) return;                                   // the game moves customers itself
@@ -192,7 +194,7 @@ function updatePeds(dt){
     const g = p.c.group.position, v = Math.hypot(g.x - p.prev.x, g.z - p.prev.z) / Math.max(dt, 1e-3);
     p.speed = (p.speed || 0) + (v - p.speed) * Math.min(1, dt * 6);
     p.c.walk = THREE.MathUtils.clamp(p.speed / 1.1, 0, 1.3);
-    if (g.distanceToSquared(camera.position) < 900) p.c.update(dt);
+    if (g.distanceToSquared(camera.position) < (app.updDist || 900)) p.c.update(dt);
   });
 }
 // hard collision resolve: nobody walks through lamp posts, benches, the pyramid, the stall, or each other
@@ -375,7 +377,7 @@ for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('mUse').addEv
 $('mTalk').onclick = () => { const c = nearestCustomer(); if (c) game.openChat(c); else app.toast('Žádný zákazník nečeká'); };
 
 // ---------- HUD helpers ----------
-app.toast = (t, cls = '') => { const d = document.createElement('div'); d.className = 'toast ' + cls; d.textContent = t; $('toast').appendChild(d); while ($('toast').children.length > 3) $('toast').firstChild.remove(); setTimeout(() => d.remove(), 1900); };
+app.toast = (t, cls = '', long = 0) => { const d = document.createElement('div'); d.className = 'toast ' + cls + (long ? ' long' : ''); d.textContent = t; if (long) d.style.animationDuration = long + 's'; $('toast').appendChild(d); for (const c of [...$('toast').children]){ if ($('toast').children.length <= 3) break; if (!c.classList.contains('long') || c === d) c.remove(); } setTimeout(() => d.remove(), long ? long * 1000 + 200 : 1900); };   // long: an important alert that stays on screen
 app.sub = (name, lang, text, tr, cls = '') => {
   if (!app.settings.subs) return;
   const d = document.createElement('div'); d.className = 'sub-line ' + cls;
@@ -562,7 +564,7 @@ function readSettings(){
 }
 document.querySelectorAll('#settings input, #settings select').forEach(el => el.addEventListener('change', () => { readSettings(); elToggle(); if (el.closest('[data-sp="gfx"]') && el.id !== 'sSens' && el.id !== 'sUi') applyGfx(); }));
 $('sUi').addEventListener('input', () => applyUi(+$('sUi').value));
-$('sQuality').addEventListener('change', () => { const q = $('sQuality').value; const p = { low: [false, false, true, .9, 2], medium: [true, false, true, 1.5, 5], high: [true, true, true, 1.5, 9], ultra: [true, true, true, 2, 14] }[q];
+$('sQuality').addEventListener('change', () => { const q = $('sQuality').value; const p = { potato: [false, false, true, .6, 6], low: [false, false, true, .9, 2], medium: [true, false, true, 1.5, 5], high: [true, true, true, 1.5, 9], ultra: [true, true, true, 2, 14] }[q];
   $('sShadows').checked = p[0]; $('sBloom').checked = p[1]; $('sSnow').checked = p[2]; $('sRes').value = Math.min(p[3], devicePixelRatio || 1); $('sCrowd').value = p[4]; readSettings(); applyGfx(); });
 document.querySelectorAll('#setTabs button').forEach(b => b.onclick = () => { document.querySelectorAll('#setTabs button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.set-page').forEach(p => p.classList.toggle('on', p.dataset.sp === b.dataset.st)); });
 $('setClose').onclick = () => { readSettings(); if (setBack) setBack(); else enterMenu(); };

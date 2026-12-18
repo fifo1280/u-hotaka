@@ -445,7 +445,7 @@ export function buildWorld(scene, ctx){
 
   // ---------- Christmas tree (behind the stall, left – like the photo) ----------
   const treePos = new THREE.Vector3(-3.3, 0, -6.2);
-  const tree = christmasTree(ctx, 13.5, treePos); tree.position.copy(treePos); scene.add(tree); ctx.solids.push({ x: treePos.x, z: treePos.z, r: 2.6 }); ctx.colliders.push({ x: treePos.x, z: treePos.z, r: 3 });
+  const tree = christmasTree(ctx, 13.5, treePos); tree.position.copy(treePos); scene.add(tree); ctx.solids.push({ x: treePos.x, z: treePos.z, r: 3.9 }); ctx.colliders.push({ x: treePos.x, z: treePos.z, r: 4.4 });   // = width of the lowest branches
 
   // Fountain in the square
   ctx._tmpOff = new THREE.Vector3(6, 0, 13);
@@ -454,8 +454,8 @@ export function buildWorld(scene, ctx){
 
   // pale hut to the left of the stall (photo) and small trees to the right
   const h1 = marketHut(ctx, { light: true, w: 3.4, snowRoof: false }); h1.position.set(-6.4, 0, -.6); h1.rotation.y = .12; scene.add(h1);
-  ctx.colliders.push({ x: -6.4, z: -.6, r: 2.2 }); ctx.solids.push({ x: -6.4, z: -.6, r: 1.9 });
-  for (const [x, z, h] of [[4.6, -1.6, 2.6], [5.6, .6, 2.1], [-4.4, 2.4, 1.6], [6.8, -2.6, 3]]){ const f = smallFir(h); f.position.set(x, 0, z); scene.add(f); ctx.firs.push(f); ctx.solids.push({ x, z, r: h * .3 }); }
+  ctx.colliders.push({ x: -6.4, z: -.6, r: 2.2 }); hutSolids(ctx, -6.4, -.6, .12, 3.4);
+  for (const [x, z, h] of [[4.6, -1.6, 2.6], [5.6, .6, 2.1], [-4.4, 2.4, 1.6], [6.8, -2.6, 3]]){ const f = smallFir(h); f.position.set(x, 0, z); scene.add(f); ctx.firs.push(f); ctx.solids.push({ x, z, r: h * .34 + .05 }); ctx.colliders.push({ x, z, r: h * .34 + .4 }); }
 
   // other vendors around the square (facing into the square)
   const huts = [
@@ -479,7 +479,7 @@ export function buildWorld(scene, ctx){
     a.applyAxisAngle(new THREE.Vector3(0, 1, 0), h.ry).add(m.position); b.applyAxisAngle(new THREE.Vector3(0, 1, 0), h.ry).add(m.position);
     ctx.bulbs.addCurve(a, b, .12, 14, .035, '#ffd890', .2);
     m.traverse(o => { if (o.isMesh) o.castShadow = false; });
-    ctx.solids.push({ x: h.x, z: h.z, r: (h.w || 3.6) / 2 + .2 });
+    hutSolids(ctx, h.x, h.z, h.ry, h.w || 3.6);
   }
 
   // lamp posts
@@ -531,6 +531,11 @@ export function makeSnow(scene, count){
   scene.add(pts); return pts;
 }
 
+// a market hut (w × 2.4 m + roof overhang) as a row of circles along its width, so nobody clips its corners
+function hutSolids(ctx, x, z, ry, w){
+  const n = Math.max(2, Math.ceil(w / 1.6)), a = w / 2 - 1.05;
+  for (let i = 0; i < n; i++){ const o = -a + 2 * a * i / (n - 1); ctx.solids.push({ x: x + o * Math.cos(ry), z: z - o * Math.sin(ry), r: 1.45 }); }
+}
 function boxAround(x, z, ry, w, d){
   // axis-aligned box for a building rotated by multiples of ~90°
   const c = Math.abs(Math.cos(ry)), sn = Math.abs(Math.sin(ry));
@@ -597,7 +602,7 @@ function decorate(scene, ctx){
   }
   // --- lit fir trees in front of the north buildings and at the corners
   for (const [x, z, h] of [[-12.5, -9.6, 4.2], [-9.2, -9.8, 3.4], [-0.5, -9.8, 3.8], [7.8, -9.9, 3.4], [12.2, -9.6, 4.4], [-12.8, 17.3, 3.6], [12.5, 17.3, 3.8], [-6.4, 17.6, 3]]){
-    const f = smallFir(h); f.position.set(x, 0, z); scene.add(f); ctx.solids.push({ x, z, r: h * .18 });
+    const f = smallFir(h); f.position.set(x, 0, z); scene.add(f); ctx.solids.push({ x, z, r: h * .34 + .05 }); ctx.colliders.push({ x, z, r: h * .34 + .4 });
     for (let i = 0; i < 22; i++){ const y = .5 + i / 22 * (h - .8), r = (1 - y / h) * h * .17 + .08, a = i * 2.4; ctx.bulbs.add(new THREE.Vector3(x + Math.cos(a) * r, y, z + Math.sin(a) * r), .032, ['#ffd890', '#ff6a5a', '#8ad0ff', '#ffe9a0'][i % 4], .35); }
   }
   // --- snow drifts + puddles (decals, merged by mergeStatic)

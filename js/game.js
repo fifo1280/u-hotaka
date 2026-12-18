@@ -620,7 +620,7 @@ export class Game {
     }
     let ch;
     if (ped){ ch = ped.c; ped.claimed = true; c.ped = ped; ped.clear = 0; ch.holding = false; ch.hand.clear(); }
-    else { ch = new Character(c.look, { name: c.name }); ch.shadows(this.app.settings.quality !== 'low'); const [sx, sz] = spawnPoint(); ch.group.position.set(sx, 0, sz); this.scene.add(ch.group); }
+    else { ch = new Character(c.look, { name: c.name }); ch.shadows(!['low', 'potato'].includes(this.app.settings.quality)); const [sx, sz] = spawnPoint(); ch.group.position.set(sx, 0, sz); this.scene.add(ch.group); }
     ch.isCustomer = true; c.char = ch;
     c.state = 'walkin'; c.got = c.order.map(() => false); c.moodScore = c.kind === 'rude' ? -1 : 1; c.seed = Math.floor(Math.random() * 99);
     // nobody is in a hurry: patience is measured in many minutes and never makes anyone storm off
