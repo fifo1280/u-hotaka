@@ -2,6 +2,15 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v9.0
+- **Lidé z fotek**: chodci i běžní zákazníci jsou nově 20 vyříznutých fotek skutečných lidí v zimním oblečení (místo 3D panáčků)
+- Postavy mají objem – z boku nejsou placaté, tělo je „nafouknuté“ podle obrysu
+- Lehké animace: chůze (nohy a ruce se hýbou), pohupování, dýchání, kývání hlavou při mluvení, emoce (radost, vztek, přemýšlení, šok, jídlo)
+- Natáčejí se k tobě, ať je vidíš zepředu; jídlo drží v ruce a dávají si ho k puse
+- Na náměstí je vždy aspoň 30 lidí (méně nejde nastavit)
+- Obličeje party (Calin, Ben, Ace, Bryce) už nikdy nedostane nikdo jiný; parta, táta a vzácní zákazníci zůstávají ve 3D
+- Detailnější ruce 3D postav
+
 ## v8.3.5
 - Tabule s menu už nelevitují. Každá stojí na dřevěném stojanu (dvě nohy, patky a příčka).
 

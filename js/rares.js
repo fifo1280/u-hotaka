@@ -54,6 +54,7 @@ export function pickRare(){ const tot = RARES.reduce((a, r) => a + W[r.rarity], 
 
 export function rareLook(r){
   const L = (r.furry ? baseLook : randomLook)({ age: r.furry ? 'adult' : r.cat === 'parta' || r.cat === 'femboy' ? 'teen' : 'adult', female: !!r.female });
+  L.decal = null;   // the rare / named customers keep their own 3D look
   if (r.top) L.top = { type: r.top[0], color: r.top[1], color2: r.top[1], brand: r.cat === 'parta' ? 'tick' : null, hood: true };
   if (r.hair) L.hair = { style: r.hair[0], color: r.hair[1] };
   if (r.furry){ L.furry = r.furry; L.photo = null; L.skin = r.furry.fur; L.gloves = r.furry.fur; L.mittens = true; L.hat = { type: 'none' }; L.glasses = null; L.beard = null; L.mustache = false; L.scarf = null; L.shoes = { type: 'winter', color: r.furry.fur, brand: false }; }

@@ -73,12 +73,15 @@ function faceGeo(k, HC, HR, headDeform){
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); g.computeBoundingSphere(); g.boundingSphere.radius *= 1.5;
   return g;
 }
+// faces that belong to exactly one character and never appear on a random person:
+// 0 = Dawid, 83 = Hoťák, 91 Bryce, 92 Ace, 93 Ben, 94 Calin (faces.json entries may also carry x:1)
+export const RESERVED_FACES = new Set([0, 83, 91, 92, 93, 94]);
 // give a random look the identity (face, skin, hair, jacket colour) of a real photographed person
 export function applyPhoto(L, k = null){
   if (!FACE.data) return L;
   const ageOk = f => L.age === 'child' ? f.a === 'c' : L.age === 'teen' ? f.a === 't' : L.age === 'senior' ? f.a === 's' : f.a === 'a';
   let f = k != null ? FACE.data[k] : null;
-  if (!f){ let pool = FACE.data.filter(x => !!x.f === L.female && ageOk(x)); if (!pool.length) pool = FACE.data.filter(x => !!x.f === L.female && (L.age === 'child' ? x.a === 't' : true)); f = pick(pool); }
+  if (!f){ const free = FACE.data.filter(x => !x.x && !RESERVED_FACES.has(x.k)); let pool = free.filter(x => !!x.f === L.female && ageOk(x)); if (!pool.length) pool = free.filter(x => !!x.f === L.female && (L.age === 'child' ? x.a === 't' : true)); if (!pool.length) pool = free; f = pick(pool); }
   L.photo = f.k; L.skin = f.s; L.beard = null; L.mustache = false; L.glasses = null; L.lipstick = null; L.freckles = false;
   if (f.h) L.hair.color = f.h; else L.hair.color = pick(['#14100d', '#2a1c13', '#3d2818']);
   if (f.t) L.hat = { type: 'beanie', color: f.t, color2: shade(f.t, .85), brand: null }; else if (['beanie', 'pompom', 'cap', 'bucket', 'headband', 'ushanka', 'flatcap', 'earmuffs'].includes(L.hat.type)) L.hat = { type: 'none' };
@@ -93,6 +96,8 @@ export function charMaterial(){
 }
 
 // ---------- geometry ----------
+const _fg = new Map();   // rounded finger segments of exact length (caps stay round), cached by size
+function fingerGeo(r, len){ const k = Math.round(r * 1e4) + ':' + Math.round(len * 1e4); let g = _fg.get(k); if (!g){ g = new THREE.CapsuleGeometry(r, Math.max(.001, len - 2 * r), 2, 7); _fg.set(k, g); } return g; }
 const G = {
   sph: new THREE.SphereGeometry(1, 20, 14), sphHi: new THREE.SphereGeometry(1, 32, 24), sphLo: new THREE.SphereGeometry(1, 9, 7),
   cyl: new THREE.CylinderGeometry(1, 1, 1, 16), cap: new THREE.CapsuleGeometry(1, 1, 4, 10), tor: new THREE.TorusGeometry(1, .3, 8, 24),
@@ -119,7 +124,7 @@ class Builder {
   constructor(){ this.list = []; }
   // bone: index or fn(x,y,z) → [[bone, w], ...]; o: { tile, jit, deform(v) }
   add(geo, color, bone, m, o = {}){
-    if (this.lo){ const sc = m ? m.getMaxScaleOnAxis() : 1;   // far-LOD copy: drop sub-5mm details, coarser primitives
+    if (this.lo && !o.near){ const sc = m ? m.getMaxScaleOnAxis() : 1;   // far-LOD copy: drop sub-5mm details, coarser primitives
       if (!(LOD_SWAP.has(geo) && sc < .0055)) this.lo.push(this._geo(LOD_SWAP.has(geo) ? lodGeo(geo, m, .35) : geo, color, bone, m, o)); }
     this.list.push(this._geo(lodGeo(geo, m), color, bone, m, o)); return this;
   }
@@ -175,7 +180,11 @@ const PANTS = ['#1c2433', '#283548', '#3d4f6a', '#16161a', '#2c2c30', '#4a4038',
 const BRANDS = ['tick', 'tick', 'peak', 'peak', 'arktis', 'drip', 'snow', 'gorlitz', 'bars', null, null];
 export const HAIR_STYLES = ['short', 'fade', 'curly', 'curtains', 'quiff', 'sidepart', 'buzz', 'long', 'wavy', 'ponytail', 'bun', 'bob', 'afro', 'braids', 'mullet', 'bald'];
 
-export function randomLook(o = {}){ return applyPhoto(randomLook0(o)); }
+export function randomLook(o = {}){
+  const L = applyPhoto(randomLook0(o)), i = pickPerson(o);
+  if (i != null){ const p = PEOPLE.data[i]; L.decal = i; L.female = !!p.f; L.age = p.a; L.mirror = !NO_MIRROR.has(p.k) && chance(.5); }
+  return L;
+}
 export function baseLook(o = {}){ return randomLook0(o); }
 function randomLook0(o = {}){
   const age = o.age ?? pick(['child', 'teen', 'teen', 'adult', 'adult', 'adult', 'adult', 'senior', 'senior']);
@@ -363,9 +372,20 @@ function buildPerson(L, o = {}){
       B.add(G.sph, hc, h, TF(V(hx, .845, .005), [0, 0, 0], V(.032, .062, .042)), { jit: .08 });
       B.add(G.sph, hc, h, TF(V(hx - sx * .005, .86, .04), [.4, 0, 0], V(.016, .03, .016)));
     } else {
-      B.add(G.sph, hc, h, TF(V(hx, .86, .003), [0, 0, 0], V(.024, .042, .04)));
-      for (let i = 0; i < 4; i++){ const z = -.022 + i * .015, len = [.024, .03, .028, .022][i]; B.add(G.cap, hc, h, TF(V(hx - sx * .004, .81 - len * .3, z + .002), [.15, 0, -sx * .12], V(.0075, len, .0075))); }
-      B.add(G.cap, hc, h, TF(V(hx - sx * .01, .845, .04), [.6, 0, sx * .3], V(.009, .022, .009)));
+      const NEAR = { near: true };   // finger detail only on the near LOD
+      // v8.4 anatomical hand: flat palm, knuckles, 4 two-segment fingers curling towards the palm, 2-segment thumb, nails
+      const hs = F ? .92 : L.age === 'child' ? .8 : 1;
+      B.add(G.sph, hc, h, TF(V(hx, .862, .004), [0, 0, sx * .05], V(.016 * hs, .048 * hs, .041 * hs)));                        // palm
+      B.add(G.sph, hc, h, TF(V(hx - sx * .005, .856, .024 * hs), [0, 0, 0], V(.012 * hs, .032 * hs, .015 * hs)), NEAR);       // thenar pad
+      const FL = [[.026, .066], [.009, .074], [-.008, .069], [-.024, .056]];                                                    // [z, length] index→pinky
+      for (const [fz0, fl0] of FL){
+        const z = fz0 * hs, fl = fl0 * hs, r = .0075 * hs, l1 = fl * .55, l2 = fl * .5, top = .826;
+        B.add(fingerGeo(r, l1), hc, h, TF(V(hx - sx * .001, top - l1 / 2, z), [0, 0, sx * .1], V(1, 1, 1)), NEAR);               // proximal
+        const y2 = top - l1 + r - l2 / 2 * Math.cos(.35);
+        B.add(fingerGeo(r * .88, l2), hc, h, TF(V(hx - sx * (.004 + l2 / 2 * Math.sin(.35)), y2, z), [0, 0, sx * .35], V(1, 1, 1)), NEAR);   // middle + tip, gently curled
+      }
+      B.add(fingerGeo(.0085 * hs, .036 * hs), hc, h, TF(V(hx - sx * .008, .838, .036 * hs), [.5, 0, sx * .3], V(1, 1, 1)), NEAR);   // thumb base
+      B.add(fingerGeo(.0076 * hs, .03 * hs), hc, h, TF(V(hx - sx * .016, .812, .046 * hs), [.2, 0, sx * .5], V(1, 1, 1)), NEAR);    // thumb tip
     }
   }
   if (L.bag === 'paper' || L.bag === 'tote') B.add(G.box, L.bag === 'paper' ? '#c8a070' : pick(KNIT), BI.handL, TF(V(SH + .03, .7, .0), [0, 0, 0], V(.06, .22, .2)), { jit: .06 });
@@ -628,6 +648,7 @@ function hat(B, L, HC, HR, logo){
 const tv = new THREE.Vector3();
 export class Character {
   constructor(L, opts = {}){
+    if (L.decal != null && PEOPLE.data) return new PhotoPerson(L, opts);   // photo people replace the 3D crowd
     this.look = L; this.name = opts.name || '';
     if (L.gloves && L.mittens == null) L.mittens = chance(.5);
     const { mesh, bones, child, lo } = buildPerson(L, opts);
@@ -778,4 +799,139 @@ export function makeFPArms(look){
   const R = mk(-1), L = mk(1);
   const g = new THREE.Group(); g.add(R.pivot); g.add(L.pivot);
   return { group: g, R, L };
+}
+
+// ---------- photo people (v9): cut-out photos of real-looking people, inflated into a body-shaped slab ----------
+// One mesh per person (front + back surface of a "puffed" silhouette, so it has depth from the side), animated in
+// the vertex shader: leg/arm swing when walking, breathing, head nod/tilt, lean and sway. Same API as Character.
+export const PEOPLE = { data: null, tex: [], geo: [], used: [] };
+const NO_MIRROR = new Set(['man_puffer_black', 'man_northface_style', 'woman_ski_jacket', 'woman_senior_coat']);
+export async function loadPeople(){
+  try {
+    const data = await fetch('assets/people/people.json?v=1').then(r => r.json());
+    const ld = new THREE.TextureLoader();
+    PEOPLE.tex = await Promise.all(data.map(p => new Promise(res => ld.load(`assets/people/${p.k}.webp?v=1`, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; res(t); }, undefined, () => res(null)))));
+    if (PEOPLE.tex.some(t => !t)) throw new Error('missing photo');
+    PEOPLE.data = data; PEOPLE.used = data.map(() => 0);
+  } catch (e){ console.warn('people photos unavailable', e); PEOPLE.data = null; }
+}
+// pick a photo person that fits the wanted age / sex; the least used ones first so duplicates stay rare
+export function pickPerson(o = {}){
+  const D = PEOPLE.data; if (!D) return null;
+  let c = D.map((p, i) => i).filter(i => (o.female == null || !!D[i].f === !!o.female) && (o.age == null || D[i].a === o.age));
+  if (!c.length) c = D.map((p, i) => i).filter(i => o.female == null || !!D[i].f === !!o.female);
+  if (!c.length) c = D.map((p, i) => i);
+  const m = Math.min(...c.map(i => PEOPLE.used[i])); c = c.filter(i => PEOPLE.used[i] <= m + 1);
+  const i = pick(c); PEOPLE.used[i]++; return i;
+}
+function personGeo(i){
+  if (PEOPLE.geo[i]) return PEOPLE.geo[i];
+  const p = PEOPLE.data[i], { gx, gy, w, h } = p, cap = .115 * Math.min(1.1, h / 1.75 + .15);
+  const pos = [], uv = [], back = [], idx = [];
+  for (const side of [1, -1]){
+    const o = pos.length / 3;
+    for (let j = 0; j <= gy; j++) for (let k = 0; k <= gx; k++){
+      const d = p.d[j * (gx + 1) + k], u = k / gx, v = 1 - j / gy;
+      // rounded profile: depth grows with the distance from the outline, capped like a real torso
+      let z = cap * Math.sin(Math.min(1, d / cap) * Math.PI / 2);
+      const hy = v; if (hy > .86) z *= .8;                      // the head is a bit flatter than the body
+      pos.push((u - .5) * w, v * h, side * z * (side > 0 ? 1 : .8)); uv.push(u, v); back.push(side < 0 ? 1 : 0);
+    }
+    for (let j = 0; j < gy; j++) for (let k = 0; k < gx; k++){
+      const a = o + j * (gx + 1) + k, b = a + 1, c = a + gx + 1, e = c + 1;
+      if (side > 0) idx.push(a, c, b, b, c, e); else idx.push(a, b, c, b, e, c);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('aBack', new THREE.Float32BufferAttribute(back, 1)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
+  return PEOPLE.geo[i] = g;
+}
+const PERSON_VS = `
+  float hy = position.y / uH, hw = uW * .5;
+  float sx = clamp(position.x / (uW * .16), -1., 1.);                       // left / right leg
+  float st = sin(uPh);
+  transformed.z += uWalk * st * sx * max(0., .5 - hy) * .75;                 // legs swing forward / back
+  transformed.y += uWalk * max(0., -st * sx) * max(0., .16 - hy) * .35;      // the stepping foot lifts a little
+  float arm = smoothstep(.5, .78, abs(position.x) / hw) * clamp((.8 - hy) / .36, 0., 1.) * step(.36, hy);
+  transformed.z -= uWalk * st * sign(position.x) * arm * .09;               // arms swing against the legs
+  float chest = smoothstep(.5, .64, hy) * (1. - smoothstep(.74, .84, hy));
+  transformed.x *= 1. + chest * uBreath * .012; transformed.z *= 1. + chest * uBreath * .05;
+  float head = smoothstep(.79, .87, hy);
+  vec3 pv = vec3(0., .835 * uH, 0.), q = transformed - pv;
+  float cn = cos(uNod), sn = sin(uNod); q.yz = vec2(cn * q.y - sn * q.z, sn * q.y + cn * q.z);
+  float ct = cos(uTilt), stt = sin(uTilt); q.xy = vec2(ct * q.x - stt * q.y, stt * q.x + ct * q.y);
+  transformed = mix(transformed, pv + q, head);
+  transformed.x += uSway * hy * uH; transformed.z += uLean * hy * uH;      // lean / sway with planted feet
+`;
+function personMats(tex, U){
+  const hook = sh => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'uniform float uH, uW, uPh, uWalk, uBreath, uNod, uTilt, uSway, uLean;\nattribute float aBack;\nvarying float vBack;\nvarying float vHy;\n' +
+      sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + PERSON_VS + 'vBack = aBack; vHy = hy;');
+    sh.fragmentShader = 'varying float vBack;\nvarying float vHy;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+      `#include <map_fragment>
+      if (vBack > .5){ float l = dot(diffuseColor.rgb, vec3(.3, .59, .11)); diffuseColor.rgb = mix(diffuseColor.rgb * .62, vec3(l * .3), smoothstep(.84, .9, vHy) * .85); }`);
+  };
+  const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: .5, roughness: .88, metalness: 0, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: .12 });
+  m.onBeforeCompile = hook; m.customProgramCacheKey = () => 'person';
+  const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: .5 });
+  dm.onBeforeCompile = sh => { Object.assign(sh.uniforms, U); sh.vertexShader = 'uniform float uH, uW, uPh, uWalk, uBreath, uNod, uTilt, uSway, uLean;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + PERSON_VS); };
+  dm.customProgramCacheKey = () => 'person-depth';
+  return [m, dm];
+}
+class PhotoPerson {
+  constructor(L, opts = {}){
+    const p = PEOPLE.data[L.decal];
+    this.look = L; this.name = opts.name || ''; this.photo = true;
+    L.female = !!p.f; L.age = p.a;
+    const sc = L.pscale || (.96 + Math.random() * .08);
+    this.U = { uH: { value: p.h }, uW: { value: p.w }, uPh: { value: 0 }, uWalk: { value: 0 }, uBreath: { value: 0 }, uNod: { value: 0 }, uTilt: { value: 0 }, uSway: { value: 0 }, uLean: { value: 0 } };
+    const [m, dm] = personMats(PEOPLE.tex[L.decal], this.U);
+    const mesh = this.mesh = new THREE.Mesh(personGeo(L.decal), m); mesh.customDepthMaterial = dm; mesh.frustumCulled = true;
+    if (L.mirror) mesh.scale.x = -1;
+    const g = this.group = new THREE.Group(); const root = this.root = new THREE.Group(); g.add(root);
+    const body = this.body = new THREE.Group(); root.add(body); body.add(mesh); body.scale.setScalar(sc);
+    this.h = p.h; this.w = p.w; this.lo = null; this.far = false;
+    this.t = Math.random() * 10; this.ph = Math.random() * 6; this.walk = 0; this.speaking = 0; this.emote = null; this.emoteT = 0; this.turn = 0;
+    // hands: the item a customer gets is held in front of the belly (the photo's right hand is on the image's left)
+    this.hand = new THREE.Group(); this.hand.position.set(-p.w * .2, p.h * .5, .16); body.add(this.hand);
+    this.handL = new THREE.Group(); this.handL.position.set(p.w * .3, p.h * .44, .1); body.add(this.handL);
+    this.lookTarget = null; this.eatT = 4 + Math.random() * 4;
+    if (!opts.noBlob){ const bl = new THREE.Mesh(G.plane, blobMat()); bl.rotation.x = -Math.PI / 2; bl.position.y = .012; bl.scale.set(Math.max(.5, p.w * .95), .42, 1); bl.renderOrder = 2; bl.userData.blob = true; g.add(bl); this.blob = bl; }
+    g.traverse(o => { o.userData.char = this; });
+  }
+  shadows(on){ this.mesh.castShadow = on; }
+  say(d = 2){ this.speaking = Math.max(this.speaking, d); }
+  setEmote(e, d = 2.5){ this.emote = e; this.emoteT = d; }
+  update(dt){
+    this.t += dt; const t = this.t, w = Math.min(1.3, this.walk), U = this.U, idle = 1 - Math.min(1, w);
+    if (w > .02) this.ph += dt * (2.2 + w * 6.2);
+    let bob = Math.abs(Math.cos(this.ph)) * .028 * w, nod = 0, tilt = Math.sin(t * .6 + this.ph) * .02 * idle, sway = Math.sin(this.ph) * .012 * w + Math.sin(t * .45) * .006 * idle, lean = .03 * w;
+    let hand = null;
+    if (this.speaking > 0){ this.speaking -= dt; nod = Math.sin(t * 4.5) * .07; tilt += Math.sin(t * 2.3) * .04; }
+    if (this.emoteT > 0){
+      this.emoteT -= dt; const e = this.emote;
+      if (e === 'angry'){ sway += Math.sin(t * 22) * .012; lean += .04; nod += -.08; }
+      else if (e === 'happy'){ bob += Math.abs(Math.sin(t * 9)) * .045; tilt += Math.sin(t * 5) * .06; }
+      else if (e === 'wave'){ bob += Math.abs(Math.sin(t * 7)) * .02; tilt += Math.sin(t * 8) * .08; }
+      else if (e === 'think'){ tilt += .14; nod += .06; }
+      else if (e === 'shock'){ lean -= .06; bob += .03 * Math.max(0, this.emoteT - .8); }
+      else if (e === 'eat'){ nod += .16; hand = 'mouth'; }
+      if (this.emoteT <= 0) this.emote = null;
+    }
+    if (this.holding && !this.working && this.isCustomer && this.emote == null){ this.eatT -= dt; if (this.eatT < 0){ this.eatT = 5 + Math.random() * 6; this.setEmote('eat', 1.1); } }
+    if (this.working){ bob += Math.abs(Math.sin(t * 8)) * .01; lean += .05; }
+    const k = Math.min(1, dt * 10);
+    U.uPh.value = this.ph; U.uWalk.value += (w - U.uWalk.value) * k; U.uBreath.value = Math.sin(t * 1.7);
+    U.uNod.value += (nod - U.uNod.value) * k; U.uTilt.value += (tilt - U.uTilt.value) * k; U.uSway.value += (sway - U.uSway.value) * k; U.uLean.value += (lean - U.uLean.value) * k;
+    this.root.position.y += (bob - this.root.position.y) * Math.min(1, dt * 14);
+    const hp = this.hand.position, ty = hand === 'mouth' ? this.h * .84 : this.h * .5, tx = hand === 'mouth' ? -this.w * .05 : -this.w * .2;
+    hp.y += (ty - hp.y) * k; hp.x += (tx - hp.x) * k;
+    // turn the body towards the camera (or whoever it looks at) – a photo looks best from the front
+    const e = this.group.matrixWorld.elements, tgt = this.lookTarget || LOD_CAM;
+    let a = Math.atan2(tgt.x - e[12], tgt.z - e[14]) - this.group.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a));
+    const want = THREE.MathUtils.clamp(a, -1.05, 1.05) * (1 - ss(2.2, 3.0, Math.abs(a)));
+    this.turn += (want - this.turn) * Math.min(1, dt * 5); this.body.rotation.y = this.turn;
+  }
 }
