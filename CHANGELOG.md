@@ -2,6 +2,13 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v7.1 – Nové obličeje
+- Oči jsou větší a otevřené: bělmo, duhovka s tmavším okrajem, zornice a dva odlesky – lidi už nevypadají ospale
+- Horní víčko s linkou řas, jemný stín pod okem a vráska víčka; ženy mají řasy
+- Tvarované obočí (začátek, oblouk, konec) v barvě vlasů
+- Jemnější tváře a nosní dírky, koutky úsměvu a žlábek nad rtem
+- Mrkání dál zakrývá celé oko
+
 ## v7.0 – Víc lidí a detailnější postavy
 - **Víc zákazníků** – u stánku můžou čekat až 3 lidé najednou (třetí stojí ve frontě) a chodí častěji (každých 6–11 s místo 10–18 s).
 - **Plnější náměstí** – výchozí hustota davu je 13 chodců na počítači a 7 na mobilu (dřív 9 / 5). Nastavení hustoty se jednou vrátí na výchozí hodnotu, pak jde zase změnit v Nastavení.

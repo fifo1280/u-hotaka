@@ -362,22 +362,32 @@ function buildPerson(L, o = {}){
   B.add(G.sph, skin, head, TF(V(0, 1.634, nz - .004), [-.4, 0, 0], V(.009 * ns, .02 * ns, .012 * ns)));
   B.add(G.sph, skin, head, TF(V(0, 1.618, nz + .002), [0, 0, 0], V(.012 * ns, .009 * ns, .01 * ns)));
   for (const s of [-1, 1]) B.add(G.sph, shade(skin, .9), head, TF(V(s * .011 * ns, 1.608, nz + .001), [0, 0, 0], V(.007, .006, .008)));
-  for (const s of [-1, 1]) B.add(G.sph, shade(skin, .55), head, TF(V(s * .006 * ns, 1.604, nz + .007), [0, 0, 0], V(.003, .002, .003)));
-  for (const s of [-1, 1]) B.add(G.sph, mix(skin, '#e07a7a', F || child ? .22 : .1), head, TF(V(s * .052, 1.618, .072), [0, s * .5, 0], V(.026, .02, .012)));
+  for (const s of [-1, 1]) B.add(G.sph, shade(skin, .68), head, TF(V(s * .006 * ns, 1.604, nz + .007), [0, 0, 0], V(.0028, .0018, .003)));
+  for (const s of [-1, 1]) B.add(G.sph, mix(skin, '#e07a7a', F || child ? .13 : .05), head, TF(V(s * .054, 1.622, .074), [0, s * .5, 0], V(.02, .015, .01)));   // soft cheeks
   if (L.freckles) for (let i = 0; i < 14; i++){ const s = i % 2 ? 1 : -1; B.add(G.sphLo, shade(skin, .72), head, TF(V(s * (.018 + Math.random() * .04), 1.628 + Math.random() * .016, .086 + Math.random() * .006), [0, 0, 0], V(.0022, .0022, .0015))); }
-  const lg = new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI * .29);
+  // eyes v7.1: bigger, open, readable from a distance – white, iris with a dark rim, pupil, two catch-lights,
+  // a thin upper lash line (arc, not a ring), a light lid that only covers the top edge, crease + lower lid shadow
+  const lg = new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI * .24);
+  const arc = new THREE.TorusGeometry(1, .1, 4, 16, Math.PI * .9); arc.rotateZ(Math.PI * .05);
+  const lowArc = new THREE.TorusGeometry(1, .07, 4, 12, Math.PI * .7); lowArc.rotateZ(Math.PI * 1.15);
+  const eyeK = child ? 1.12 : F ? 1.06 : 1;
   for (const [s, lid, brow] of [[1, 'lidL', 'browL'], [-1, 'lidR', 'browR']]){
-    const ex = s * .035, ey = 1.672, ez = .093;
-    B.add(G.sph, shade(skin, .86), head, TF(V(ex, ey + .002, ez - .006), [0, 0, 0], V(.021, .015, .01)));
-    B.add(G.sph, '#f6f3ee', head, TF(V(ex, ey, ez), [0, 0, 0], V(.0145, .0125, .0125)));
-    B.add(G.circ, L.eyes, head, TF(V(ex, ey - .0008, ez + .0124), [0, 0, 0], V(.0086, .0086, 1)));
-    B.add(G.circ, '#0b0908', head, TF(V(ex, ey - .0008, ez + .0126), [0, 0, 0], V(.0042, .0042, 1)));
-    B.add(G.circ, '#ffffff', head, TF(V(ex + .003, ey + .003, ez + .0128), [0, 0, 0], V(.0016, .0016, 1)));
-    B.add(lg, shade(skin, .97), BI[lid], TF(V(ex, ey, ez), [0, 0, 0], V(.0165, .0145, .0145)));
-    B.add(G.tor, '#1a1210', BI[lid], TF(V(ex, ey + .0095, ez + .0065), [-.9, 0, 0], V(.0105, .0085, .02)));
-    if (F && !child) for (let k = 0; k < 3; k++) B.add(G.cone, '#120c0a', BI[lid], TF(V(ex + s * (.004 + k * .0045), ey + .011 - k * .0012, ez + .009), [-.5, 0, -s * (.5 + k * .35)], V(.0012, .006, .0012)));
-    const bc = L.age === 'senior' ? '#b8b2a8' : shade(L.hair.color, .85);
-    B.add(G.cap, bc, BI[brow], TF(V(s * .037, 1.708, .102), [0, 0, Math.PI / 2 + s * .12], V(.0062 * (F ? .75 : 1.1), .02, .005)));
+    const ex = s * .036, ey = 1.672, ez = .094, k = eyeK;
+    B.add(G.sph, shade(skin, .93), head, TF(V(ex, ey + .003, ez - .007), [0, 0, 0], V(.021 * k, .016 * k, .01)));          // socket
+    B.add(G.sph, '#fbf8f3', head, TF(V(ex, ey, ez), [0, 0, 0], V(.0165 * k, .0138 * k, .0125)));                           // eyeball
+    B.add(G.circ, shade(L.eyes, .45), head, TF(V(ex, ey - .0006, ez + .0123), [0, 0, 0], V(.0104 * k, .0104 * k, 1)));     // iris rim
+    B.add(G.circ, L.eyes, head, TF(V(ex, ey - .0006, ez + .0125), [0, 0, 0], V(.0091 * k, .0091 * k, 1)));                // iris
+    B.add(G.circ, shade(L.eyes, 1.35), head, TF(V(ex - s * .001, ey - .003, ez + .0126), [0, 0, 0], V(.0045 * k, .0035 * k, 1)));   // lighter lower iris
+    B.add(G.circ, '#080606', head, TF(V(ex, ey - .0006, ez + .0128), [0, 0, 0], V(.0044 * k, .0044 * k, 1)));             // pupil
+    B.add(G.circ, '#ffffff', head, TF(V(ex + .0035, ey + .0035, ez + .013), [0, 0, 0], V(.0023, .0023, 1)));              // catch-lights
+    B.add(G.circ, '#ffffff', head, TF(V(ex - .003, ey - .0035, ez + .013), [0, 0, 0], V(.001, .001, 1)));
+    B.add(lg, shade(skin, .96), BI[lid], TF(V(ex, ey, ez), [0, 0, 0], V(.0172 * k, .0152 * k, .0148)));                     // upper lid (covers just the top)
+    B.add(arc, F && !child ? '#0d0907' : '#2a1d18', BI[lid], TF(V(ex, ey + .0006, ez + .0108), [0, 0, 0], V(.0158 * k, .0128 * k, .012)));   // lash line
+    B.add(lowArc, shade(skin, .78), head, TF(V(ex, ey + .001, ez + .0098), [0, 0, 0], V(.015 * k, .0125 * k, .01)));       // lower lid shadow
+    B.add(arc, shade(skin, .82), head, TF(V(ex, ey + .007, ez + .0085), [0, 0, 0], V(.018 * k, .015 * k, .01)));          // crease
+    if (F && !child) for (let q = 0; q < 3; q++) B.add(G.cone, '#0d0907', BI[lid], TF(V(ex + s * (.008 + q * .0035), ey + .0115 - q * .002, ez + .011), [-.4, 0, -s * (.7 + q * .35)], V(.0011, .0055, .0011)));
+    const bc = L.age === 'senior' ? '#b8b2a8' : shade(L.hair.color, .8);
+    for (let q = 0; q < 3; q++) B.add(G.cap, bc, BI[brow], TF(V(s * (.024 + q * .011), 1.705 + (q === 1 ? .0035 : 0) - (q === 2 ? .001 : 0), .103 - q * .004), [0, s * .2, Math.PI / 2 + s * (q === 2 ? -.25 : .08)], V((F ? .0042 : .0058) * (q === 2 ? .8 : 1), .009, .0045)));   // shaped brow: head, arch, tail
   }
   if (L.glasses){ for (const s of [-1, 1]) B.add(G.tor, L.glasses, head, TF(V(s * .036, 1.672, .112), [0, 0, 0], V(.019, .017, .03))); B.add(G.box, L.glasses, head, TF(V(0, 1.676, .113), [0, 0, 0], V(.016, .003, .003))); for (const s of [-1, 1]) B.add(G.box, L.glasses, head, TF(V(s * .092, 1.676, .045), [0, s * .1, 0], V(.003, .003, .1))); }
   const lip = L.lipstick || mix(skin, '#b05050', .3);
@@ -385,6 +395,8 @@ function buildPerson(L, o = {}){
   B.add(G.sph, '#efe9e0', BI.mouth, TF(V(0, P.mouth.y + .002, P.mouth.z + .001), [0, 0, 0], V(.013, .0025, .004)));
   B.add(G.cap, lip, head, TF(V(0, P.mouth.y + .0045, P.mouth.z + .003), [0, 0, Math.PI / 2], V(.0042, .016, .004)));
   B.add(G.cap, lip, BI.mouth, TF(V(0, P.mouth.y - .005, P.mouth.z + .002), [0, 0, Math.PI / 2], V(.005, .013, .0045)));
+  for (const s of [-1, 1]) B.add(G.cap, shade(lip, .62), head, TF(V(s * .0175, P.mouth.y + .0022, P.mouth.z - .001), [0, 0, -s * (Math.PI / 2 - .5)], V(.0016, .0045, .0025)));   // smile corners
+  B.add(G.cap, shade(skin, .9), head, TF(V(0, P.mouth.y + .0115, P.mouth.z + .002), [0, 0, 0], V(.003, .0055, .002)));   // philtrum
   const fh = L.age === 'senior' ? '#cfcac2' : L.hair.color;
   if (L.beard === 'stubble') B.add(G.sphHi, mix(skin, fh, .35), head, TF(HC.clone().add(V(0, -.002, .003)), [0, 0, 0], V(HR * 1.008, HR * 1.16, HR * 1.06)), { deform: v => { headDeform(v); if (v.y > -.1 || v.z < -.2) v.multiplyScalar(.9); } });
   if (L.beard === 'full') B.add(G.sph, fh, head, TF(V(0, 1.585, .045), [0, 0, 0], V(.075, .06, .065)), { jit: .2, deform: v => { if (v.y > .3) v.y = .3 + (v.y - .3) * .3; } });
