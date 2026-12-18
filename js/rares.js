@@ -35,16 +35,16 @@ export const RARES = [
     intro: ['Ahoj! Dám si Apfelkrapfen – trenér se to nesmí dozvědět!', null] },
   // ---- the crew
   { id: 'calin', order: 'churros:nutella', cat: 'parta', rarity: 'epic', emoji: '😎', name: 'Calin', lang: 'cs', top: ['puffer', '#1a1a1a'], hair: ['messy', '#0e0b09'],
-    look: { skin: '#d9a582', eyes: '#3a2416', beard: 'short', mustache: true, hat: { type: 'none' } }, persona: 'Hoťák\'s good friend Calin, jokes around, asks for a discount for friends',
+    look: { photo: 94, skin: '#bc7c64', eyes: '#3a2416', beard: null, mustache: false, hat: { type: 'none' } }, persona: 'Hoťák\'s good friend Calin, jokes around, asks for a discount for friends',
     intro: ['Čau Hoťáku! Dej mi churros s Nutellou, ale kamarádská cena, jo?', null] },
   { id: 'ben', order: 'churros:none,churros:none', cat: 'parta', rarity: 'epic', emoji: '🧢', name: 'Ben', lang: 'cs', top: ['bomber', '#1c2638'], hair: ['curlymullet', '#120d0b'],
-    look: { skin: '#8e5b3c', eyes: '#2a1a10', beard: 'chin', mustache: 'thin', septum: '#d8dce2', hat: { type: 'none' } }, persona: 'Hoťák\'s friend Ben, chill and hungry, always orders double',
+    look: { photo: 93, skin: '#b88063', eyes: '#2a1a10', beard: null, mustache: false, septum: null, hat: { type: 'none' } }, persona: 'Hoťák\'s friend Ben, chill and hungry, always orders double',
     intro: ['Nazdar brácho! Mám hlad jak vlk – dvakrát churros!', null] },
   { id: 'bryce', order: 'churros:none', cat: 'parta', rarity: 'epic', emoji: '🔥', name: 'Bryce', lang: 'en', top: ['puffer', '#1a1a1a'], hair: ['fade', '#3a2618'],
-    look: { skin: '#e2b18c', eyes: '#4a3020', beard: 'patch', mustache: 'thin', hat: { type: 'cap', back: true, color: '#efede6', color2: '#efede6', text: '#1a1a1a' }, chains: [{ color: '#d8dce2', w: .025 }, { color: '#d8dce2', w: .025 }] }, persona: 'Hoťák\'s English-speaking friend Bryce, loud and hype',
+    look: { photo: 91, skin: '#c49a8a', eyes: '#4a3020', beard: null, mustache: false, hat: { type: 'cap', back: true, color: '#efede6', color2: '#efede6', text: '#1a1a1a' }, chains: [{ color: '#d8dce2', w: .025 }, { color: '#d8dce2', w: .025 }] }, persona: 'Hoťák\'s English-speaking friend Bryce, loud and hype',
     intro: ['Yo Hoťák! Bro, hook me up with some churros, let\'s gooo!', 'Čus Hoťáku! Brácho, hoď mi churros, jedeeem!'] },
   { id: 'ace', order: 'kakao:none', cat: 'parta', rarity: 'legend', emoji: '🃏', name: 'Ace', lang: 'en', top: ['coat', '#1e1e22'], hair: ['curly', '#1e130d'],
-    look: { skin: '#dba27c', eyes: '#7fbbe6', beard: 'goatee', mustache: 'thin', earring: '#f4f8ff', hat: { type: 'none' }, chains: [{ color: '#e2b84a', w: .03, pendant: true }] }, persona: 'Hoťák\'s mysterious friend Ace, cool and calm, speaks briefly',
+    look: { photo: 92, skin: '#e0bdae', eyes: '#7fbbe6', beard: null, mustache: false, earring: '#f4f8ff', hat: { type: 'none' }, chains: [{ color: '#e2b84a', w: .03, pendant: true }] }, persona: 'Hoťák\'s mysterious friend Ace, cool and calm, speaks briefly',
     intro: ['Hey. The usual. Hot chocolate.', 'Čau. To co vždycky. Horkou čokoládu.'] },
 ];
 const W = { rare: 6, epic: 3, legend: 1 };

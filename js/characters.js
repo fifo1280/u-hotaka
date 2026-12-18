@@ -51,7 +51,7 @@ function blobMat(){
 export const FACE = { data: null, tex: null, mat: null };
 export async function loadFaces(){
   try {
-    const [data, img] = await Promise.all([fetch('assets/tex/faces.json').then(r => r.json()), new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = 'assets/tex/faces.webp'; })]);
+    const [data, img] = await Promise.all([fetch('assets/tex/faces.json').then(r => r.json()), new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = 'assets/tex/faces.webp?v=2'; })]);
     const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; FACE.tex = t; FACE.data = data; FROWS = Math.round(img.height / 160);
     FACE.mat = new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: .72, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   } catch (e){ console.warn('faces unavailable', e); }
