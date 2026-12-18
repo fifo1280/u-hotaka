@@ -804,14 +804,18 @@ export function makeFPArms(look){
 // ---------- photo people (v9): cut-out photos of real-looking people, inflated into a body-shaped slab ----------
 // One mesh per person (front + back surface of a "puffed" silhouette, so it has depth from the side), animated in
 // the vertex shader: leg/arm swing when walking, breathing, head nod/tilt, lean and sway. Same API as Character.
-export const PEOPLE = { data: null, tex: [], geo: [], used: [] };
+export const PEOPLE = { data: null, tex: [], btex: {}, geo: [], used: [] };
 const NO_MIRROR = new Set(['man_puffer_black', 'man_northface_style', 'woman_ski_jacket', 'woman_senior_coat']);
 export async function loadPeople(){
   try {
-    const data = await fetch('assets/people/people.json?v=3').then(r => r.json());
+    const data = await fetch('assets/people/people.json?v=4').then(r => r.json());
     const ld = new THREE.TextureLoader();
     PEOPLE.tex = await Promise.all(data.map(p => new Promise(res => ld.load(`assets/people/${p.k}.webp?v=2`, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; res(t); }, undefined, () => res(null)))));
     if (PEOPLE.tex.some(t => !t)) throw new Error('missing photo');
+    // real back photos (where we have them); the rest get a back made from the front photo
+    const bks = [...new Set(data.filter(p => p.bk).map(p => p.bk))];
+    const bt = await Promise.all(bks.map(k => new Promise(res => ld.load(`assets/people/${k}.webp?v=1`, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; res(t); }, undefined, () => res(null)))));
+    PEOPLE.btex = Object.fromEntries(bks.map((k, i) => [k, bt[i]]).filter(e => e[1]));
     PEOPLE.data = data; PEOPLE.used = data.map(() => 0);
   } catch (e){ console.warn('people photos unavailable', e); PEOPLE.data = null; }
 }
@@ -872,16 +876,18 @@ function personMats(tex, U){
     Object.assign(sh.uniforms, U);
     sh.vertexShader = 'uniform float uH, uW, uPh, uWalk, uBreath, uNod, uTilt, uSway, uLean;\nattribute float aBack;\nvarying float vBack;\nvarying float vHy;\nvarying float vX;\n' +
       sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + PERSON_VS + 'vBack = aBack; vHy = hy; vX = position.x;');
-    sh.fragmentShader = 'uniform float uNeck, uLong, uW2;\nuniform vec3 uHair;\nvarying float vBack;\nvarying float vHy;\nvarying float vX;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+    sh.fragmentShader = 'uniform float uNeck, uLong, uW2, uHasBack;\nuniform sampler2D uBackMap;\nuniform vec3 uHair;\nvarying float vBack;\nvarying float vHy;\nvarying float vX;\n' + sh.fragmentShader.replace('#include <map_fragment>',
       `vec4 sampledDiffuseColor = texture2D( map, vMapUv );
       if (vBack > .5){
         // from behind: the clothes without their front details (zips, logos, hands), the head covered by hair / hat
+        if (uHasBack > .5){ sampledDiffuseColor.rgb = texture2D( uBackMap, vec2(1. - vMapUv.x, vMapUv.y) ).rgb; }
+        else {
         sampledDiffuseColor.rgb = texture2D( map, vMapUv, 3.2 ).rgb * .8;
         float hd = smoothstep(uNeck - .012, uNeck + .01, vHy);
         float lng = uLong > 0. ? smoothstep(uNeck - uLong, uNeck - uLong + .03, vHy) * (1. - smoothstep(.13, .19, abs(vX) / uW2)) : 0.;
         float n = .9 + .1 * sin(vMapUv.x * 230.) * sin(vMapUv.y * 410. + vMapUv.x * 50.);
         sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb, uHair * n, max(hd, lng));
-      }
+      } }
       diffuseColor *= sampledDiffuseColor;`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (vBack > .5) totalEmissiveRadiance *= .25;');
   };
   const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: .5, roughness: .88, metalness: 0, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: .12 });
@@ -897,7 +903,7 @@ class PhotoPerson {
     this.look = L; this.name = opts.name || ''; this.photo = true;
     L.female = !!p.f; L.age = p.a;
     const sc = L.pscale || (.96 + Math.random() * .08);
-    this.U = { uH: { value: p.h }, uW: { value: p.w }, uPh: { value: 0 }, uWalk: { value: 0 }, uBreath: { value: 0 }, uNod: { value: 0 }, uTilt: { value: 0 }, uSway: { value: 0 }, uLean: { value: 0 }, uNeck: { value: p.nk || .87 }, uLong: { value: p.lh || 0 }, uW2: { value: p.w }, uHair: { value: new THREE.Color(p.hc || '#2a2420') } };
+    this.U = { uH: { value: p.h }, uW: { value: p.w }, uPh: { value: 0 }, uWalk: { value: 0 }, uBreath: { value: 0 }, uNod: { value: 0 }, uTilt: { value: 0 }, uSway: { value: 0 }, uLean: { value: 0 }, uNeck: { value: p.nk || .87 }, uLong: { value: p.lh || 0 }, uW2: { value: p.w }, uHair: { value: new THREE.Color(p.hc || '#2a2420') }, uBackMap: { value: PEOPLE.btex[p.bk] || null }, uHasBack: { value: PEOPLE.btex[p.bk] ? 1 : 0 } };
     const [m, dm] = personMats(PEOPLE.tex[L.decal], this.U);
     const mesh = this.mesh = new THREE.Mesh(personGeo(L.decal), m); mesh.customDepthMaterial = dm; mesh.frustumCulled = true;
     if (L.mirror) mesh.scale.x = -1;

@@ -2,6 +2,11 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v9.3
+- **Skutečná záda z fotek** u 10 lidí: holka ve fleecu s batohem, kluk v péřovce s kapucí, paní v kabátu s kostkovanou šálou, děda v parce s kožíškem, chlap v hnědé pracovní bundě, holka v červené lyžařské bundě, kluk ve vestě s mikinou, holčička v růžové kombinéze, kluk v modré péřovce a chlap v kožené bundě
+- Ace a Bryce mají záda z fotek taky (kožená bunda / péřovka s kapucí)
+- Ostatní mají zatím záda dopočítaná z přední fotky
+
 ## v9.2
 - **Záda místo předku**: když se k tobě někdo otočí zády, už nevidíš jeho obličej – vzadu má hlavu v barvě vlasů / čepice (dlouhé vlasy splývají přes ramena) a bundu bez zipu, log a rukou
 - Mezi předkem a zadem postavy už není mezera – okraje se spojují
