@@ -2,6 +2,10 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v7.5
+- Parta podle fotek: **Bryce** (bílá kšiltovka dozadu, fade, tenký knírek, bradka, stříbrné řetízky), **Ace** (tmavé kudrnaté vlasy, světle modré oči, knírek s bradkou, diamantová náušnice, zlatý řetěz s přívěskem), **Ben** (kudrnatý mullet s vyholenými boky, tmavší pleť, knírek, bradka, stříbrný kroužek v nose, tmavě modrá bunda) a **Calin** (rozcuchané černé vlasy s ofinou, krátký plnovous s knírem, černá péřovka).
+- Nové prvky postav: kšiltovka dozadu, řetízky, náušnice, septum, účesy „curlymullet“ a „messy“, krátký vous, tenký knírek a bradka.
+
 ## v7.4 – 30 lidí, opravy klikání a nová kasa
 - Na trhu je v základu 30 lidí (nastavení se jednou resetuje). Zjednodušený model postav se kvůli výkonu nasazuje už od 8 m
 - Opraveno klikání:

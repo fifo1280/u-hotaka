@@ -417,10 +417,24 @@ function buildPerson(L, o = {}){
   for (const s of [-1, 1]) B.add(G.cap, shade(lip, .62), head, TF(V(s * .0175, P.mouth.y + .0022, P.mouth.z - .001), [0, 0, -s * (Math.PI / 2 - .5)], V(.0016, .0045, .0025)));   // smile corners
   B.add(G.cap, shade(skin, .9), head, TF(V(0, P.mouth.y + .0115, P.mouth.z + .002), [0, 0, 0], V(.003, .0055, .002)));   // philtrum
   const fh = L.age === 'senior' ? '#cfcac2' : L.hair.color;
+  if (L.beard === 'short'){   // trimmed short beard: dark shell over jaw + cheeks, fuller on the chin
+    B.add(G.sphHi, mix(skin, fh, .92), head, TF(HC.clone().add(V(0, -.002, .004)), [0, 0, 0], V(HR * 1.02, HR * 1.17, HR * 1.075)), { deform: v => { headDeform(v); if (v.y > -.28 - .32 * Math.max(0, v.z) || v.z < -.25) v.multiplyScalar(.9); } });
+    B.add(G.sph, fh, head, TF(V(0, 1.567, .078), [.25, 0, 0], V(.034, .024, .024)), { jit: .25 });
+  }
   if (L.beard === 'stubble') B.add(G.sphHi, mix(skin, fh, .35), head, TF(HC.clone().add(V(0, -.002, .003)), [0, 0, 0], V(HR * 1.008, HR * 1.16, HR * 1.06)), { deform: v => { headDeform(v); if (v.y > -.1 || v.z < -.2) v.multiplyScalar(.9); } });
   if (L.beard === 'full') B.add(G.sph, fh, head, TF(V(0, 1.585, .045), [0, 0, 0], V(.075, .06, .065)), { jit: .2, deform: v => { if (v.y > .3) v.y = .3 + (v.y - .3) * .3; } });
   if (L.beard === 'goatee') B.add(G.sph, fh, head, TF(V(0, 1.565, .085), [0, 0, 0], V(.018, .022, .015)), { jit: .2 });
-  if (L.mustache || L.beard === 'full') for (const s of [-1, 1]) B.add(G.cap, fh, head, TF(V(s * .012, 1.605, .106), [0, 0, Math.PI / 2 + s * .35], V(.006, .012, .006)), { jit: .2 });
+  if (L.beard === 'chin'){ B.add(G.sph, fh, head, TF(V(0, 1.562, .08), [.2, 0, 0], V(.03, .026, .02)), { jit: .25 }); B.add(G.sph, fh, head, TF(V(0, 1.585, .1), [0, 0, 0], V(.006, .01, .004))); }   // soul patch + chin beard
+  if (L.beard === 'patch') B.add(G.sph, fh, head, TF(V(0, 1.578, .098), [0, 0, 0], V(.008, .012, .005)));
+  if (L.mustache === 'thin') for (const s of [-1, 1]) B.add(G.cap, fh, head, TF(V(s * .011, 1.606, .107), [0, 0, Math.PI / 2 + s * .2], V(.0028, .012, .003)));   // pencil moustache
+  else if (L.mustache || L.beard === 'full') for (const s of [-1, 1]) B.add(G.cap, fh, head, TF(V(s * .012, 1.605, .106), [0, 0, Math.PI / 2 + s * .35], V(.006, .012, .006)), { jit: .2 });
+  if (L.septum) B.add(G.tor, L.septum, head, TF(V(0, 1.6045, nz + .004), [.35, 0, 0], V(.0055, .0055, .006)));
+  if (L.earring) B.add(G.sph, L.earring, head, TF(V(HR * .95, 1.628, .002), [0, 0, 0], V(.0045, .0045, .0045)));   // stud in the left ear lobe
+  for (const [i, ch] of (L.chains || []).entries()){   // chains worn over the jacket
+    const r = .085 + i * .012, dy = i * .035;
+    B.add(G.tor, ch.color, () => [[BI.chest, .7], [BI.neck, .3]], TF(V(0, 1.44 - dy, .04 + i * .008), [Math.PI / 2 + .55, 0, 0], V(r, r * 1.15, ch.w || .03)), {});
+    if (ch.pendant) B.add(G.box, ch.color, BI.chest, TF(V(0, 1.36 - dy, .12 + i * .01), [.2, 0, 0], V(.014, .022, .004)));
+  }
 
   // ----- special looks: fursuit heads, femboy accessories, celebrity bling -----
   if (L.furry) furry(B, L, HC, HR, P);
@@ -527,6 +541,27 @@ function hair(B, L, HC, HR, headDeform){
       break;
     }
     case 'afro': cap(1.05, .0); B.add(G.sph, c, head, TF(V(0, HC.y + .035, -.015), [0, 0, 0], V(.165, .16, .16)), { jit: .3, deform: v => v.multiplyScalar(1 + Math.sin(v.x * 40) * Math.sin(v.y * 37) * .04) }); break;
+    case 'messy': {   // short faded sides, messy textured top, fringe pushed down onto the forehead
+      cap(1.02, .07, .3, .01); sideburns();
+      for (let i = 0; i < 46; i++){
+        const y = 1 - (i / 45) * .55, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996; const d = V(Math.cos(a) * r * .9, y, Math.sin(a) * r);
+        if (d.y < .62 && d.z > .35) continue;
+        clump(d, .016 + Math.random() * .01, chance(.25) ? lt : chance(.4) ? dk : c, 1.06 + Math.random() * .08);
+      }
+      for (let i = 0; i < 8; i++){ const x = -.055 + i * .016 + (Math.random() - .5) * .008; B.add(G.cap, chance(.5) ? c : dk, head, TF(V(x, HC.y + .083 - Math.abs(x) * .15, .09 - Math.abs(x) * .28), [-.5 + Math.random() * .3, 0, (Math.random() - .5) * .9], V(.009, .016, .008)), { jit: .2 }); }   // strands on the forehead, above the brows
+      break;
+    }
+    case 'curlymullet': {   // faded sides, dense curls on top, curly mullet down the neck
+      cap(1.005, .12, .15, .01);
+      for (let i = 0; i < 70; i++){
+        const y = 1 - (i / 69) * .75, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996; const d = V(Math.cos(a) * r * .85, y, Math.sin(a) * r);
+        if (y < .45 && Math.abs(d.x) > .55) continue; if (d.y < .62 && d.z > .35) continue;
+        clump(d, .018 + Math.random() * .013, chance(.3) ? lt : chance(.4) ? dk : c, 1.12 + Math.random() * .12);
+      }
+      for (let i = 0; i < 22; i++){ const x = (Math.random() - .5) * .14, y = HC.y - .02 - Math.random() * .1; B.add(G.sphLo, chance(.4) ? dk : c, head, TF(V(x, y, -.095 - Math.random() * .02), [Math.random(), Math.random(), 0], V(.019, .02, .017)), { jit: .25 }); }
+      for (let i = 0; i < 7; i++){ const x = -.05 + i * .017; B.add(G.sphLo, chance(.5) ? c : lt, head, TF(V(x, HC.y + .092 - Math.abs(x) * .2, .085 - Math.abs(x) * .25), [0, 0, 0], V(.014, .016, .013)), { jit: .2 }); }
+      break;
+    }
     case 'mullet': cap(1.04, .05); B.add(G.cap, c, head, TF(V(0, HC.y - .08, -.075), [.2, 0, 0], V(.06, .06, .035)), { jit: .3 }); break;
     default: {
       cap(1.06, -.05, .25, s === 'wavy' ? .06 : .025); tufts(8, c);
@@ -564,6 +599,11 @@ function hat(B, L, HC, HR, logo){
     dome(HR * 1.18, HR * 1.3, HR * 1.18, '#4a3222', 0, .05);
     B.add(G.tor, '#d8c8a8', head, TF(V(0, y0 + .03, 0), [Math.PI / 2, 0, 0], V(HR * 1.12, HR * 1.12, .16)), { jit: .25 });
     for (const s of [-1, 1]) B.add(G.sph, '#d8c8a8', head, TF(V(s * HR * 1.08, y0 - .035, 0), [0, 0, 0], V(.028, .06, .05)), { jit: .25 });
+  } else if (t === 'cap' && L.hat.back){   // worn backwards: brim over the neck, strap opening on the forehead
+    dome(HR * 1.08, HR * 1.12, HR * 1.12, c, 0, .04);
+    B.add(G.cyl, c2, head, TF(V(0, y0 + .03, -HR * 1.12), [-.2, 0, 0], V(.07, .006, .06)));
+    B.add(G.box, shade(c, .7), head, TF(V(0, y0 + .02, HR * 1.07), [-.2, 0, 0], V(.045, .018, .006)));
+    if (L.hat.text) B.add(G.box, L.hat.text, head, TF(V(0, y0 + .09, -HR * .98), [.55, 0, 0], V(.05, .008, .003)));
   } else if (t === 'cap'){
     dome(HR * 1.08, HR * 1.12, HR * 1.12, c, 0, .04);
     B.add(G.cyl, c2, head, TF(V(0, y0 + .04, HR * 1.12), [.15, 0, 0], V(.07, .006, .06)));
