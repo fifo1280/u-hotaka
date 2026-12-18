@@ -32,12 +32,12 @@ function makeAtlas(){
   at(10, g => { g.fillStyle = '#111'; g.font = '800 italic 26px Arial'; g.textAlign = 'center'; g.fillText('SNOWLINE', 64, 60); g.fillRect(14, 70, 100, 5); });
   at(11, g => { g.fillStyle = '#fff'; for (let i = 0; i < 3; i++){ g.save(); g.translate(30 + i * 30, 90); g.rotate(-.5); g.fillRect(-6, -60, 14, 64); g.restore(); } });
   at(12, g => { g.fillStyle = '#111'; for (let i = 0; i < 3; i++){ g.save(); g.translate(30 + i * 30, 90); g.rotate(-.5); g.fillRect(-6, -60, 14, 64); g.restore(); } });
-  for (const [i, n] of [[13, 'hairg'], [14, 'linenG'], [15, 'leatherG'], [16, 'knitG'], [17, 'denimG'], [18, 'nylonG'], [19, 'furG']]) at(i, g => { if (PH[n]) g.drawImage(PH[n], 0, 0, 128, 128); else { g.fillStyle = '#e6e6e6'; g.fillRect(0, 0, 128, 128); } });
+  for (const [i, n] of [[13, 'hairg'], [14, 'linenG'], [15, 'leatherG'], [16, 'knitG'], [17, 'denimG'], [18, 'nylonG'], [19, 'furG'], [20, 'woolG'], [21, 'cottonG']]) at(i, g => { if (PH[n]) g.drawImage(PH[n], 0, 0, 128, 128); else { g.fillStyle = '#e6e6e6'; g.fillRect(0, 0, 128, 128); } });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
 let ATLAS = null;
-export const LOGOS = { denim: 17, nylon: 18, fur: 19, knit: 16, hair: 13, linen: 14, leather: 15, white: 0, tick: 1, tickB: 2, peak: 3, arktis: 4, drip: 5, gorlitz: 6, hotak: 7, polska: 8, snow: 9, snowB: 10, bars: 11, barsB: 12 };
+export const LOGOS = { wool: 20, cotton: 21, denim: 17, nylon: 18, fur: 19, knit: 16, hair: 13, linen: 14, leather: 15, white: 0, tick: 1, tickB: 2, peak: 3, arktis: 4, drip: 5, gorlitz: 6, hotak: 7, polska: 8, snow: 9, snowB: 10, bars: 11, barsB: 12 };
 const tileUV = i => { const c = i % TILE, r = Math.floor(i / TILE); return [c / TILE, 1 - (r + 1) / TILE, (c + 1) / TILE, 1 - r / TILE]; };
 const WHITE_UV = (() => { const [u0, v0, u1, v1] = tileUV(0); return [(u0 + u1) / 2, (v0 + v1) / 2]; })();
 
@@ -286,12 +286,13 @@ function buildPerson(L, o = {}){
     const h = ss(1.1, 1.0, y), c = ss(1.18, 1.32, y), n = ss(1.45, 1.52, y);
     return [[BI.hips, h], [BI.spine, Math.max(0, 1 - h - c)], [BI.chest, c * (1 - n)], [BI.neck, c * n]];
   };
+  const clothTile = puffy || top.type === 'parka' || top.type === 'ski' ? LOGOS.nylon : top.type === 'bomber' && top.color === '#1c2638' ? LOGOS.denim : top.type === 'coat' || top.type === 'wool' ? LOGOS.wool : top.type === 'hoodie' || top.type === 'track' ? LOGOS.cotton : undefined;
   const bulk = puffy ? .028 : top.type === 'parka' || top.type === 'coat' || top.type === 'wool' ? .012 : 0;
   const waist = F ? .138 : .152, chest = F ? .168 : .18;
   const prof = [[0, hem - .005], [.168 + bulk + (hem < .9 ? .02 : 0), hem]];
   if (hem < .9) prof.push([.172 + bulk + (hem < .7 ? .015 : 0), .9]);
   prof.push([.16 + bulk, 1.0], [waist + bulk, 1.1], [chest - .005 + bulk, 1.22], [chest + bulk, 1.32], [chest - .004 + bulk, 1.39], [.165 + bulk * .5, 1.43], [.12, 1.47], [.07, 1.5], [.055, 1.51], [0, 1.512]);
-  B.add(lathe(puffy ? quilt(prof, .014, .1) : prof, 1.0 * W, .66 * W, 28), tc, tw, null, { jit: .03, tile: puffy || top.type === 'parka' || top.type === 'ski' ? LOGOS.nylon : top.type === 'bomber' && top.color === '#1c2638' ? LOGOS.denim : undefined });
+  B.add(lathe(puffy ? quilt(prof, .014, .1) : prof, 1.0 * W, .66 * W, 28), tc, tw, null, { jit: .03, tile: clothTile });
   const fz = y => { // approx. front surface z of the torso at height y
     let r = .16; for (let i = 1; i < prof.length; i++){ const [r0, y0] = prof[i - 1], [r1, y1] = prof[i]; if ((y - y0) * (y - y1) <= 0 && y0 !== y1){ r = r0 + (r1 - r0) * (y - y0) / (y1 - y0); break; } } return r * .66 * W;
   };
@@ -353,7 +354,7 @@ function buildPerson(L, o = {}){
     const pb = puffy ? .018 : top.type === 'parka' ? .01 : 0;
     const ap = [[0, 1.45], [.04 + pb, 1.448], [.056 + pb, 1.432], [.062 + pb, 1.395], [.056 + pb, 1.3], [.05 + pb, 1.15], [.047 + pb, 1.1], [.043 + pb, .98], [.043 + pb, .935], [.0, .93]];
     const g = lathe(puffy ? quilt(ap, .009, .1) : ap, 1, .95, 14);
-    g.translate(x, 0, 0); B.add(g, sl, aw, null, { jit: .03 });
+    g.translate(x, 0, 0); B.add(g, sl, aw, null, { jit: .03, tile: top.type === 'vest' ? undefined : clothTile });
     if (top.type === 'track' || top.brand === 'bars') B.add(G.box, tc2 === tc ? '#f2f2f2' : tc2, aw, TF(V(x + sx * (.062 + pb), 1.18, 0), [0, 0, sx * -.04], V(.006, .5, .025)));
     B.add(G.cyl, shade(tc, top.type === 'coat' || top.type === 'wool' ? .85 : .7), f, TF(V(x, .94, 0), [0, 0, 0], V(.047 + pb, .03, .045 + pb)));
     if (top.type === 'parka' && top.fur) B.add(G.tor, '#d8ccb4', f, TF(V(x, .94, 0), [Math.PI / 2, 0, 0], V(.05, .05, .1)), { jit: .2 });

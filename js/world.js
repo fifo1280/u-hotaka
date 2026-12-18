@@ -613,7 +613,7 @@ function decorate(scene, ctx){
     spots.forEach(([x, z]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.6 + R() * 2, 1.4 + R() * 1.6), sm); m.rotation.x = -Math.PI / 2; m.rotation.z = R() * 6; m.position.set(x, .014, z); m.receiveShadow = true; scene.add(m); });
     for (let i = 0; i < 12; i++){ const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2 + R() * 1.6, 1.2 + R() * 1.6), pm); m.rotation.x = -Math.PI / 2; m.rotation.z = R() * 6; m.position.set(-10 + R() * 20, .02, 2 + R() * 14); scene.add(m); } }
   // --- striped awnings + snow caps on the market huts
-  const aw = new THREE.MeshStandardMaterial({ map: T.stripeTexture('#c8202f', '#f6f0e4', 10), roughness: .9, side: THREE.DoubleSide });
+  const aw = new THREE.MeshStandardMaterial({ map: T.awningPhoto([2, .4]) || T.stripeTexture('#c8202f', '#f6f0e4', 10), roughness: .9, side: THREE.DoubleSide });
   const cv = T.canvasPhoto([3, 1]); const aw2 = cv ? new THREE.MeshStandardMaterial({ map: cv, roughness: .9, side: THREE.DoubleSide }) : aw; let hi = 0;
   for (const h of ctx.huts || []){
     const w = h.w || 3.6, a = new THREE.Mesh(new THREE.PlaneGeometry(w + .2, .75), hi++ % 3 === 1 ? aw2 : aw); a.position.set(0, 2.02, 1.55); a.rotation.x = -.62; const g = new THREE.Group(); g.add(a);

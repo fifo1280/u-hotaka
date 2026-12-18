@@ -8,7 +8,8 @@ let _stm = null; const steelMap = () => (_stm ??= T.steelPhoto([2, 2]));
 const steel = () => { const m = mat('#e6eaee', { metalness: .55, roughness: .38 }); if (steelMap()) m.map = steelMap(); return m; };
 const brushed = () => { const m = mat('#d8dce2', { metalness: .5, roughness: .45 }); if (steelMap()) m.map = steelMap(); return m; };
 const chrome = () => mat('#eef1f4', { metalness: .6, roughness: .28 });
-const black = () => mat('#141416', { roughness: .45 });
+let _plm; const plMap = () => (_plm ??= T.plasticPhoto([1.5, 1.5]));
+const black = () => { const m = mat('#141416', { roughness: .45 }); if (plMap()){ m.map = plMap(); m.color.set('#c8c8cc'); } return m; };
 const rubber = () => mat('#0c0c0d', { roughness: .9 });
 const red = () => mat('#c8202f', { roughness: .5 });
 const lathe = (pts, mt, seg = 24) => new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg), mt);
@@ -336,7 +337,8 @@ export function register(){
   // v7.4 – proper till: cash drawer with note + coin compartments, operator touchscreen on a swivel stand,
   // customer display on the back, card terminal in a cradle, receipt printer, change mat, tip jar
   const g = new THREE.Group();
-  const body = mat('#23252b', { roughness: .45, metalness: .25 }), dark = mat('#15161a', { roughness: .5 }), trim = mat('#3a3d45', { roughness: .4, metalness: .3 });
+  const body = mat('#23252b', { roughness: .45, metalness: .25 }).clone(), dark = black(), trim = mat('#3a3d45', { roughness: .4, metalness: .3 });
+  if (plMap()){ body.map = plMap(); body.color.set('#e6e8f0'); }
   rbox(.46, .1, .42, .018, body, 0, .05, 0, g);                                                // drawer housing
   box(.44, .006, .4, trim, 0, .102, 0, g);
   box(.06, .012, .006, chrome(), .17, .06, .212, g);                                             // key lock plate

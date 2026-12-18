@@ -29,7 +29,7 @@ function tex(c, srgb = true, rep){
 // ---------- real photo textures (assets/tex) ----------
 export const PH = {};
 export function loadPhotos(){
-  return Promise.all(['wood', 'cobble', 'spruce', 'snow', 'plaster', 'stone', 'fire', 'oil', 'churros', 'hairg', 'linenG', 'leatherG', 'knitG', 'slate', 'steel', 'canvas', 'wetcobble', 'poff', 'krapfen', 'choco', 'sugar', 'tiles', 'paintwood', 'roof', 'cardboard', 'window', 'denimG', 'nylonG', 'furG', 'dip_schoko', 'dip_weiss', 'dip_nutella', 'dip_oreo', 'dip_karamell', 'potsteel'].map(n => new Promise(res => { const i = new Image(); i.onload = () => { PH[n] = i; res(); }; i.onerror = () => res(); i.src = `assets/tex/${n}.jpg`; })));
+  return Promise.all(['wood', 'cobble', 'spruce', 'snow', 'plaster', 'stone', 'fire', 'oil', 'churros', 'hairg', 'linenG', 'leatherG', 'knitG', 'slate', 'steel', 'canvas', 'wetcobble', 'poff', 'krapfen', 'choco', 'sugar', 'tiles', 'paintwood', 'roof', 'cardboard', 'window', 'denimG', 'nylonG', 'furG', 'dip_schoko', 'dip_weiss', 'dip_nutella', 'dip_oreo', 'dip_karamell', 'potsteel', 'tread', 'food_churros', 'food_poffertjes', 'food_krapfen', 'food_kakao', 'awning', 'chalk', 'woolG', 'cottonG', 'board', 'plastic', 'sky', 'snowpatch'].map(n => new Promise(res => { const i = new Image(); i.onload = () => { PH[n] = i; res(); }; i.onerror = () => res(); i.src = `assets/tex/${n}.jpg`; })));
 }
 function photoTex(name, rep, { srgb = true, mirror = false, gray = false } = {}){
   const im = PH[name]; if (!im) return null;
@@ -54,6 +54,17 @@ export const tilePhoto = rep => photoTex('tiles', rep);
 export const dipPhoto = (n, rep = [1, 1]) => photoTex('dip_' + n, rep);
 export const potPhoto = rep => photoTex('potsteel', rep);
 export const roofPhoto = rep => photoTex('roof', rep);
+export const awningPhoto = rep => photoTex('awning', rep);
+export const boardPhoto = rep => photoTex('board', rep);
+export const plasticPhoto = rep => photoTex('plastic', rep, { mirror: true });
+// v8.1 – real food photos for posters / menus / banners (cover-cropped into a rounded frame)
+const FOODPH = { churros: 'food_churros', poffertjes: 'food_poffertjes', apfelkrapfen: 'food_krapfen', kakao: 'food_kakao' };
+export function drawFoodPhoto(g, type, x, y, w, h, r = 14){
+  const im = PH[FOODPH[type]]; if (!im) return false;
+  const s = Math.max(w / im.width, h / im.height), sw = w / s, sh = h / s;
+  g.save(); g.beginPath(); g.roundRect(x, y, w, h, r); g.clip();
+  g.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, x, y, w, h); g.restore(); return true;
+}
 // kraft-paper label (paper cones / bags) — falls back to a plain label
 export function kraftLabel(text, fg = '#b0182a'){
   if (!PH.cardboard) return null;
@@ -318,23 +329,23 @@ export function panelTexture(type, label){
   const W = 256, H = 300, [c, g] = cv(W, H);
   const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#f6e4de'); bg.addColorStop(1, '#e8c8c0');
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  drawFood(g, type, W / 2, 130, 1.1);
+  if (!drawFoodPhoto(g, type, 14, 14, W - 28, 226)) drawFood(g, type, W / 2, 130, 1.1);
   g.fillStyle = '#7a2010'; g.font = '700 22px Fredoka, Arial, sans-serif'; g.textAlign = 'center'; g.fillText(label, W / 2, H - 26);
   return tex(c);
 }
 
 export function menuBoardTexture(title, items){
   const W = 512, H = 720, [c, g] = cv(W, H), [ec, e] = cv(W, H);
-  g.fillStyle = '#fbf6ec'; g.fillRect(0, 0, W, H);
-  e.fillStyle = '#3a342a'; e.fillRect(0, 0, W, H); // backlit board
-  g.fillStyle = '#2a2a2a'; g.fillRect(0, 0, W, 8);
-  g.font = '800 46px Fredoka, Arial'; g.fillStyle = '#c8202f'; g.textAlign = 'center'; g.fillText(title, W / 2, 70);
-  g.fillStyle = '#ffd23a'; g.beginPath(); g.roundRect(40, 90, W - 80, 160, 18); g.fill();
-  drawFood(g, items[0].img, W / 2, 175, .95);
+  const chalk = !!PH.chalk;
+  if (chalk){ g.drawImage(PH.chalk, 0, 0, W, H); g.strokeStyle = '#6a4424'; g.lineWidth = 16; g.strokeRect(0, 0, W, H); }
+  else { g.fillStyle = '#fbf6ec'; g.fillRect(0, 0, W, H); g.fillStyle = '#2a2a2a'; g.fillRect(0, 0, W, 8); }
+  e.fillStyle = chalk ? '#262626' : '#3a342a'; e.fillRect(0, 0, W, H); // backlit board
+  g.font = '800 46px Fredoka, Arial'; g.fillStyle = chalk ? '#ffd8d0' : '#c8202f'; g.textAlign = 'center'; g.fillText(title, W / 2, 70);
+  if (!drawFoodPhoto(g, items[0].img, 40, 90, W - 80, 170, 12)){ g.fillStyle = '#ffd23a'; g.beginPath(); g.roundRect(40, 90, W - 80, 160, 18); g.fill(); drawFood(g, items[0].img, W / 2, 175, .95); }
   g.textAlign = 'left'; let y = 300;
   for (const it of items){
-    g.fillStyle = '#c8202f'; g.font = '800 30px Fredoka, Arial'; g.fillText(it.name, 34, y);
-    g.fillStyle = '#222'; g.font = '600 22px Inter, Arial';
+    g.fillStyle = chalk ? '#ffd23a' : '#c8202f'; g.font = '800 30px Fredoka, Arial'; g.fillText(it.name, 34, y);
+    g.fillStyle = chalk ? '#f4f2ec' : '#222'; g.font = '600 22px Inter, Arial';
     for (const [n, p] of it.rows){ y += 34; g.fillText(n, 46, y); g.textAlign = 'right'; g.fillText(p, W - 34, y); g.textAlign = 'left'; }
     y += 52;
   }
@@ -346,8 +357,8 @@ export function bannerTexture(text, color = '#e04a1a', img = 'poffertjes'){
   g.fillStyle = color; g.fillRect(0, 0, W, H);
   g.fillStyle = 'rgba(0,0,0,.12)'; for (let y = 0; y < H; y += 8) g.fillRect(0, y, W, 2);
   g.save(); g.translate(W / 2, 60); g.font = '800 42px Fredoka, Arial'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(text, 0, 0); g.restore();
-  g.fillStyle = '#fff3'; g.beginPath(); g.arc(W / 2, 230, 95, 0, 7); g.fill();
-  drawFood(g, img, W / 2, 235, 1.05);
+  if (PH[FOODPH[img]]){ g.fillStyle = '#fff'; g.beginPath(); g.roundRect(18, 120, W - 36, 236, 16); g.fill(); drawFoodPhoto(g, img, 26, 128, W - 52, 220, 12); }
+  else { g.fillStyle = '#fff3'; g.beginPath(); g.arc(W / 2, 230, 95, 0, 7); g.fill(); drawFood(g, img, W / 2, 235, 1.05); }
   return tex(c);
 }
 
@@ -435,7 +446,7 @@ export function snowPatchTexture(){
   for (let k = 0; k < 26; k++){ const a = R() * 6.28, d = R() * 70, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d * .8, r = 22 + R() * 38;
     const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(244,248,255,.95)'); gr.addColorStop(.6, 'rgba(236,242,252,.7)'); gr.addColorStop(1, 'rgba(236,242,252,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
   for (let i = 0; i < 160; i++){ g.fillStyle = `rgba(255,255,255,${.3 + R() * .5})`; g.fillRect(R() * S, R() * S, 2, 2); }
-  if (PH.snow){ g.globalCompositeOperation = 'source-atop'; g.drawImage(PH.snow, 0, 0, S, S); }
+  const sp = PH.snowpatch || PH.snow; if (sp){ g.globalCompositeOperation = 'source-atop'; g.drawImage(sp, 0, 0, S, S); }
   const m = g.createRadialGradient(128, 128, 60, 128, 128, 128); m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(1, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'destination-in'; g.fillStyle = m; g.fillRect(0, 0, S, S);
   return tex(c);
 }
@@ -449,6 +460,7 @@ export function puddleTexture(){
 // ---------- extra stall surfaces (v6) ----------
 // aluminium diamond tread plate for the stall floor
 export function treadTexture(rep = [6, 3]){
+  if (PH.tread) return photoTex('tread', [rep[0] * 2.2, rep[1] * 2.2]);
   const S = 256, [c, g] = cv(S, S);
   const gr = g.createLinearGradient(0, 0, S, S); gr.addColorStop(0, '#9aa0a8'); gr.addColorStop(.5, '#b8bec6'); gr.addColorStop(1, '#8e949c');
   g.fillStyle = gr; g.fillRect(0, 0, S, S);

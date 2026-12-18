@@ -182,7 +182,7 @@ export function buildStall(scene, ctx){
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(.08, .1), new THREE.MeshBasicMaterial({ map: T.labelTexture('FEUER', '#fff', '#c41818', 128, 160, '700 30px Arial') })); fl.position.set(0, .2, .061); fe.add(fl); }
   mergeLocal(det);
   // scissors for cutting the dough strand + cutting board
-  box(.22, .014, .12, mat('#e8dcc0', { roughness: .8 }), -2.36, BACK_Y + .052, -.95, g);
+  { const bm = mat('#f2f2ee', { roughness: .7 }); const bt = T.boardPhoto([1, .55]); if (bt) bm.map = bt; else bm.color.set('#e8dcc0'); box(.22, .014, .12, bm, -2.36, BACK_Y + .052, -.95, g); }
   const scis = scissors(); const scRest = { p: new THREE.Vector3(-2.36, BACK_Y + .066, -.95), r: new THREE.Euler(0, .5, Math.PI / 2) };
   scis.scale.setScalar(1.3); scis.position.copy(scRest.p); scis.rotation.copy(scRest.r); g.add(scis); scis.traverse(o => { o.userData.station = 'press'; });
   const strand = doughStrand(); strand.position.set(-2.594, BACK_Y + .045 + .15, BACK_Z); g.add(strand);

@@ -1,10 +1,11 @@
 // Procedural sky dome v5.1 – gradient + sun/moon discs + drifting fbm clouds + stars + milky way + aurora.
 import * as THREE from 'three';
+import { PH } from './textures.js';
 const VERT = `varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w * .99999; }`;
 const FRAG = `
 precision highp float;
 varying vec3 vDir;
-uniform float uDay, uTime; uniform vec3 uSun, uMoon, uFog;
+uniform float uDay, uTime, uHasTex; uniform vec3 uSun, uMoon, uFog; uniform sampler2D uNightTex;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float h31(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1,0)), f.x), mix(h21(i + vec2(0,1)), h21(i + vec2(1,1)), f.x), f.y); }
@@ -27,10 +28,16 @@ void main(){
   vec3 sp = d * 90.; vec3 ip = floor(sp), fp = fract(sp) - .5;
   float st = h31(ip); float star = step(.9815, st) * smoothstep(.35, 0., length(fp)) * (.5 + .5 * sin(uTime * (1. + st * 5.) + st * 60.));
   vec3 sp2 = d * 200.; vec3 ip2 = floor(sp2); float st2 = h31(ip2 + 7.); star += step(.985, st2) * smoothstep(.45, 0., length(fract(sp2) - .5)) * .6;
+  if (uHasTex > .5){   // v8.1 – photo night sky panorama (upper hemisphere), stars twinkle slightly
+    vec2 uv = vec2(atan(d.z, d.x) / 6.2831853 + .5, clamp(asin(clamp(h, 0., 1.)) / 1.5707963, .002, .998));
+    vec3 tx = texture2D(uNightTex, uv).rgb; float lum = dot(tx, vec3(.33));
+    night = mix(night, tx * 1.25 * (1. + .25 * step(.15, lum) * sin(uTime * 2. + uv.x * 900.)), smoothstep(-.02, .06, h));
+  } else {
   night += vec3(.9,.95,1.) * star * smoothstep(.0, .3, h) * 1.6;
   // milky way band
   float band = exp(-pow(dot(d, normalize(vec3(.35,.8,-.5))) * 3.2, 2.)); float mw = fbm(d.xz * 5. + d.y * 3.) * band;
   night += lin(vec3(.55,.6,.9)) * mw * .55 * smoothstep(.05,.4,h);
+  }
   // aurora curtain (north, faint)
   float au = smoothstep(.05,.3,h) * smoothstep(.75,.3,h) * smoothstep(-.2,.6,-d.z + d.x*.2);
   float curt = fbm(vec2(d.x * 7. + uTime * .03, d.y * 2.)) * fbm(vec2(d.x * 3. - uTime * .02, 4.));
@@ -57,9 +64,11 @@ void main(){
   #include <colorspace_fragment>
 }`;
 export function makeSky(){
+  let tex = null;
+  if (PH.sky){ tex = new THREE.Texture(PH.sky); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true; }
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false,
-    uniforms: { uDay: { value: 0 }, uTime: { value: 0 }, uSun: { value: new THREE.Vector3(.35, .7, .6).normalize() }, uMoon: { value: new THREE.Vector3(-.3, .75, .6).normalize() }, uFog: { value: new THREE.Color('#3a4568') } },
+    uniforms: { uDay: { value: 0 }, uTime: { value: 0 }, uSun: { value: new THREE.Vector3(.35, .7, .6).normalize() }, uMoon: { value: new THREE.Vector3(-.3, .75, .6).normalize() }, uFog: { value: new THREE.Color('#3a4568') }, uHasTex: { value: tex ? 1 : 0 }, uNightTex: { value: tex } },
   });
   const m = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 32), mat); m.renderOrder = -1000; m.frustumCulled = false; m.userData.dynamic = true;   // never merged by mergeStatic
   return m;

@@ -2,6 +2,13 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v8.1
+- Skutečné fotky jídla (churros, poffertjes, Apfelkrapfen, horká čokoláda) na plakátech na pultu, v menu i na praporech.
+- Menu jsou teď křídové tabule se žlutými nadpisy a bílým písmem.
+- Nová noční obloha z fotky (hvězdy, Mléčná dráha, oranžová záře města u obzoru).
+- Fotky na podlaze stánku (slzičkový plech), pruhovaných stříškách, ušlapaném sněhu, bílém prkénku a černém plastu fritézy a pokladny.
+- Kabáty mají vlněnou látku (rybí kost), mikiny a tepláky bavlnu – i na rukávech.
+
 ## v8.0
 - Churros těsto z lisu teče plynule podle točení pákou. Vytlačuje se z trysky, prohýbá se vlastní vahou a na pultu se položí a teče dál. Už to není rovná tyčka.
 - Táta:
