@@ -32,12 +32,12 @@ function makeAtlas(){
   at(10, g => { g.fillStyle = '#111'; g.font = '800 italic 26px Arial'; g.textAlign = 'center'; g.fillText('SNOWLINE', 64, 60); g.fillRect(14, 70, 100, 5); });
   at(11, g => { g.fillStyle = '#fff'; for (let i = 0; i < 3; i++){ g.save(); g.translate(30 + i * 30, 90); g.rotate(-.5); g.fillRect(-6, -60, 14, 64); g.restore(); } });
   at(12, g => { g.fillStyle = '#111'; for (let i = 0; i < 3; i++){ g.save(); g.translate(30 + i * 30, 90); g.rotate(-.5); g.fillRect(-6, -60, 14, 64); g.restore(); } });
-  for (const [i, n] of [[13, 'hairg'], [14, 'linenG'], [15, 'leatherG'], [16, 'knitG'], [17, 'denimG'], [18, 'nylonG'], [19, 'furG'], [20, 'woolG'], [21, 'cottonG']]) at(i, g => { if (PH[n]) g.drawImage(PH[n], 0, 0, 128, 128); else { g.fillStyle = '#e6e6e6'; g.fillRect(0, 0, 128, 128); } });
+  for (const [i, n] of [[13, 'hairg'], [14, 'linenG'], [15, 'leatherG'], [16, 'knitG'], [17, 'denimG'], [18, 'nylonG'], [19, 'furG'], [20, 'woolG'], [21, 'cottonG'], [22, 'fleeceG'], [23, 'corduroyG'], [24, 'rubberG']]) at(i, g => { if (PH[n]) g.drawImage(PH[n], 0, 0, 128, 128); else { g.fillStyle = '#e6e6e6'; g.fillRect(0, 0, 128, 128); } });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
 let ATLAS = null;
-export const LOGOS = { wool: 20, cotton: 21, denim: 17, nylon: 18, fur: 19, knit: 16, hair: 13, linen: 14, leather: 15, white: 0, tick: 1, tickB: 2, peak: 3, arktis: 4, drip: 5, gorlitz: 6, hotak: 7, polska: 8, snow: 9, snowB: 10, bars: 11, barsB: 12 };
+export const LOGOS = { wool: 20, cotton: 21, fleece: 22, cord: 23, rubber: 24, denim: 17, nylon: 18, fur: 19, knit: 16, hair: 13, linen: 14, leather: 15, white: 0, tick: 1, tickB: 2, peak: 3, arktis: 4, drip: 5, gorlitz: 6, hotak: 7, polska: 8, snow: 9, snowB: 10, bars: 11, barsB: 12 };
 const tileUV = i => { const c = i % TILE, r = Math.floor(i / TILE); return [c / TILE, 1 - (r + 1) / TILE, (c + 1) / TILE, 1 - r / TILE]; };
 const WHITE_UV = (() => { const [u0, v0, u1, v1] = tileUV(0); return [(u0 + u1) / 2, (v0 + v1) / 2]; })();
 
@@ -195,7 +195,7 @@ function randomLook0(o = {}){
     hair: { style, color: age === 'senior' ? pick(['#d8d4cc', '#a8a4a0', '#7a7470', '#eeeae4']) : pick(HAIRC) },
     eyes: pick(['#4a78a8', '#5a3a1e', '#4a7a3a', '#2a1a10', '#6a8aa8', '#7a6a3a']),
     top: { type: top, color: c1, color2: c2, brand, hood: chance(.5), fur: chance(.35) },
-    pants: { type: female && chance(.2) && age !== 'child' ? 'skirt' : pick(['jeans', 'jeans', 'joggers', 'trousers']), color: pick(PANTS), stripe: chance(.25) },
+    pants: { type: female && chance(.2) && age !== 'child' ? 'skirt' : pick(['jeans', 'jeans', 'joggers', 'trousers']), color: pick(PANTS), stripe: chance(.25), cord: chance(.35) },
     shoes: { type: pick(age === 'senior' ? ['boots', 'boots', 'sneakers'] : ['sneakers', 'sneakers', 'sneakers', 'boots', 'winter']), color: pick(['#f2f2f2', '#f2f2f2', '#18181a', '#3a2416', '#6a4a2a', '#8a8a8a', '#c8b89a']), brand: chance(.7) },
     hat: { type: hatT, color: pick(KNIT), color2: pick(KNIT), brand: chance(.4) ? pick(['tick', 'peak', 'arktis', 'drip']) : null },
     scarf: chance(.45) ? pick(KNIT) : null,
@@ -250,7 +250,7 @@ function buildPerson(L, o = {}){
     const jog = L.pants.type === 'joggers';
     const prof = [[.0, 1.0], [.092, .985], [.088, .9], [.076, .7], [.062, .54], [.06, .48], [.062, .38], [jog ? .046 : .054, .16], [jog ? .05 : .056, .1], [jog ? .05 : .056, .08], [.0, .079]];
     const g = lathe(prof.map(([r, y]) => [r * Math.min(1.15, W), y]), 1, 1, 16); g.translate(x, 0, 0);
-    B.add(g, legCol, legW(side), null, { jit: .04, tile: L.pants.type === 'jeans' ? LOGOS.denim : undefined });
+    B.add(g, legCol, legW(side), null, { jit: .04, tile: L.pants.type === 'jeans' ? LOGOS.denim : L.pants.type === 'trousers' && L.pants.cord ? LOGOS.cord : undefined });
     if (L.femboy && skirt){ const sw = Math.min(1.15, W); B.add(lathe([[.0, .565], [.067 * sw, .565], [.071 * sw, .62], [.0, .62]], 1, 1, 14).translate(x, 0, 0), skin, legW(side)); for (const y of [.53, .55]) B.add(G.tor, L.femboy.stripe || '#f28ab0', legW(side), TF(V(x, y, 0), [Math.PI / 2, 0, 0], V(.066 * sw, .066 * sw, .03))); }
     if (L.pants.stripe && !skirt) B.add(G.box, '#f2f2f2', legW(side), TF(V(x + sx * .07 * Math.min(1.15, W), .55, 0), [0, 0, 0], V(.006, .8, .02)));
   }
@@ -263,7 +263,7 @@ function buildPerson(L, o = {}){
     const b = BI['foot' + side], x = sx * HX, sc = L.shoes.color, st = L.shoes.type;
     if (st === 'sneakers'){
       B.add(G.sph, sc, b, TF(V(x, .055, .045), [0, 0, 0], V(.05, .04, .12)));
-      B.add(G.box, sc === '#f2f2f2' ? '#e4e4e4' : '#f4f4f4', b, TF(V(x, .018, .045), [0, 0, 0], V(.1, .032, .25)));
+      B.add(G.box, sc === '#f2f2f2' ? '#e4e4e4' : '#f4f4f4', b, TF(V(x, .018, .045), [0, 0, 0], V(.1, .032, .25)), { tile: LOGOS.rubber });
       B.add(G.box, shade(sc, .85), b, TF(V(x, .075, .09), [-.35, 0, 0], V(.05, .01, .08)));
       if (L.shoes.brand) B.add(G.plane, '#ffffff', b, TF(V(x + sx * .051, .05, .04), [0, sx * Math.PI / 2, 0], V(.09, .09, 1)), { tile: logo('tick', lum(sc) < .5) });
     } else {
@@ -286,7 +286,7 @@ function buildPerson(L, o = {}){
     const h = ss(1.1, 1.0, y), c = ss(1.18, 1.32, y), n = ss(1.45, 1.52, y);
     return [[BI.hips, h], [BI.spine, Math.max(0, 1 - h - c)], [BI.chest, c * (1 - n)], [BI.neck, c * n]];
   };
-  const clothTile = puffy || top.type === 'parka' || top.type === 'ski' ? LOGOS.nylon : top.type === 'bomber' && top.color === '#1c2638' ? LOGOS.denim : top.type === 'coat' || top.type === 'wool' ? LOGOS.wool : top.type === 'hoodie' || top.type === 'track' ? LOGOS.cotton : undefined;
+  const clothTile = puffy || top.type === 'parka' || top.type === 'ski' ? LOGOS.nylon : top.type === 'bomber' && top.color === '#1c2638' ? LOGOS.denim : top.type === 'coat' || top.type === 'wool' ? LOGOS.wool : top.type === 'hoodie' ? LOGOS.cotton : top.type === 'track' ? LOGOS.fleece : undefined;
   const bulk = puffy ? .028 : top.type === 'parka' || top.type === 'coat' || top.type === 'wool' ? .012 : 0;
   const waist = F ? .138 : .152, chest = F ? .168 : .18;
   const prof = [[0, hem - .005], [.168 + bulk + (hem < .9 ? .02 : 0), hem]];

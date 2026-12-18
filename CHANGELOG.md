@@ -2,6 +2,17 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v8.3 – velký texture update
+- Všech 10 ostatních stánků na trhu má uvnitř fotku se zbožím: Glühwein, Bratwurst, Lebkuchen, Langos, Crêpes, rukodělné výrobky, Pulsnitzer perník, Feuerzangenbowle, sýry a pyramidy s Räuchermanny.
+- Denní obloha je z fotky (modré nebe s mraky) a hodiny na radnici mají fotku ciferníku se zlatými římskými číslicemi.
+- Kašna má patinovaný bronzový Neptun a zamrzlou vodu s prasklinami a bublinkami.
+- Chodníky podél domů jsou ze žulových desek, obrubníky taky ze žuly.
+- Dárky pod velkým stromem jsou v červeném balicím papíru se zlatými hvězdami.
+- Kmeny stromů mají kůru, lampy a lavičky litinu a sudy s ohněm rez.
+- Domy s obchody mají staré vyřezávané dveře a v přízemí osvětlené vánoční výlohy.
+- Zadní plakát ve stánku je nová ilustrace s churros, poffertjes, Krapfen a kakaem. Hrnky na čokoládu jsou keramické.
+- Oblečení: sportovní bundy mají fleece, část kalhot je manšestrová a tenisky mají gumovou podrážku.
+
 ## v8.2
 - Opraveny knoflíky plynu u pánve na lívanečky. Při zapalování se každý otáčí kolem své osy. Dřív se slily do jednoho kusu a točily se divně.
 - Tabule s menu jsou posunuté víc ven a dopředu. Už je nezakrývá sloupek stánku ani tyč praporu, takže je vidět celé menu.

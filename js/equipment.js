@@ -10,6 +10,7 @@ const brushed = () => { const m = mat('#d8dce2', { metalness: .5, roughness: .45
 const chrome = () => mat('#eef1f4', { metalness: .6, roughness: .28 });
 let _plm; const plMap = () => (_plm ??= T.plasticPhoto([1.5, 1.5]));
 const black = () => { const m = mat('#141416', { roughness: .45 }); if (plMap()){ m.map = plMap(); m.color.set('#c8c8cc'); } return m; };
+const _cer = {}; const ceramicMat = c => _cer[c] ??= (() => { const m = mat(c, { roughness: .3 }).clone(); const t = T.photo('ceramic', [1, 1]); if (t) m.map = t; return m; })();
 const rubber = () => mat('#0c0c0d', { roughness: .9 });
 const red = () => mat('#c8202f', { roughness: .5 });
 const lathe = (pts, mt, seg = 24) => new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg), mt);
@@ -326,7 +327,7 @@ export function cocoaPot(){
   const liq = new THREE.Mesh(new THREE.CircleGeometry(.032, 16), new THREE.MeshStandardMaterial({ color: '#4a2210', roughness: .2 })); liq.rotation.x = -Math.PI / 2; liq.position.y = .01; cup.add(liq);
   const stream = cyl(.004, .004, 1, mat('#4a2210', { roughness: .2 }), 6, 0, 0, 0); stream.visible = false; g.add(stream);
   const mug = new THREE.Group();
-  for (let i = 0; i < 4; i++){ const m = lathe([[0, 0], [.036, 0], [.04, .1], [.034, .1], [.0, .008]], mat(['#c8202f', '#f7f1e3'][i % 2], { roughness: .4 }), 14); m.position.set(-.26 + (i % 2) * .09, 0, i > 1 ? .08 : -.04); mug.add(m); }
+  for (let i = 0; i < 4; i++){ const m = lathe([[0, 0], [.036, 0], [.04, .1], [.034, .1], [.0, .008]], ceramicMat(['#c8202f', '#f7f1e3'][i % 2]), 14); m.position.set(-.26 + (i % 2) * .09, 0, i > 1 ? .08 : -.04); mug.add(m); }
   g.add(mug);
   g.userData.anim = { lever, cup, liq, stream };
   return g;

@@ -5,7 +5,7 @@ const VERT = `varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p
 const FRAG = `
 precision highp float;
 varying vec3 vDir;
-uniform float uDay, uTime, uHasTex; uniform vec3 uSun, uMoon, uFog; uniform sampler2D uNightTex;
+uniform float uDay, uTime, uHasTex; uniform vec3 uSun, uMoon, uFog; uniform sampler2D uNightTex, uDayTex; uniform float uHasDay;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float h31(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1,0)), f.x), mix(h21(i + vec2(0,1)), h21(i + vec2(1,1)), f.x), f.y); }
@@ -19,6 +19,10 @@ void main(){
   float sd = max(dot(d, uSun), 0.);
   day += lin(vec3(1.,.82,.55)) * (pow(sd, 6.) * .35 + pow(sd, 40.) * .5);              // warm sun glow
   day = mix(day, day * vec3(1.05,.98,.9), smoothstep(.3,0.,h) * .5);
+  if (uHasDay > .5){   // v8.3 – photo day sky panorama
+    vec2 uvd = vec2(atan(d.z, d.x) / 6.2831853 + .5, clamp(asin(clamp(h, 0., 1.)) / 1.5707963, .002, .998));
+    vec3 dt = texture2D(uDayTex, uvd).rgb; day = mix(day, dt * 1.05 + lin(vec3(1.,.82,.55)) * (pow(sd, 6.) * .25 + pow(sd, 40.) * .4), smoothstep(-.02, .06, h));
+  }
   float sunDisc = smoothstep(.9992, .9998, dot(d, uSun)); day += vec3(1.6,1.45,1.15) * sunDisc;
   // ---------- NIGHT ----------
   vec3 nz = lin(vec3(.015,.03,.085)), nm = lin(vec3(.06,.1,.22)), nh = lin(vec3(.28,.33,.5));
@@ -54,7 +58,7 @@ void main(){
   float lit = clamp(fbm(cuv * 1.6 + uSun.xz * .25) - cv + .55, 0., 1.);
   vec3 cDay = mix(lin(vec3(.62,.68,.78)), lin(vec3(1.,.98,.95)), lit); cDay = mix(cDay, lin(vec3(1.,.8,.6)), pow(sd, 8.) * .5);
   vec3 cNight = mix(lin(vec3(.03,.05,.1)), lin(vec3(.26,.32,.5)), lit * pow(max(md,0.), 3.) + .12);
-  day = mix(day, cDay, cov * .92); night = mix(night * (1. - cov * .6), cNight, cov * .55);
+  day = mix(day, cDay, cov * (uHasDay > .5 ? .25 : .92)); night = mix(night * (1. - cov * .6), cNight, cov * .55);
   vec3 col = mix(night, day, uDay);
   // fade to fog at the horizon so the dome meets the scene seamlessly
   col = mix(col, lin(uFog), smoothstep(.07, -.03, h) * .9);
@@ -64,11 +68,12 @@ void main(){
   #include <colorspace_fragment>
 }`;
 export function makeSky(){
-  let tex = null;
+  let tex = null, dtex = null;
+  if (PH.skyday){ dtex = new THREE.Texture(PH.skyday); dtex.colorSpace = THREE.SRGBColorSpace; dtex.wrapS = THREE.RepeatWrapping; dtex.generateMipmaps = false; dtex.minFilter = THREE.LinearFilter; dtex.needsUpdate = true; }
   if (PH.sky){ tex = new THREE.Texture(PH.sky); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true; }
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false,
-    uniforms: { uDay: { value: 0 }, uTime: { value: 0 }, uSun: { value: new THREE.Vector3(.35, .7, .6).normalize() }, uMoon: { value: new THREE.Vector3(-.3, .75, .6).normalize() }, uFog: { value: new THREE.Color('#3a4568') }, uHasTex: { value: tex ? 1 : 0 }, uNightTex: { value: tex } },
+    uniforms: { uDay: { value: 0 }, uTime: { value: 0 }, uSun: { value: new THREE.Vector3(.35, .7, .6).normalize() }, uMoon: { value: new THREE.Vector3(-.3, .75, .6).normalize() }, uFog: { value: new THREE.Color('#3a4568') }, uHasTex: { value: tex ? 1 : 0 }, uNightTex: { value: tex }, uHasDay: { value: dtex ? 1 : 0 }, uDayTex: { value: dtex } },
   });
   const m = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 32), mat); m.renderOrder = -1000; m.frustumCulled = false; m.userData.dynamic = true;   // never merged by mergeStatic
   return m;

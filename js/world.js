@@ -234,7 +234,7 @@ function christmasTree(ctx, h = 13, off = new THREE.Vector3()){
   const sp = T.sprucePhoto([5, 2.5]);
   const needle = new THREE.MeshStandardMaterial({ color: sp ? '#a8c8a8' : '#1b3a26', map: sp, roughness: .9, flatShading: !sp });
   const dark = new THREE.MeshStandardMaterial({ color: sp ? '#5f8060' : '#12291b', map: sp, roughness: .95, flatShading: !sp });
-  cyl(.25, .35, 1.4, mat('#4a3020'), 8, 0, .7, 0, g);
+  cyl(.25, .35, 1.4, barkMat(), 8, 0, .7, 0, g);
   const layers = 9;
   for (let i = 0; i < layers; i++){
     const t = i / layers, r = (1 - t) * h * .27 + .3, y = 1 + t * (h - 2.2), ch = h * .2;
@@ -247,7 +247,7 @@ function christmasTree(ctx, h = 13, off = new THREE.Vector3()){
     const fill = new THREE.Mesh(new THREE.ConeGeometry(r * .85, ch, 10), dark); fill.position.y = y + ch / 2; g.add(fill);
   }
   // lights spiral + red gift ornaments (like the photo)
-  const giftMat = new THREE.MeshStandardMaterial({ color: '#b5121b', roughness: .5 });
+  const giftT = T.photo('giftwrap', [.5, .5]); const giftMat = new THREE.MeshStandardMaterial({ color: giftT ? '#ffffff' : '#b5121b', map: giftT, roughness: .45 });
   const ribbon = new THREE.MeshStandardMaterial({ color: '#f0d27a', metalness: .6, roughness: .3 });
   for (let i = 0; i < 230; i++){
     const t = i / 230, y = 1.6 + t * (h - 3), r = ((1 - (y - 1) / (h - 1)) * h * .27 + .2) * 1.02, a = t * 40 + Math.random();
@@ -269,12 +269,14 @@ function christmasTree(ctx, h = 13, off = new THREE.Vector3()){
   return g;
 }
 
+let _bark = null;
+function barkMat(){ if (_bark) return _bark; const t = T.photo('bark', [2, 1]); _bark = t ? new THREE.MeshStandardMaterial({ map: t, color: '#b0a49a', roughness: .95 }) : mat('#4a3020'); return _bark; }
 export function smallFir(h = 2.2){
   const g = new THREE.Group();
   const sp = T.sprucePhoto([2, 1.5]);
   const m = new THREE.MeshStandardMaterial({ color: sp ? '#8fb08f' : '#244a2e', map: sp, roughness: .9, flatShading: !sp });
   for (let i = 0; i < 4; i++){ const c = new THREE.Mesh(new THREE.ConeGeometry(h * .34 * (1 - i * .2), h * .45, 9), m); c.position.y = h * .25 + i * h * .2; c.castShadow = true; g.add(c); }
-  cyl(.06, .08, .3, mat('#4a3020'), 6, 0, .1, 0, g);
+  cyl(.06, .08, .3, barkMat(), 6, 0, .1, 0, g);
   return g;
 }
 
@@ -288,7 +290,10 @@ export function marketHut(ctx, o){
   box(.1, h, d, wood, -w / 2, h / 2, 0, g); box(.1, h, d, wood, w / 2, h / 2, 0, g);
   box(w, 1.05, .1, wood, 0, .52, d / 2, g);
   box(w + .1, .08, .5, wood, 0, 1.1, d / 2, g);
-  const inside = new THREE.MeshStandardMaterial({ color: o.inner || '#f0a050', emissive: o.inner || '#f0a050', emissiveIntensity: .45 });
+  const HUTPH = { 'Glühwein': 'gluehwein', 'Bratwurst': 'bratwurst', 'Lebkuchen': 'lebkuchen', 'Langos': 'langos', 'Crêpes': 'crepes', 'Kunsthandwerk': 'kunst', 'Pulsnitzer': 'pulsnitzer', 'Feuerzangenbowle': 'bowle', 'Oberlausitzer Käse': 'kaese', 'Pyramide & Räuchermann': 'pyramide' };
+  const hp = !o.light && HUTPH[o.label] ? T.photo('hut_' + HUTPH[o.label]) : null;   // v8.3: photo of the stall's back wall with its goods
+  const inside = hp ? new THREE.MeshStandardMaterial({ map: hp, color: '#ffffff', emissive: '#ffffff', emissiveMap: hp, emissiveIntensity: .55, roughness: .9 })
+    : new THREE.MeshStandardMaterial({ color: o.inner || '#f0a050', emissive: o.inner || '#f0a050', emissiveIntensity: .45 });
   box(w - .25, h - .2, .02, inside, 0, h / 2 + .1, -d / 2 + .07, g);
   const roof = gableRoof(w, d, .9, .35, o.snowRoof ? mat('#e8eef8', { roughness: .9 }) : ctx.roof || ctx.slate); roof.position.y = h; g.add(roof);
   if (o.light){ // pale hut (photo left) closed shutters
@@ -297,7 +302,7 @@ export function marketHut(ctx, o){
     const lbl = new THREE.Mesh(new THREE.PlaneGeometry(w * .7, .45), new THREE.MeshStandardMaterial({ map: T.labelTexture(o.label || 'Glühwein', '#3a1a0e', '#ffd27a', 512, 64, '700 40px Fredoka, Georgia'), emissive: '#ffffff', emissiveMap: T.labelTexture(o.label || 'Glühwein', '#000', '#b08040', 512, 64, '700 40px Fredoka, Georgia'), emissiveIntensity: 1 }));
     lbl.position.set(0, h + .55, d / 2 + .38); g.add(lbl);
     // goods on counter
-    for (let i = 0; i < 6; i++) cyl(.07, .06, .14, mat(['#c8202f', '#f0c040', '#2a6fb3', '#8a3a1a'][i % 4]), 8, -w / 2 + .5 + i * (w - 1) / 5, 1.22, d / 2 - .1, g);
+    if (!hp) for (let i = 0; i < 6; i++) cyl(.07, .06, .14, mat(['#c8202f', '#f0c040', '#2a6fb3', '#8a3a1a'][i % 4]), 8, -w / 2 + .5 + i * (w - 1) / 5, 1.22, d / 2 - .1, g);
   }
   g.userData.lightAnchors = [[-w / 2 - .2, h, d / 2 + .35], [w / 2 + .2, h, d / 2 + .35]];
   return g;
@@ -312,12 +317,14 @@ export function banner(ctx, tex, w = 1, h = 2){
   m.castShadow = true; m.userData.dynamic = true; return m;
 }
 
+let _iron = null;
+function ironMat(){ if (_iron) return _iron; const t = T.photo('castiron', [1, 2]); _iron = t ? new THREE.MeshStandardMaterial({ map: t, color: '#cfd2d8', metalness: .45, roughness: .55 }) : mat('#1b1d22', { metalness: .6, roughness: .5 }); return _iron; }
 function lampPost(ctx){
   const g0 = lampPost0(ctx); return g0;
 }
 function lampPost0(ctx){
   const g = new THREE.Group();
-  const iron = mat('#1b1d22', { metalness: .6, roughness: .5 });
+  const iron = ironMat();
   cyl(.12, .18, .4, iron, 8, 0, .2, 0, g); cyl(.05, .07, 3.6, iron, 8, 0, 2, 0, g);
   const lan = new THREE.Group(); lan.position.y = 4;
   const lm = new THREE.MeshStandardMaterial({ color: '#ffe2a8', emissive: '#ffc070', emissiveIntensity: 2.5, transparent: true, opacity: .9 }); ctx.glow?.push({ m: lm, night: 2.5, day: .15 });
@@ -335,10 +342,10 @@ function fountain(ctx){ // Neptunbrunnen on Untermarkt – tiered stone fountain
   const sm = T.stonePhoto([3, 1]);
   const stone = new THREE.MeshStandardMaterial({ map: sm, color: sm ? '#cfc8bc' : '#9a9284', roughness: .92, side: THREE.DoubleSide });
   const stoneL = new THREE.MeshStandardMaterial({ map: T.stonePhoto([2, 1]), color: '#e2dccf', roughness: .9, side: THREE.DoubleSide });
-  const bronze = new THREE.MeshStandardMaterial({ color: '#5d8573', metalness: .35, roughness: .5 });          // verdigris bronze
+  const bronzeT = T.photo('bronze', [1, 1]); const bronze = new THREE.MeshStandardMaterial({ color: bronzeT ? '#c8d0cc' : '#5d8573', map: bronzeT, metalness: .3, roughness: .55 });          // verdigris bronze
   const gold = new THREE.MeshStandardMaterial({ color: '#c8a050', metalness: .5, roughness: .4 });
   const snow = new THREE.MeshStandardMaterial({ color: '#f1f5fb', map: T.snowPhoto([2, 1]), roughness: .95 });
-  const ice = new THREE.MeshStandardMaterial({ color: '#cfe6f6', roughness: .12, metalness: .15, transparent: true, opacity: .72 });
+  const iceT = T.photo('ice', [1.5, 1.5]); const ice = new THREE.MeshStandardMaterial({ color: iceT ? '#e8f2fa' : '#cfe6f6', map: iceT, roughness: .12, metalness: .15, transparent: true, opacity: .8 });
   const L = (pts, m, seg = 40, y = 0) => { const me = new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, yy]) => new THREE.Vector2(r, yy)), seg), m); me.position.y = y; me.castShadow = me.receiveShadow = true; g.add(me); return me; };
   const S = (geo, m, x, y, z, sx = 1, sy = 1, sz = 1, parent = g) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.scale.set(sx, sy, sz); me.castShadow = true; parent.add(me); return me; };
   const sph = new THREE.SphereGeometry(1, 14, 10), cone = new THREE.ConeGeometry(1, 1, 8), tor = (r, t) => new THREE.TorusGeometry(r, t, 8, 48);
@@ -548,9 +555,11 @@ function decorate(scene, ctx){
   const rnd = (a, b) => a + Math.random() * (b - a);
   // --- pavements + kerbs along the facades
   const pave = new THREE.MeshStandardMaterial({ map: T.wetCobblePhoto([8, 2]) || T.woodTexture('#6c675f', false, 26), color: '#9a948a', roughness: .8 });
-  const kerb = mat('#8d877d', { roughness: .8 });
+  const gr = T.photo('granite', [1, 1]); const kerb = gr ? new THREE.MeshStandardMaterial({ map: T.photo('granite', [12, .1]), color: '#c8c4bc', roughness: .75 }) : mat('#8d877d', { roughness: .8 });
+  const paveH = gr ? new THREE.MeshStandardMaterial({ map: T.photo('granite', [34 / 1.8, 1.5 / 1.8]), color: '#b8b4ac', roughness: .7 }) : pave;
+  const paveV = gr ? new THREE.MeshStandardMaterial({ map: T.photo('granite', [1.5 / 1.8, 31 / 1.8]), color: '#b8b4ac', roughness: .7 }) : pave;
   const strips = [[0, -11.3, 34, 1.5, 0], [0, 18.8, 34, 1.5, 0], [-14.4, 3.5, 1.5, 31, 1], [14.4, 3.5, 1.5, 31, 1]];
-  for (const [x, z, w, d] of strips){ const m = new THREE.Mesh(new THREE.BoxGeometry(w, .09, d), pave); m.position.set(x, .045, z); m.receiveShadow = true; scene.add(m); }
+  for (const [x, z, w, d, v] of strips){ const m = new THREE.Mesh(new THREE.BoxGeometry(w, .09, d), v ? paveV : paveH); m.position.set(x, .045, z); m.receiveShadow = true; scene.add(m); }
   for (const [x, z, w, d] of [[0, -10.5, 34, .14], [0, 18.0, 34, .14], [-13.6, 3.5, .14, 30], [13.6, 3.5, .14, 30]]){ const m = new THREE.Mesh(new THREE.BoxGeometry(w, .13, d), kerb); m.position.set(x, .065, z); scene.add(m); }
   // --- distant skyline ring (hides the world edge)
   const sk = new THREE.Mesh(new THREE.CylinderGeometry(78, 78, 46, 48, 1, true), new THREE.MeshBasicMaterial({ map: T.skylineTexture(), color: '#141c33', side: THREE.BackSide, transparent: true, alphaTest: .5, fog: true }));
@@ -584,7 +593,7 @@ function decorate(scene, ctx){
   ctx.animated.push(t => { rot.forEach(([tr, d], i) => tr.rotation.y = t * .35 * d * (1 + i * .15)); rotor.rotation.y = t * 1.8; });
   const pg = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctx.glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .5 })); pg.scale.set(7, 7, 1); pg.position.set(py.position.x, 2.4, py.position.z); scene.add(pg); ctx.glowSprites?.push({ s: pg, night: .5, day: 0 });
   // --- benches
-  const benchM = new THREE.MeshStandardMaterial({ map: ctx.woodDark, color: '#9a6a44', roughness: .8 }), iron = mat('#1b1d22', { metalness: .6, roughness: .5 });
+  const benchM = new THREE.MeshStandardMaterial({ map: ctx.woodDark, color: '#9a6a44', roughness: .8 }), iron = ironMat();
   for (const [x, z, ry] of [[11.2, 13.4, Math.PI / 2], [-6.5, 13.4, 0], [3.2, 7.4, Math.PI], [-12.4, 1.5, -Math.PI / 2]]){
     const b = new THREE.Group(); b.position.set(x, 0, z); b.rotation.y = ry;
     box(1.6, .06, .42, benchM, 0, .46, 0, b); box(1.6, .38, .05, benchM, 0, .75, -.2, b);
@@ -593,7 +602,7 @@ function decorate(scene, ctx){
   }
   // --- fire barrels with glow
   for (const [x, z] of [[-4.5, 7.8], [8.3, 9.2]]){
-    const bm = mat('#3a2a22', { metalness: .4, roughness: .7 }); cyl(.36, .32, .85, bm, 14, x, .42, z, scene);
+    const brT = T.photo('barrel', [2, 1]); const bm = brT ? new THREE.MeshStandardMaterial({ map: brT, color: '#d0c8c0', metalness: .35, roughness: .75 }) : mat('#3a2a22', { metalness: .4, roughness: .7 }); cyl(.36, .32, .85, bm, 14, x, .42, z, scene);
     for (const yy of [.2, .65]) cyl(.37, .37, .04, mat('#1b1d22', { metalness: .7 }), 14, x, yy, z, scene);
     const fmap = T.firePhoto([1, 1]); const fl = new THREE.Mesh(new THREE.ConeGeometry(.2, .5, 7), new THREE.MeshBasicMaterial({ map: fmap, color: new THREE.Color(fmap ? '#ffc890' : '#ff8a2a').multiplyScalar(fmap ? 1.6 : 2.2), toneMapped: false, transparent: true, opacity: .92 })); fl.position.set(x, 1.05, z); fl.userData.dynamic = true; scene.add(fl);
     const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctx.glowTex, color: '#ff8a40', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .8 })); gl.scale.set(4, 4, 1); gl.position.set(x, 1.2, z); scene.add(gl); ctx.glowSprites?.push({ s: gl, night: .8, day: .15 });

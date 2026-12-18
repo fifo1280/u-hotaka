@@ -29,7 +29,7 @@ function tex(c, srgb = true, rep){
 // ---------- real photo textures (assets/tex) ----------
 export const PH = {};
 export function loadPhotos(){
-  return Promise.all(['wood', 'cobble', 'spruce', 'snow', 'plaster', 'stone', 'fire', 'oil', 'churros', 'hairg', 'linenG', 'leatherG', 'knitG', 'slate', 'steel', 'canvas', 'wetcobble', 'poff', 'krapfen', 'choco', 'sugar', 'tiles', 'paintwood', 'roof', 'cardboard', 'window', 'denimG', 'nylonG', 'furG', 'dip_schoko', 'dip_weiss', 'dip_nutella', 'dip_oreo', 'dip_karamell', 'potsteel', 'tread', 'food_churros', 'food_poffertjes', 'food_krapfen', 'food_kakao', 'awning', 'chalk', 'woolG', 'cottonG', 'board', 'plastic', 'sky', 'snowpatch'].map(n => new Promise(res => { const i = new Image(); i.onload = () => { PH[n] = i; res(); }; i.onerror = () => res(); i.src = `assets/tex/${n}.jpg`; })));
+  return Promise.all(['wood', 'cobble', 'spruce', 'snow', 'plaster', 'stone', 'fire', 'oil', 'churros', 'hairg', 'linenG', 'leatherG', 'knitG', 'slate', 'steel', 'canvas', 'wetcobble', 'poff', 'krapfen', 'choco', 'sugar', 'tiles', 'paintwood', 'roof', 'cardboard', 'window', 'denimG', 'nylonG', 'furG', 'dip_schoko', 'dip_weiss', 'dip_nutella', 'dip_oreo', 'dip_karamell', 'potsteel', 'tread', 'food_churros', 'food_poffertjes', 'food_krapfen', 'food_kakao', 'awning', 'chalk', 'woolG', 'cottonG', 'board', 'plastic', 'sky', 'snowpatch', 'skyday', 'clock', 'bronze', 'ice', 'granite', 'giftwrap', 'bark', 'castiron', 'barrel', 'door', 'hut_gluehwein', 'hut_bratwurst', 'hut_lebkuchen', 'hut_langos', 'hut_crepes', 'hut_kunst', 'hut_pulsnitzer', 'hut_bowle', 'hut_kaese', 'hut_pyramide', 'poster', 'ceramic', 'fleeceG', 'corduroyG', 'rubberG', 'shopwindow'].map(n => new Promise(res => { const i = new Image(); i.onload = () => { PH[n] = i; res(); }; i.onerror = () => res(); i.src = `assets/tex/${n}.jpg`; })));
 }
 function photoTex(name, rep, { srgb = true, mirror = false, gray = false } = {}){
   const im = PH[name]; if (!im) return null;
@@ -54,6 +54,7 @@ export const tilePhoto = rep => photoTex('tiles', rep);
 export const dipPhoto = (n, rep = [1, 1]) => photoTex('dip_' + n, rep);
 export const potPhoto = rep => photoTex('potsteel', rep);
 export const roofPhoto = rep => photoTex('roof', rep);
+export const photo = (n, rep = [1, 1], o) => photoTex(n, rep, o);   // generic access to any loaded photo
 export const awningPhoto = rep => photoTex('awning', rep);
 export const boardPhoto = rep => photoTex('board', rep);
 export const plasticPhoto = rep => photoTex('plastic', rep, { mirror: true });
@@ -156,15 +157,19 @@ export function facadeTexture(o){
         g.fillStyle = '#1a1410'; g.beginPath(); g.moveTo(x, yBase - 4); g.lineTo(x, y + ww / 2); g.arc(cx, y + ww / 2, ww / 2, Math.PI, 0); g.lineTo(x + ww, yBase - 4); g.fill();
         const lit = R() < .85;
         if (lit){ const wg = e.createLinearGradient(0, y, 0, yBase); wg.addColorStop(0, '#ffcf80'); wg.addColorStop(1, '#c86a20'); e.fillStyle = wg; e.beginPath(); e.moveTo(x + 3, yBase - 6); e.lineTo(x + 3, y + ww / 2); e.arc(cx, y + ww / 2, ww / 2 - 3, Math.PI, 0); e.lineTo(x + ww - 3, yBase - 6); e.fill();
-          g.fillStyle = '#ffd9a0'; g.beginPath(); g.moveTo(x + 3, yBase - 6); g.lineTo(x + 3, y + ww / 2); g.arc(cx, y + ww / 2, ww / 2 - 3, Math.PI, 0); g.lineTo(x + ww - 3, yBase - 6); g.fill(); }
+          g.fillStyle = '#ffd9a0'; g.beginPath(); g.moveTo(x + 3, yBase - 6); g.lineTo(x + 3, y + ww / 2); g.arc(cx, y + ww / 2, ww / 2 - 3, Math.PI, 0); g.lineTo(x + ww - 3, yBase - 6); g.fill();
+          if (PH.shopwindow){   // v8.3: photo of a lit Christmas shop window inside the arch
+            for (const [k, f] of [[g, 'none'], [e, 'brightness(1.15)']]){ k.save(); k.beginPath(); k.moveTo(x + 3, yBase - 6); k.lineTo(x + 3, y + ww / 2); k.arc(cx, y + ww / 2, ww / 2 - 3, Math.PI, 0); k.lineTo(x + ww - 3, yBase - 6); k.clip(); k.filter = f; k.drawImage(PH.shopwindow, x + 3, y, ww - 6, yBase - 6 - y); k.restore(); }
+          } }
         continue;
       }
       if (f === 0 && i % 3 === 1 && o.shop){
         // door
         const dw = cw * .45, dh = fh * .78, x = cx - dw / 2, y = yBase - dh;
         g.fillStyle = o.trim; g.fillRect(x - 8, y - 10, dw + 16, dh + 10);
-        g.fillStyle = '#3b2418'; g.fillRect(x, y, dw, dh);
-        g.strokeStyle = '#24140c'; g.lineWidth = 3; g.strokeRect(x + 6, y + 6, dw / 2 - 9, dh - 12); g.strokeRect(x + dw / 2 + 3, y + 6, dw / 2 - 9, dh - 12);
+        if (PH.door) g.drawImage(PH.door, 18, 0, 220, 500, x, y, dw, dh);
+        else { g.fillStyle = '#3b2418'; g.fillRect(x, y, dw, dh);
+        g.strokeStyle = '#24140c'; g.lineWidth = 3; g.strokeRect(x + 6, y + 6, dw / 2 - 9, dh - 12); g.strokeRect(x + dw / 2 + 3, y + 6, dw / 2 - 9, dh - 12); }
         continue;
       }
       const ww = Math.min(cw * .46, 60), wh = Math.min(fh * .58, 92), x = cx - ww / 2, y = yBase - fh * .5 - wh / 2 + 6;
@@ -364,6 +369,7 @@ export function bannerTexture(text, color = '#e04a1a', img = 'poffertjes'){
 
 export function posterTexture(){ // the churros pattern poster on the back wall
   const W = 256, H = 640, [c, g] = cv(W, H);
+  if (PH.poster){ g.drawImage(PH.poster, 0, 0, W, H); return tex(c); }
   g.fillStyle = '#f3a23a'; g.fillRect(0, 0, W, H);
   const types = ['churros', 'poffertjes', 'apfelkrapfen', 'kakao'];
   for (let i = 0; i < 26; i++) drawFood(g, types[i % 4], rnd(20, W - 20), rnd(20, H - 20), rnd(.35, .6));
@@ -388,6 +394,12 @@ export function labelTexture(text, bg = '#fff', fg = '#c8202f', w = 256, h = 64,
 }
 export function clockTexture(){
   const S = 256, [c, g] = cv(S, S);
+  if (PH.clock){
+    g.save(); g.beginPath(); g.arc(128, 128, 127, 0, 7); g.clip(); g.drawImage(PH.clock, 0, 0, S, S); g.restore();
+    g.strokeStyle = '#e8c060'; g.lineCap = 'round'; g.lineWidth = 7; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + 46, 128 + 9); g.stroke();
+    g.lineWidth = 4; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 - 8, 128 - 74); g.stroke();
+    return tex(c);
+  }
   g.fillStyle = '#1b2a4a'; g.beginPath(); g.arc(128, 128, 126, 0, 7); g.fill();
   g.strokeStyle = '#d8b050'; g.lineWidth = 10; g.stroke();
   g.fillStyle = '#d8b050'; g.font = 'bold 26px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle';
