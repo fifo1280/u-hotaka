@@ -15,12 +15,12 @@ import { insideStall } from './player.js';
 const $ = id => document.getElementById(id);
 const rand = (a, b) => a + Math.random() * (b - a);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-export const FRY_TIME = 10, PAN_A = 7, PAN_B = 6;
+export const FRY_TIME = 16, PAN_A = 7, PAN_B = 6;
 const PERF = [.8, 1.12], BURNT = 1.35, RAW = .65;
 export const STATIONS = {
   press: { e: '🔧', n: 'Lis na churros' }, fryer: { e: '🍳', n: 'Fritéza' }, sugar: { e: '🧂', n: 'Cukr se skořicí' },
   cone: { e: '🍦', n: 'Kornoutky a dipy' }, pan: { e: '🥞', n: 'Pánev na lívanečky' }, topping: { e: '🍓', n: 'Polevy' },
-  krapfen: { e: '🍩', n: 'Vitrína Apfelkrapfen' }, kakao: { e: '☕', n: 'Horká čokoláda' }, pass: { e: '🧺', n: 'Výdejní pult' }, door: { e: '🚪', n: 'Dveře stánku' }, register: { e: '💶', n: 'Pokladna' },
+  krapfen: { e: '🍩', n: 'Vitrína Apfelkrapfen' }, kakao: { e: '☕', n: 'Horká čokoláda' }, pass: { e: '🧺', n: 'Pult – zákazníci si berou sami' }, door: { e: '🚪', n: 'Dveře stánku' }, register: { e: '💶', n: 'Pokladna' },
 };
 const NEEDS = { press: 'churros', fryer: 'churros', cone: 'churros', pan: 'poffertjes', topping: 'poffertjes', krapfen: 'apfelkrapfen', kakao: 'kakao' };
 const DIP = { none: '— bez dipu', cokolada: '🍫 Čokoláda', bila: '🤍 Bílá čokoláda', nutella: '🌰 Nutella', oreo: '🍪 Oreo', karamel: '🍯 Karamel' };
@@ -68,10 +68,10 @@ const PERSONAS = [
 ];
 const INSULT_WORDS = /kurw|debil|idiot|vole|kurv|spierd|pierd|arsch|blöd|stupid|fuck|shit|hovad|blbe|blbec|kretén|kreten|zmrd|dement|baran|pajac|cholera|klappe|scheiß|scheiss|moron|prdel|chuj|huj|głup|glup|osioł|osel|krava|kráva|dummkopf/i;
 export const RECIPES = {
-  churros: { icon: '🥖', name: 'Churros', steps: ['⏻ Zapni fritézu vypínačem (olej 180 °C)', '🔧 Naplň lis těstem', '🔄 Točit pákou lisu (kroužení myší / prstem) a v zelené zóně ✂ odstřihnout nůžkami (E)', '🍳 Smaž, dokud ručička není v zelené – pak vytáhni koš', '🧂 Obal v cukru se skořicí', '🍦 Dej do kornoutku a přidej dip', '✋ Podej zákazníkovi u pultu'] },
-  poffertjes: { icon: '🥞', name: 'Lívanečky (poffertjes)', steps: ['🔥 Zapal plyn pod pánví a nech ji nahřát', '🥞 Drž E a lij těsto do důlků (zastav v zelené)', '🥞 Až zezlátnou (zelená zóna), otoč je', '🥞 Druhou stranu sundej na tácek v zelené zóně', '🍓 Přidej polevu podle objednávky', '✋ Podej zákazníkovi'] },
-  apfelkrapfen: { icon: '🍩', name: 'Apfelkrapfen', steps: ['🍩 Vezmi 3 kusy z vitríny', '🧂 Posyp skořicovým cukrem', '✋ Podej zákazníkovi'] },
-  kakao: { icon: '☕', name: 'Horká čokoláda', steps: ['☕ Drž E a natoč čokoládu po okraj (zastav v zelené)', '✋ Podej zákazníkovi'] },
+  churros: { icon: '🥖', name: 'Churros', steps: ['⏻ Zapni fritézu vypínačem (olej 180 °C)', '🔧 Naplň lis těstem', '🔄 Točit pákou lisu (kroužení myší / prstem) a v zelené zóně ✂ odstřihnout nůžkami (E)', '🍳 Smaž 3 porce najednou (trvá déle) – v zelené vytáhni koš', '🧂 Vysyp churros do cukru a obal je', '🥢 Vezmi porci z cukru → kornoutek → dip', '🧺 Polož na pult – zákazník si to vezme sám'] },
+  poffertjes: { icon: '🥞', name: 'Lívanečky (poffertjes)', steps: ['🔥 Zapal plyn pod pánví a nech ji nahřát', '🥞 Drž E a lij těsto do důlků (zastav v zelené)', '🥞 Až zezlátnou (zelená zóna), otoč je', '🥞 Druhou stranu sundej na tácek v zelené zóně', '🍓 Přidej polevu podle objednávky', '🧺 Polož na pult – zákazník si to vezme'] },
+  apfelkrapfen: { icon: '🍩', name: 'Apfelkrapfen', steps: ['🍩 Vezmi 3 kusy z vitríny', '🧂 Posyp skořicovým cukrem', '🧺 Polož na pult – zákazník si to vezme'] },
+  kakao: { icon: '☕', name: 'Horká čokoláda', steps: ['☕ Drž E a natoč čokoládu po okraj (zastav v zelené)', '🧺 Polož na pult – zákazník si to vezme'] },
 };
 
 let _rg = null;
@@ -108,13 +108,14 @@ function itemMesh(it){
   }
   return g;
 }
-const complete = it => it && (it.type === 'churros' ? it.sugar && it.cone && it.v != null : it.type === 'poffertjes' ? it.v != null : it.type === 'apfelkrapfen' ? it.sugar : true);
+const complete = it => it && !it.batch && (it.type === 'churros' ? it.sugar && it.cone && it.v != null : it.type === 'poffertjes' ? it.v != null : it.type === 'apfelkrapfen' ? it.sugar : true);
 const matches = (it, o) => it && complete(it) && it.type === o.type && it.v === o.v;
 function qWord(q){ return q > BURNT ? 'spálené 🔥' : q < RAW ? 'syrové' : q >= PERF[0] && q <= PERF[1] ? 'perfektní ✨' : q > PERF[1] ? 'tmavší' : 'světlejší'; }
 function qScore(q){ if (q > BURNT) return .15; if (q < RAW) return .3; if (q >= PERF[0] && q <= PERF[1]) return 1; return q < PERF[0] ? .7 + (q - RAW) / (PERF[0] - RAW) * .25 : .95 - (q - PERF[1]) / (BURNT - PERF[1]) * .3; }
 function heldDesc(it){
   if (!it) return '<b>Prázdné ruce</b><small>Dojdi ke stanici a zmáčkni E</small>';
   const ck = (ok, t) => `<span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '○'} ${t}</span>`;
+  if (it.type === 'churros' && it.batch) return `<b>Koš churros ×${it.batch} · ${qWord(it.q)}</b><small>${ck(false, 'vysypat do cukru a obalit')}</small>`;
   if (it.type === 'churros') return `<b>Churros · ${qWord(it.q)}</b><small>${ck(it.sugar, 'cukr')}${ck(it.cone, 'kornout')}${ck(it.v != null, it.v != null ? (VARIANT_CS[it.v] || 'bez dipu') : 'dip')}</small>`;
   if (it.type === 'poffertjes') return `<b>Lívanečky · ${qWord(it.q)}</b><small>${ck(it.v != null, it.v ? VARIANT_CS[it.v] : 'poleva')}</small>`;
   if (it.type === 'apfelkrapfen') return `<b>Apfelkrapfen ×3</b><small>${ck(it.sugar, 'skořicový cukr')}</small>`;
@@ -136,8 +137,8 @@ const DIP_I = { cokolada: 0, bila: 1, nutella: 2, oreo: 3, karamel: 4 }, TOP_I =
 export class Game {
   constructor(app){
     this.app = app; this.scene = app.scene; this.stall = app.stall; this.settings = app.settings;
-    this.customers = []; this.held = null; this.slots = [null, null, null]; this.slotMeshes = [null, null, null];
-    this.k = { dough: 0, fryer: null, pan: null, krapfen: 12, jam: 0, busy: 0, fryOn: false, temp: 20, panOn: false, heat: 0 };
+    this.customers = []; this.held = null; this.slots = Array(7).fill(null); this.slotMeshes = Array(7).fill(null);
+    this.k = { dough: 0, fryer: null, pan: null, krapfen: 12, jam: 0, busy: 0, stock: null, fryOn: false, temp: 20, panOn: false, heat: 0 };
     this.money = 0; this.rep = 50; this.running = false; this.dayT = 0; this.spawnT = 3; this.chatWith = null;
     this.stats = { served: 0, perfect: 0, lost: 0, insults: 0, tips: 0 };
     this.time = 0; this.idleTalk = 25; this.target = null; this._sig = ''; this.hold = null; this.crankOn = false; this.cv = { x: 1, y: 0 }; this.dawidCook = true; this.job = null; this.tray = [];
@@ -155,9 +156,9 @@ export class Game {
     this.dayT = 0; this.spawnT = 3; this.dayMoney = 0; this.dawidCook = true; this.job = null; this.jobT = 4; this.closePOS(); this.specialsLeft = [...(dayCfg.special || [])]; this.spawned = 0; this.specialAt = Math.ceil(this.quota * .35);
     this.stats = { served: 0, perfect: 0, lost: 0, insults: 0, tips: 0, chats: 0, followers: 0 };
     for (const c of [...this.customers]) this.dropCustomer(c); this.customers = [];
-    this.held = null; this.slots = [null, null, null]; this.syncSlotMeshes();
-    this.k = { dough: 0, fryer: null, pan: null, krapfen: 12, jam: 0, busy: 0, fryOn: false, temp: 20, panOn: false, heat: 0 };
-    this.restocking = 0; this.hold = null; this.endCrank(); this.target = null; this._sig = ''; this._objSig = '';
+    this.held = null; this.slots = Array(7).fill(null); this.syncSlotMeshes();
+    this.k = { dough: 0, fryer: null, pan: null, krapfen: 12, jam: 0, busy: 0, stock: null, fryOn: false, temp: 20, panOn: false, heat: 0 };
+    this.restocking = 0; this.hold = null; this.rolling = false; this.endCrank(); this.target = null; this._sig = ''; this._objSig = '';
     this.player.reset(-1.2, -.1, Math.PI); this.player.locked = false; this.player.focus = null; this.tws = []; this.cutting = false; this.lifting = false;
     this.dawid.group.position.set(2.85, .18, .35); this.dawid.goal = this.dawid.home.clone();
     this.stall.door.open = false; this.stall.door.t = 0;
@@ -247,6 +248,12 @@ export class Game {
       if (!STATIONS[k]) continue;
       if (NEEDS[k] && !this.menu.includes(NEEDS[k])) continue;
       if (k === 'sugar' && !this.menu.includes('churros') && !this.menu.includes('apfelkrapfen')) continue;
+      if (k === 'pass'){ // the whole front counter is the pickup area: the spot follows where you look
+        const e = this.player.eye(), d = this.player.lookDir(), y = s.obj.position.y + .05; let x = s.x;
+        if (d.z > .05){ const t = (s.z - e.z) / d.z; if (t > 0) x = e.x + d.x * t; } else if (d.y < -.05){ const t = (y - e.y) / d.y; x = e.x + d.x * t; }
+        x = THREE.MathUtils.clamp(x, -2.5, 1.8); this.passX = x;
+        list.push({ kind: 'station', key: k, p: new THREE.Vector3(x, y + .1, s.z), reach: 1.9, rad: .45, x, z: s.z }); continue;
+      }
       list.push({ kind: 'station', key: k, p: new THREE.Vector3(s.x, s.obj.position.y + (k === 'door' ? 0 : .22), s.z), reach: k === 'door' ? 2.2 : 1.9, rad: k === 'door' ? .7 : .36, x: s.x, z: s.z });
     }
     for (const c of this.customers){
@@ -330,8 +337,12 @@ export class Game {
       else if (!K.fryer){ const hot = K.temp >= 175; info = hot ? `Olej má <b>${Math.round(K.temp)} °C</b> – vytlač těsto lisem 🔧 (vlevo)` : `Nahřívám olej… <b>${Math.round(K.temp)} °C</b> / 180 °C`; meter = { q: K.temp / 180, a: .97, b: 1.01, max: 1.02 }; add('⏻ Vypnout fritézu', () => { K.fryOn = false; Audio.play('switch'); }); }
       else { const q = K.fryer.t / FRY_TIME; info = `Barva: <b>${qWord(q)}</b> · koš je v oleji`; meter = { q, a: PERF[0], b: PERF[1], max: 1.5 }; add('🧺 Vytáhnout koš s churros', () => { this.lifting = true; this.doBusy(.7, () => { this.lifting = false; this.takeFryer(); }, 'Zvedám koš z oleje…'); }, !!h || this.cutting); if (h) info += ' · <i>nejdřív odlož, co držíš</i>'; }
     } else if (k === 'sugar'){
-      if (h?.type === 'churros' && !h.sugar) add('✨ Obalit v cukru se skořicí', () => { Audio.play('shake'); this.doBusy(1.3, () => { h.sugar = true; this.renderHeld(); }, 'Válím churros v cukru…', k => this.animRoll(k)); });
+      const S = K.stock;
+      if (h?.type === 'churros' && h.batch){ if (S) info = `V cukru ještě leží <b>${S.n}</b> porce – nejdřív je rozdej.`; add(`✨ Vysypat do cukru a obalit (${h.batch} porce)`, () => { Audio.play('shake'); this.rolling = true; this.doBusy(2.2, () => { this.rolling = false; K.stock = { n: h.batch, q: h.q, size: h.size }; this.held = null; this.renderHeld(); }, 'Válím churros v cukru se skořicí…', k => this.animRoll(k)); }, !!S); }
+      else if (h?.type === 'churros' && !h.sugar) add('✨ Obalit v cukru se skořicí', () => { Audio.play('shake'); this.rolling = true; this.doBusy(1.3, () => { this.rolling = false; h.sugar = true; this.renderHeld(); }, 'Válím churros v cukru…', k => this.animRoll(k)); });
       else if (h?.type === 'apfelkrapfen' && !h.sugar) add('✨ Posypat skořicovým cukrem', () => { Audio.play('shake'); this.doBusy(1.1, () => { h.sugar = true; h.v = 'skorice'; this.renderHeld(); }, 'Sypu cukr…', k => this.animShaker(k)); });
+      else if (S && !h){ info = `V cukru: <b>${S.n}×</b> porce churros (${qWord(S.q)})`; add(`🥢 Vzít porci z cukru (zbývá ${S.n})`, () => this.doBusy(.6, () => { this.held = { type: 'churros', sugar: true, cone: false, v: null, q: S.q, size: S.size }; if (--S.n <= 0) K.stock = null; this.renderHeld(); Audio.play('click'); }, 'Beru porci kleštěmi…')); }
+      else if (S) info = `V cukru: <b>${S.n}×</b> porce · <i>nejdřív odlož, co držíš</i>`;
       else info = 'Sem patří čerstvé churros z fritézy nebo Apfelkrapfen.';
     } else if (k === 'cone'){
       if (h?.type === 'churros' && !h.sugar) info = 'Nejdřív obal churros v cukru 🧂 (vlevo).';
@@ -370,10 +381,11 @@ export class Game {
       info = tp.length ? `💶 Čeká platba: <b>${tp.map(x => esc(x.name)).join(', ')}</b>` : 'Pokladna je prázdná. Až zákazník dostane jídlo, přijde platit.';
       tp.forEach(x => add(`🧾 Vyúčtovat – ${x.name}`, () => this.openPOS(x)));
     } else if (k === 'pass'){
-      const free = this.slots.indexOf(null);
-      if (h) add('📥 Odložit na výdej', () => { this.slots[free] = this.held; this.held = null; this.syncSlotMeshes(); this.renderHeld(); Audio.play('click'); }, free < 0);
-      this.slots.forEach((s, i) => { if (s) add(`📤 Vzít: ${MENU[s.type].icon} ${itemLabel(s)}${complete(s) ? '' : ' (nehotové)'}`, () => { this.held = s; this.slots[i] = null; this.syncSlotMeshes(); this.renderHeld(); Audio.play('click'); }, !!h); });
-      info = 'Odkládací místo – hotové jídlo odsud podáš zákazníkovi i bez držení.';
+      const SP = this.stall.slotPos, px = this.passX ?? -1.2, byDist = i => Math.abs(SP[i][0] - px);
+      const free = this.slots.map((x, i) => i).filter(i => !this.slots[i]).sort((a, b) => byDist(a) - byDist(b))[0];
+      if (h) add('📥 Položit na pult', () => { this.slots[free] = this.held; this.held = null; this.syncSlotMeshes(); this.renderHeld(); Audio.play('click'); }, free == null);
+      this.slots.map((x, i) => i).filter(i => this.slots[i]).sort((a, b) => byDist(a) - byDist(b)).slice(0, 3).forEach(i => { const s = this.slots[i]; add(`📤 Vzít zpět: ${MENU[s.type].icon} ${itemLabel(s)}${complete(s) ? '' : ' (nehotové)'}`, () => { this.held = s; this.slots[i] = null; this.syncSlotMeshes(); this.renderHeld(); Audio.play('click'); }, !!h); });
+      info = 'Celý pult je výdej – polož hotové jídlo kamkoliv a zákazník si ho vezme sám.';
     }
     if (this.player.focus?.key === k && !this.hold && !this.crankOn) add('↩ Odstoupit od stroje', () => this.unfocus());
     return { o, info, meter };
@@ -439,7 +451,7 @@ export class Game {
   }
   // --- small machine animations driven by doBusy progress
   animFill(k){ const r = this.stall.stations.press.obj.userData.anim.rack; r.position.y = .66 + Math.sin(Math.PI * k) * .12; if (k > .45 && k < .5) Audio.play('pour'); }
-  animRoll(k){ const A = this.stall.stations.sugar.obj.userData.anim, r = A.roller, on = k < .97; r.visible = on; A.dust.visible = on;
+  animRoll(k){ const A = this.stall.stations.sugar.obj.userData.anim, r = A.roller, on = k < .97; r.visible = on; A.dust.visible = on; r.children.forEach(c => { c.visible = true; });
     r.position.set(Math.sin(k * Math.PI * 3) * .1, .1 + Math.sin(k * Math.PI) * .02, Math.cos(k * Math.PI * 3) * .03); r.rotation.x = -Math.sin(k * Math.PI * 3) * 3; r.rotation.y = .1;
     const m = new THREE.Matrix4(); for (let i = 0; i < 30; i++){ const ph = (k * 4 + i / 30) % 1; m.makeTranslation(r.position.x + Math.sin(i * 7.1) * .12, .09 + ph * .06 * Math.abs(Math.sin(i)), r.position.z + Math.cos(i * 3.3) * .06); A.dust.setMatrixAt(i, m); } A.dust.instanceMatrix.needsUpdate = true; }
   animShaker(k){ const s = this.stall.stations.sugar.obj.userData.anim.shaker, a = ease(seg(k, 0, .25)), b = ease(seg(k, .8, 1)), w = a * (1 - b);
@@ -487,9 +499,9 @@ export class Game {
   takeFryer(){
     const f = this.k.fryer; if (!f || this.held) return;
     const q = f.t / FRY_TIME; this.k.fryer = null; Audio.sizzle(false);
-    this.held = { type: 'churros', sugar: false, cone: false, v: null, q, size: f.len }; this.renderHeld();
+    this.held = { type: 'churros', batch: 3, sugar: false, cone: false, v: null, q, size: f.len }; this.renderHeld();
     if (q > BURNT) this.dawidSay(pick(DAWID.burnt)); else if (q < RAW) this.dawidSay(pick(DAWID.raw)); else if (q >= PERF[0] && q <= PERF[1] && Math.random() < .3) this.dawidSay(pick(DAWID.perfect));
-    this.app.toast('Churros: ' + qWord(q), qScore(q) >= 1 ? 'good' : qScore(q) < .5 ? 'bad' : 'gold');
+    this.app.toast('Koš churros (3 porce): ' + qWord(q), qScore(q) >= 1 ? 'good' : qScore(q) < .5 ? 'bad' : 'gold');
   }
   takePan(){
     const p = this.k.pan; if (!p || this.held) return;
@@ -504,16 +516,18 @@ export class Game {
   plan(){
     const waiting = this.customers.filter(c => c.state === 'wait').sort((a, b) => a.patience / a.patienceMax - b.patience / b.patienceMax);
     const h = this.held, K = this.k;
-    for (const c of waiting){ const s = this.findServe(c); if (s) return { cust: c, need: c.order[s[1]], type: c.order[s[1]].type, stage: 99, target: { cust: c }, text: `✋ Podej ${itemLabel(c.order[s[1]])} – ${c.name} (dojdi k pultu, E)` }; }
+    for (const c of waiting){ const s = this.findServe(c); if (s) return { cust: c, need: c.order[s[1]], type: c.order[s[1]].type, stage: 99, target: { cust: c }, text: s[0][0] === 'held' ? `🧺 Polož ${itemLabel(c.order[s[1]])} na pult – ${c.name} si to vezme (nebo podej, E)` : `⏳ ${c.name} si bere jídlo z pultu…` }; }
     for (const c of waiting){ if (!c.chatted && c.state === 'wait' && Math.random() < 0 ) return null; }
     let cust = null, need = null;
     for (const c of waiting){ const i = c.got.findIndex((g, j) => !g && !this.slots.some(s => matches(s, c.order[j]))); if (i >= 0){ cust = c; need = c.order[i]; break; } }
-    if (h && complete(h)) return { cust, need, type: h.type, stage: 99, target: { key: 'pass' }, text: 'Tohle teď nikdo nechce – 🧺 odlož na výdej (nebo X = vyhodit)' };
+    if (h && complete(h)) return { cust, need, type: h.type, stage: 99, target: { key: 'pass' }, text: 'Tohle teď nikdo nechce – 🧺 polož na pult (nebo X = vyhodit)' };
     const type = h ? h.type : need?.type;
     if (!type) return { text: this.customers.length ? 'Zákazník jde k pultu… zatím si připrav těsto do lisu 🔧' : 'Nikam nespěcháme. Připrav lis 🔧, popovídej s tátou 👨 nebo vyjdi dveřmi 🚪 na náměstí', target: this.menu.includes('churros') && K.dough <= 0 ? { key: 'press' } : null, stage: -1 };
     const R = { type, cust, need };
     if (type === 'churros'){
-      if (h?.type === 'churros'){ R.stage = !h.sugar ? 4 : 5; R.target = { key: !h.sugar ? 'sugar' : 'cone' }; R.text = !h.sugar ? '🧂 Obal churros v cukru' : !h.cone ? '🍦 Dej churros do kornoutku' : `🍦 Přidej dip: ${need?.type === 'churros' ? (VARIANT_CS[need.v] || 'bez dipu') : 'podle chuti'}`; }
+      if (h?.type === 'churros' && h.batch){ R.stage = 4; R.target = { key: 'sugar' }; R.text = K.stock ? '🧺 V cukru ještě něco je – rozdej to, pak vysyp další koš' : '🧂 Vysyp koš do cukru a obal churros (3 porce)'; }
+      else if (h?.type === 'churros'){ R.stage = !h.sugar ? 4 : 5; R.target = { key: !h.sugar ? 'sugar' : 'cone' }; R.text = !h.sugar ? '🧂 Obal churros v cukru' : !h.cone ? '🍦 Dej churros do kornoutku' : `🍦 Přidej dip: ${need?.type === 'churros' ? (VARIANT_CS[need.v] || 'bez dipu') : 'podle chuti'}`; }
+      else if (K.stock && !h){ R.stage = 5; R.target = { key: 'sugar' }; R.text = `🥢 Vezmi porci churros z cukru (zbývá ${K.stock.n})`; }
       else if (K.fryer){ const q = K.fryer.t / FRY_TIME; R.stage = 3; R.target = { key: 'fryer' }; R.text = q < PERF[0] ? '🍳 Smaží se… počkej na zelenou zónu' : '🍳 Vytáhni churros z fritézy – TEĎ!'; }
       else if (K.jam > 0){ R.stage = 2; R.target = { key: 'press' }; R.text = '⚙️ Lis se zasekl – mezitím udělej něco jiného'; }
       else if (!K.fryOn){ R.stage = 0; R.target = { key: 'fryer' }; R.text = '⏻ Zapni fritézu vypínačem – olej se nahřeje na 180 °C'; }
@@ -651,10 +665,22 @@ export class Game {
       if (!complete(this.held)) return this.app.toast('Ještě to není hotové – koukni na úkol vlevo', 'bad');
       return this.app.toast('Tohle si neobjednal/a! Mrkni na lístek vpravo', 'bad');
     }
-    const [s, i] = found; const item = this.takeFrom(s); c.got[i] = true; c.qualities.push(qScore(item.q) * (item.size ?? 1));
+    this.giveTo(c, found); this.hotak.setEmote('happy', .6);
+  }
+  giveTo(c, [s, i]){
+    const item = this.takeFrom(s); c.got[i] = true; c.qualities.push(qScore(item.q) * (item.size ?? 1));
     const m = itemMesh(item); m.scale.setScalar(1.5); m.position.set(0, -.05, .06); c.char.hand.add(m); c.char.holding = true;
-    Audio.play('click'); this.hotak.setEmote('happy', .6);
+    Audio.play('click');
     if (c.got.every(Boolean)) this.startCheckout(c); else this.renderOrders();
+  }
+  // customers pick up their own order from anywhere on the front counter
+  selfPickup(c, dt){
+    if (c.state !== 'wait') return; c.grabT = (c.grabT ?? .8) - dt; if (c.grabT > 0) return; c.grabT = .7;
+    for (let k = 0; k < this.slots.length; k++){ const it = this.slots[k]; if (!it) continue;
+      const i = c.order.findIndex((o, j) => !c.got[j] && matches(it, o)); if (i < 0) continue;
+      const sp = this.stall.slotPos[k], cp = c.char.group.position; c.char.group.rotation.y = Math.atan2(sp[0] - cp.x, sp[2] - cp.z);
+      this.giveTo(c, [['slot', k, it], i]); c.char.setEmote('happy', 1);
+      this.app.toast(`${c.name} si z pultu vzal/a ${MENU[it.type].icon} ${itemLabel(it).replace(/<[^>]+>/g, '')}`, 'good'); return; }
   }
   takeFrom(s){ let it; if (s[0] === 'held'){ it = this.held; this.held = null; this.renderHeld(); } else { it = this.slots[s[1]]; this.slots[s[1]] = null; this.syncSlotMeshes(); } return it; }
   // ---------- cash register / POS ----------
@@ -920,6 +946,7 @@ export class Game {
         pa.pstream.visible = bt.rotation.z > 2.4; pa.pstream.position.set(hx, .27, hz); pa.pstream.scale.y = .2; }
       else { bt.position.x += (.36 - bt.position.x) * Math.min(1, dt * 8); bt.position.y += (0 - bt.position.y) * Math.min(1, dt * 8); bt.position.z += (.12 - bt.position.z) * Math.min(1, dt * 8); bt.rotation.z += (0 - bt.rotation.z) * Math.min(1, dt * 8); pa.pstream.visible = false; }
     }
+    if (!this.rolling){ const sa = st.sugar.obj.userData.anim, n = K.stock?.n || 0; sa.roller.visible = n > 0; sa.dust.visible = false; if (n){ sa.roller.position.set(0, .095, 0); sa.roller.rotation.set(0, .1, 0); sa.roller.children.forEach((c, i) => { c.visible = i < n; }); } }
     { // hot chocolate: lever, filling cup, stream
       const ca = st.kakao.obj.userData.anim, pour = this.hold?.kind === 'kakao';
       ca.lever.rotation.x += ((pour ? .75 : 0) - ca.lever.rotation.x) * Math.min(1, dt * 12);
@@ -985,6 +1012,7 @@ export class Game {
         }
       }
       if (c.state === 'queue' && c.spot != null) c.state = 'walkin';
+      this.selfPickup(c, dt);
       if (c.state === 'wait'){
         c.patience -= dt * (this.chatWith === c ? .5 : 1);
         if (c.changeAt && c.patience < c.changeAt){ c.changeAt = 0; const i = c.got.findIndex(g => !g); if (i >= 0){ const t = c.order[i].type; const vs = MENU[t].variants.filter(v => v !== c.order[i].v); if (vs.length){ c.order[i] = { type: t, v: pick(vs) }; const l = line('change', c.lang, { items: [c.order[i]] }); this.customerSay(c, l.text, l.tr); c.char.setEmote('think'); this.renderOrders(); this.app.toast('Změna objednávky!', 'gold'); } } }
@@ -1016,7 +1044,9 @@ export class Game {
       if (!want || (want.type === 'apfelkrapfen' && K.krapfen < 3)) return;
       const st = { churros: 'fryer', poffertjes: 'pan', apfelkrapfen: 'krapfen', kakao: 'kakao' }[want.type], S = this.stall.stations[st];
       if (want.type === 'churros') K.fryOn = true; else if (want.type === 'poffertjes') K.panOn = true;
-      this.job = { o: want, t: 0, dur: { churros: 16, poffertjes: 20, apfelkrapfen: 7, kakao: 9 }[want.type] * (this.k.jam > 0 ? 2 : 1), out: false };
+      const fromStock = want.type === 'churros' && K.stock?.n > 0;
+      this.job = { o: want, t: 0, dur: fromStock ? 6 : { churros: 22, poffertjes: 20, apfelkrapfen: 7, kakao: 9 }[want.type] * (this.k.jam > 0 ? 2 : 1), out: false, fromStock };
+      if (fromStock) d.goal = new THREE.Vector3(this.stall.stations.sugar.x, 0, -.5);
       d.goal = new THREE.Vector3(THREE.MathUtils.clamp(S.x, -2.9, 2.9), 0, -.5);
       if (Math.random() < .5) this.dawidSay(['Robię, robię!', 'Dělám, dělám!']);
       return;
@@ -1027,7 +1057,9 @@ export class Game {
     if (j.t >= j.dur){
       const free = this.slots.findIndex(x => !x); if (free < 0) return;
       const o = j.o; if (o.type === 'apfelkrapfen'){ K.krapfen -= 3; this.updateKrapfen(); }
-      this.slots[free] = { type: o.type, v: o.v, sugar: true, cone: true, q: (PERF[0] + PERF[1]) / 2 + rand(-.06, .06), size: 1, dad: true }; this.syncSlotMeshes();
+      let q = (PERF[0] + PERF[1]) / 2 + rand(-.06, .06), size = 1;
+      if (j.fromStock && K.stock){ q = K.stock.q; size = K.stock.size; if (--K.stock.n <= 0) K.stock = null; }
+      this.slots[free] = { type: o.type, v: o.v, sugar: true, cone: true, q, size, dad: true }; this.syncSlotMeshes();
       Audio.play('click'); this.app.toast(`👨 Táta dodal na výdej: ${MENU[o.type].icon} ${itemLabel(o).replace(/<[^>]+>/g, '')}`, 'good');
       this.job = null; this.jobT = rand(2, 4); d.working = false; d.goal = d.home.clone(); this._sig = '';
     }

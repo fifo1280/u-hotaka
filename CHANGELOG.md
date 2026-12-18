@@ -2,6 +2,13 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v6.8 – Várka churros a samoobslužný pult
+- **Jedna várka = 3 porce** – smažení trvá déle (16 s místo 10 s), ale z koše vytáhneš churros na 3 kornoutky.
+- **Válení v cukru** – koš vysypeš do cukru se skořicí a churros v něm obalíš (animace válení). Porce pak zůstanou ležet v cukru a bereš si je po jedné kleštěmi → kornoutek → dip. Dokud v cukru něco leží, další koš tam vysypat nejde.
+- **Celý přední pult je výdej** – žádný označený tácek „VÝDEJ“. Hotové jídlo položíš kamkoliv na pult (podle toho, kam se díváš, je tam 7 míst) a **zákazník si ho vezme sám**. Podat do ruky pořád jde.
+- Táta bere hotové porce z cukru, když tam nějaké jsou (je to rychlejší), a jídlo dává na pult.
+- Recepty a cíle odpovídají novému postupu.
+
 ## v6.7 – Stánek a stroje: nová kapitola
 - **Kamera u stroje** – když začneš pracovat u stroje, kamera plynule najede do detailu (lis, fritéza, cukr, kornoutky, pánev, polevy, vitrína, čokoláda). Odejdeš pohybem (WASD / joystick) nebo tlačítkem „↩ Odstoupit od stroje“.
 - **Skutečné nůžky** – vedle lisu leží na prkénku nůžky. Těsto vylézá z trysky podle toho, jak točíš pákou; „✂️ Odstřihnout nůžkami“ přiletí nůžky k trysce, rozevřou se, cvaknou a odstřižený pramen spadne do oleje.

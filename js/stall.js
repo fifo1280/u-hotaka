@@ -185,11 +185,10 @@ export function buildStall(scene, ctx){
   scis.scale.setScalar(1.3); scis.position.copy(scRest.p); scis.rotation.copy(scRest.r); g.add(scis); scis.traverse(o => { o.userData.station = 'press'; });
   const strand = doughStrand(); strand.position.set(-2.594, BACK_Y + .045 + .15, BACK_Z); g.add(strand);
   // front counter: pass (serving tray area) and register
-  const pass = new THREE.Group(); rbox(1.0, .02, .36, .01, mat('#f4efe0', { roughness: .6 }), 0, .01, 0, pass);
-  const passLbl = new THREE.Mesh(new THREE.PlaneGeometry(.5, .08), new THREE.MeshBasicMaterial({ map: T.labelTexture('VÝDEJ', '#c8202f', '#ffffff', 256, 48, '700 30px Fredoka, Arial') })); passLbl.rotation.x = -Math.PI / 2; passLbl.position.set(0, .022, -.13); pass.add(passLbl);
+  const pass = new THREE.Group();   // unmarked: the whole front counter is the pickup area
   place('pass', pass, -1.2, FRONT_Y + .03, D / 2 - .3);
   posObj = place('register', register(), 2.55, FRONT_Y + .03, D / 2 - .3, Math.PI);
-  const slotPos = [[-1.52, FRONT_Y + .05, D / 2 - .27], [-1.2, FRONT_Y + .05, D / 2 - .27], [-.88, FRONT_Y + .05, D / 2 - .27]];
+  const slotPos = [-1.25, -.65, -1.85, -.05, .55, -2.45, 1.6].map(x => [x, FRONT_Y + .04, D / 2 - .27]);
   rbox(.14, .1, .1, .01, mat('#f4f1ea', { roughness: .9 }), 1.0, FRONT_Y + .08, D / 2 - .15, g); // napkins
 
   place('door', (() => { const d = new THREE.Group(); return d; })(), -W / 2 - .35, 1.2, 0);
@@ -198,6 +197,7 @@ export function buildStall(scene, ctx){
   for (const [k, s] of Object.entries(stations)){
     const hb = new THREE.Mesh(new THREE.BoxGeometry(.55, .6, .55), new THREE.MeshBasicMaterial({ visible: false })); hb.position.set(s.x, (s.z < 0 ? BACK_Y : FRONT_Y) + .3, s.z); hb.userData.station = k; g.add(hb); s.hit = hb;
   }
+  { const ph = stations.pass.hit; ph.geometry = new THREE.BoxGeometry(4.5, .3, .5); ph.position.x = -.35; ph.position.y = FRONT_Y + .15; }   // tap anywhere on the counter
   // world colliders: NPCs see one box, the player sees walls/counters
   ctx.colliders.push({ x: 0, z: 0, box: [-W / 2 - .4, W / 2 + .4, -D / 2 - .3, D / 2 + .5] });
   ctx.solids.push({ npc: true, box: [-W / 2 - .45, W / 2 + .45, -D / 2 - .35, D / 2 + .3] });   // whole stall footprint: passers-by never enter (player ignores this one)
