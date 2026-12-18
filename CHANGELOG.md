@@ -2,6 +2,17 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v6.7 – Stánek a stroje: nová kapitola
+- **Kamera u stroje** – když začneš pracovat u stroje, kamera plynule najede do detailu (lis, fritéza, cukr, kornoutky, pánev, polevy, vitrína, čokoláda). Odejdeš pohybem (WASD / joystick) nebo tlačítkem „↩ Odstoupit od stroje“.
+- **Skutečné nůžky** – vedle lisu leží na prkénku nůžky. Těsto vylézá z trysky podle toho, jak točíš pákou; „✂️ Odstřihnout nůžkami“ přiletí nůžky k trysce, rozevřou se, cvaknou a odstřižený pramen spadne do oleje.
+- **Fritéza s ovládáním** – vypínač POWER, digitální teploměr (olej se nahřívá na 180 °C), kontrolka (oranžová = nahřívá, zelená = připraveno), otočný termostat. Kovový koš se při smažení spustí do oleje a „Vytáhnout koš“ ho zvedne.
+- **Pánev na lívanečky** – knoflíky plynu se otáčí, pod pánví hoří modré plamínky, pánev se nahřívá. Lahev s těstem jezdí nad důlky a lije, vidlička při otáčení přejíždí řádek po řádku.
+- **Horká čokoláda** – páka u kohoutku se stáhne, pod ním se objeví hrnek, teče proud a hladina stoupá. Nový průhled na hladinu čokolády.
+- **Další animace** – churros se válí v cukru, sypátko se skořicí třese, kornoutek se zvedá ze stojanu, naběračka se noří do dipu i polevy, vitrína Apfelkrapfen se otevírá, lis se plní, šuplík pokladny vyjede a tiskárna vytiskne účtenku.
+- **Rework stánku** – obklady za pracovní deskou, lišta s kuchyňským náčiním (naběračka, obracečka, kleště, metla, cedník, utěrka), úchyty a mřížka chladicích dvířek s teploměrem 4 °C, papírové utěrky, hasicí přístroj.
+- **Churros se prodávají víc** – zákazníci si teď nejčastěji objednávají churros (přibližně 60 % kusů), lívanečky jsou nejvzácnější.
+- Recepty a cíle obsahují nové kroky (zapnout fritézu, zapálit plyn). Táta si při vaření sám zapne fritézu i plyn.
+
 ## v6.6 – Spolehlivé ukládání do cloudu
 
 - **Index lidí a postup v příběhu se ukládají do cloudu hned** (nový zákazník v Indexu, dokončený večer). Ostatní změny do 1 s.

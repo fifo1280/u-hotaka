@@ -40,6 +40,11 @@ export const Audio = {
       case 'shake': for (let i = 0; i < 6; i++){ const s = this.ctx.createBufferSource(); s.buffer = this.noise; const f = this.ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 5000; const g = this.ctx.createGain(); g.gain.setValueAtTime(.2, t + i * .1); g.gain.exponentialRampToValueAtTime(.001, t + i * .1 + .08); s.connect(f); f.connect(g); g.connect(this.sfx); s.start(t + i * .1, Math.random()); s.stop(t + i * .1 + .1); } break;
       case 'bell': [2093, 2637, 3136, 2637].forEach((f, i) => this.tone(f, t + i * .09, .9, 'sine', .07)); break;
       case 'press': this.tone(140, t, .25, 'square', .05); break;
+      case 'snip': [0, .07].forEach(d => { const s = this.ctx.createBufferSource(); s.buffer = this.noise; const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 3800; f.Q.value = 2; const g = this.ctx.createGain(); g.gain.setValueAtTime(.35, t + d); g.gain.exponentialRampToValueAtTime(.001, t + d + .06); s.connect(f); f.connect(g); g.connect(this.sfx); s.start(t + d, Math.random()); s.stop(t + d + .08); }); this.tone(2400, t + .07, .05, 'square', .03); break;
+      case 'switch': this.tone(420, t, .03, 'square', .09); this.tone(1200, t + .02, .04, 'triangle', .06); break;
+      case 'gas': { const s = this.ctx.createBufferSource(); s.buffer = this.noise; const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500; const g = this.ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.3, t + .05); g.gain.exponentialRampToValueAtTime(.001, t + .5); s.connect(f); f.connect(g); g.connect(this.sfx); s.start(t); s.stop(t + .6); this.tone(3000, t, .02, 'square', .05); break; }
+      case 'drawer': this.tone(180, t, .12, 'sawtooth', .04); this.tone(2400, t + .12, .25, 'sine', .06); break;
+      case 'print': for (let i = 0; i < 8; i++) this.tone(900 + (i % 2) * 140, t + i * .07, .05, 'square', .025); break;
     }
   },
   musicLoop(){

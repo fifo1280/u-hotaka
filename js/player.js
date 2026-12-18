@@ -17,9 +17,9 @@ export class Player {
     this.camYaw = 0; this.camPitch = .12; this.camDist = 2.6; this.mode = 'fp';
     this.keys = new Set(); this.joy = new THREE.Vector2(); this.path = null; this.locked = false; this.speed = 0;
     this.camPos = new THREE.Vector3(0, 2.4, 4); this.camLook = new THREE.Vector3();
-    this.dyn = []; this.bob = 0; this.fp = null; this.arm = { work: 0, crank: null, t: 0 };
+    this.dyn = []; this.bob = 0; this.fp = null; this.arm = { work: 0, crank: null, t: 0 }; this.focus = null; this.fb = 0;
   }
-  reset(x, z, yaw = Math.PI){ this.pos.set(x, insideStall({ x, z }) ? .18 : 0, z); this.yaw = yaw; this.camYaw = yaw + Math.PI; this.camPitch = .12; this.path = null; this.snapCam = true; this.speed = 0; }
+  reset(x, z, yaw = Math.PI){ this.focus = null; this.fb = 0; this.pos.set(x, insideStall({ x, z }) ? .18 : 0, z); this.yaw = yaw; this.camYaw = yaw + Math.PI; this.camPitch = .12; this.path = null; this.snapCam = true; this.speed = 0; }
   // walk automatically to a point (through the stall door if needed)
   goTo(target, faceYaw, onArrive){
     const pts = [], tIn = insideStall(target), pIn = insideStall(this.pos);
@@ -45,6 +45,7 @@ export class Player {
     if (k.has('ArrowLeft')) this.camYaw += dt * 2.2; if (k.has('ArrowRight')) this.camYaw -= dt * 2.2;
     let dir = this.locked ? null : this.inputDir();
     if (dir){ this.path = null; this.camFollow = 0; }
+    if (this.focus && (dir || this.path)) this.focus = null;     // walking away leaves the machine close-up
     let heading = null;
     if (!dir && this.path && !this.locked){
       const p = this.path, tgt = p.pts[0]; v.set(tgt.x - this.pos.x, 0, tgt.z - this.pos.z); p.t += dt;
@@ -106,7 +107,7 @@ export class Player {
     if (d < m){ if (d > 1e-5){ p.x = x + dx / d * m; p.z = z + dz / d * m; } else p.x += m; }
   }
   look(dx, dy, sens = 1){
-    if (this.locked) return;
+    if (this.locked || this.focus) return;
     this.camYaw -= dx * .0024 * sens; this.path = null;
     this.camPitch = THREE.MathUtils.clamp(this.camPitch + dy * .0022 * sens, this.mode === 'fp' ? -1.35 : -.15, this.mode === 'fp' ? 1.35 : 1.25);
   }
@@ -118,7 +119,7 @@ export class Player {
   // viewmodel: arms hang in front of the camera, sway while walking, and mimic crank / work
   animateArms(dt, held){
     const f = this.fp; if (!f) return;
-    f.group.visible = this.mode === 'fp';
+    f.group.visible = this.mode === 'fp' && this.fb < .5;
     const A = this.arm, t = (A.t += dt), sp = Math.min(1.2, this.speed / 2.3);
     A.work += ((this.working ? 1 : 0) - A.work) * Math.min(1, dt * 8);
     const bx = Math.sin(this.bob * .5) * .012 * sp, by = Math.abs(Math.sin(this.bob)) * .016 * sp, idle = Math.sin(t * 1.4) * .004;
@@ -143,7 +144,7 @@ export class Player {
       const eye = new THREE.Vector3(p.x, p.y + EYE + Math.abs(Math.sin(this.bob)) * .018 * sp - .01, p.z);
       eye.x += Math.cos(this.camYaw) * Math.sin(this.bob * .5) * .012 * sp; eye.z += -Math.sin(this.camYaw) * Math.sin(this.bob * .5) * .012 * sp;
       cp = eye; cl = eye.clone().add(this.lookDir());
-      camera.position.copy(cp); camera.lookAt(cl); this.camPos.copy(cp); this.camLook.copy(cl); return;
+      this.camPos.copy(cp); this.camLook.copy(cl); return this.applyFocus(camera, cp, cl, dt);
     }
     const dist = inside ? Math.min(this.camDist, 2.2) : this.camDist;
     const pitch = inside ? Math.max(this.camPitch, .5) : Math.max(.1, this.camPitch), cpit = Math.cos(pitch);
@@ -155,6 +156,15 @@ export class Player {
     if (this.snapCam){ this.camPos.copy(cp); this.camLook.copy(cl); this.snapCam = false; }
     const kk = 1 - Math.pow(.0005, dt);
     this.camPos.lerp(cp, kk); this.camLook.lerp(cl, Math.min(1, kk * 1.5));
-    camera.position.copy(this.camPos); camera.lookAt(this.camLook);
+    this.applyFocus(camera, this.camPos.clone(), this.camLook.clone(), dt);
+  }
+  // machine close-up: blend the normal camera towards the station's camera spot
+  applyFocus(camera, cp, cl, dt){
+    if (this.focus) this.lastFocus = this.focus;
+    this.fb += ((this.focus ? 1 : 0) - this.fb) * Math.min(1, dt * 4.5);
+    const F = this.lastFocus;
+    if (F && this.fb > .002){ const s = this.fb * this.fb * (3 - 2 * this.fb); cp.lerp(F.pos, s); cl.lerp(F.look, s); cp.y += Math.sin(performance.now() / 900) * .003 * s; }
+    if (this.mode !== 'fp') this.char.group.visible = this.fb < .4;
+    camera.position.copy(cp); camera.lookAt(cl);
   }
 }

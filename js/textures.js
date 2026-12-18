@@ -462,3 +462,15 @@ export function paintedPlanks(paint = '#f39a40', rep = [4, 1]){
   for (let i = 0; i < 18; i++){ g.fillStyle = `rgba(80,40,10,${rnd(.03, .08)})`; g.beginPath(); g.ellipse(rnd(0, S), rnd(S * .5, S), rnd(10, 40), rnd(6, 26), 0, 0, 7); g.fill(); }   // grease / wear spots
   return tex(c, true, rep);
 }
+// white glazed wall tiles with grout (backsplash behind the work counter)
+export function tileTexture(rep = [12, 2], col = '#f2f0ea'){
+  const S = 256, [c, g] = cv(S, S), n = 4, t = S / n;
+  g.fillStyle = '#b8b2a6'; g.fillRect(0, 0, S, S);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++){
+    const gr = g.createLinearGradient(x * t, y * t, x * t + t, y * t + t); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.5, col); gr.addColorStop(1, '#dcd8ce');
+    g.fillStyle = gr; g.fillRect(x * t + 3, y * t + 3, t - 6, t - 6);
+    g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(x * t + 6, y * t + 6, t * .5, 3);
+    if (Math.random() < .35){ g.fillStyle = `rgba(150,110,60,${rnd(.04, .1)})`; g.beginPath(); g.ellipse(x * t + rnd(15, t - 15), y * t + rnd(15, t - 15), rnd(4, 14), rnd(3, 9), 0, 0, 7); g.fill(); }   // grease specks
+  }
+  return tex(c, true, rep);
+}

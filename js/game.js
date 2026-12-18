@@ -68,8 +68,8 @@ const PERSONAS = [
 ];
 const INSULT_WORDS = /kurw|debil|idiot|vole|kurv|spierd|pierd|arsch|blöd|stupid|fuck|shit|hovad|blbe|blbec|kretén|kreten|zmrd|dement|baran|pajac|cholera|klappe|scheiß|scheiss|moron|prdel|chuj|huj|głup|glup|osioł|osel|krava|kráva|dummkopf/i;
 export const RECIPES = {
-  churros: { icon: '🥖', name: 'Churros', steps: ['🔧 Naplň lis těstem', '🔄 Točit pákou lisu (kroužení myší / prstem) a včas ✂ odříznout (E) v zelené zóně', '🍳 Smaž, dokud ručička není v zelené – pak vytáhni', '🧂 Obal v cukru se skořicí', '🍦 Dej do kornoutku a přidej dip', '✋ Podej zákazníkovi u pultu'] },
-  poffertjes: { icon: '🥞', name: 'Lívanečky (poffertjes)', steps: ['🥞 Drž E a naleji těsto do důlků (zastav v zelené)', '🥞 Až zezlátnou (zelená zóna), otoč je', '🥞 Druhou stranu sundej na tácek v zelené zóně', '🍓 Přidej polevu podle objednávky', '✋ Podej zákazníkovi'] },
+  churros: { icon: '🥖', name: 'Churros', steps: ['⏻ Zapni fritézu vypínačem (olej 180 °C)', '🔧 Naplň lis těstem', '🔄 Točit pákou lisu (kroužení myší / prstem) a v zelené zóně ✂ odstřihnout nůžkami (E)', '🍳 Smaž, dokud ručička není v zelené – pak vytáhni koš', '🧂 Obal v cukru se skořicí', '🍦 Dej do kornoutku a přidej dip', '✋ Podej zákazníkovi u pultu'] },
+  poffertjes: { icon: '🥞', name: 'Lívanečky (poffertjes)', steps: ['🔥 Zapal plyn pod pánví a nech ji nahřát', '🥞 Drž E a lij těsto do důlků (zastav v zelené)', '🥞 Až zezlátnou (zelená zóna), otoč je', '🥞 Druhou stranu sundej na tácek v zelené zóně', '🍓 Přidej polevu podle objednávky', '✋ Podej zákazníkovi'] },
   apfelkrapfen: { icon: '🍩', name: 'Apfelkrapfen', steps: ['🍩 Vezmi 3 kusy z vitríny', '🧂 Posyp skořicovým cukrem', '✋ Podej zákazníkovi'] },
   kakao: { icon: '☕', name: 'Horká čokoláda', steps: ['☕ Drž E a natoč čokoládu po okraj (zastav v zelené)', '✋ Podej zákazníkovi'] },
 };
@@ -121,11 +121,23 @@ function heldDesc(it){
   return '<b>Horká čokoláda</b><small><span class="ok">✓ hotovo</span></small>';
 }
 
+// product popularity: churros are the stall's bestseller
+const WEIGHT = { churros: 3.2, kakao: 1.4, apfelkrapfen: 1.15, poffertjes: 1 };
+const pickMenu = menu => { let t = 0; for (const m of menu) t += WEIGHT[m] || 1; let r = Math.random() * t; for (const m of menu){ r -= WEIGHT[m] || 1; if (r <= 0) return m; } return menu[menu.length - 1]; };
+// close-up camera per machine: [cam dx, cam y, cam z, look dx, look y, look z] (x relative to the station)
+const FOCUS = {
+  press: [.4, 1.62, -.52, .1, 1.3, -1.12], fryer: [-.05, 1.7, -.52, 0, 1.18, -1.12], sugar: [0, 1.6, -.6, 0, 1.04, -1.12], cone: [.02, 1.6, -.6, 0, 1.05, -1.15],
+  pan: [0, 1.66, -.56, 0, 1.12, -1.15], topping: [0, 1.58, -.6, 0, 1.06, -1.12], krapfen: [0, 1.52, -.42, 0, 1.24, -1.2], kakao: [-.22, 1.52, -.56, -.02, 1.12, -1.0],
+};
+const ease = k => k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+const seg = (k, a, b) => Math.min(1, Math.max(0, (k - a) / (b - a)));
+const DIP_I = { cokolada: 0, bila: 1, nutella: 2, oreo: 3, karamel: 4 }, TOP_I = { nutella: 0, jahody: 1, cukr: 2 };
+
 export class Game {
   constructor(app){
     this.app = app; this.scene = app.scene; this.stall = app.stall; this.settings = app.settings;
     this.customers = []; this.held = null; this.slots = [null, null, null]; this.slotMeshes = [null, null, null];
-    this.k = { dough: 0, fryer: null, pan: null, krapfen: 12, jam: 0, busy: 0 };
+    this.k = { dough: 0, fryer: null, pan: null, krapfen: 12, jam: 0, busy: 0, fryOn: false, temp: 20, panOn: false, heat: 0 };
     this.money = 0; this.rep = 50; this.running = false; this.dayT = 0; this.spawnT = 3; this.chatWith = null;
     this.stats = { served: 0, perfect: 0, lost: 0, insults: 0, tips: 0 };
     this.time = 0; this.idleTalk = 25; this.target = null; this._sig = ''; this.hold = null; this.crankOn = false; this.cv = { x: 1, y: 0 }; this.dawidCook = true; this.job = null; this.tray = [];
@@ -144,9 +156,9 @@ export class Game {
     this.stats = { served: 0, perfect: 0, lost: 0, insults: 0, tips: 0, chats: 0, followers: 0 };
     for (const c of [...this.customers]) this.dropCustomer(c); this.customers = [];
     this.held = null; this.slots = [null, null, null]; this.syncSlotMeshes();
-    this.k = { dough: 0, fryer: null, pan: null, krapfen: 12, jam: 0, busy: 0 };
+    this.k = { dough: 0, fryer: null, pan: null, krapfen: 12, jam: 0, busy: 0, fryOn: false, temp: 20, panOn: false, heat: 0 };
     this.restocking = 0; this.hold = null; this.endCrank(); this.target = null; this._sig = ''; this._objSig = '';
-    this.player.reset(-1.2, -.1, Math.PI); this.player.locked = false;
+    this.player.reset(-1.2, -.1, Math.PI); this.player.locked = false; this.player.focus = null; this.tws = []; this.cutting = false; this.lifting = false;
     this.dawid.group.position.set(2.85, .18, .35); this.dawid.goal = this.dawid.home.clone();
     this.stall.door.open = false; this.stall.door.t = 0;
     this.renderHeld(); this.renderOrders(); this.closeChat(); this.updateKrapfen();
@@ -154,7 +166,7 @@ export class Game {
     this.planCache = this.plan(); this.renderObjective(this.planCache);
     this.updateHud();
   }
-  stop(){ this.running = false; this.closeChat(); this.closePOS(); this.hold = null; this.endCrank(); $('prompt').classList.add('hidden'); this.arrow.visible = false; $('cross').classList.remove('on'); }
+  stop(){ this.running = false; if (this.player) this.player.focus = null; this.closeChat(); this.closePOS(); this.hold = null; this.endCrank(); $('prompt').classList.add('hidden'); this.arrow.visible = false; $('cross').classList.remove('on'); }
   // customers claimed from the wandering crowd go back to wandering; special guests are removed
   dropCustomer(c){
     if (c.ped){ this.releasePed(c); } else this.scene.remove(c.char.group);
@@ -304,47 +316,51 @@ export class Game {
     } else if (k === 'press'){
       if (K.jam > 0) info = `⚠️ Lis se zasekl! Táta ho opravuje… ${Math.ceil(K.jam)} s`;
       else if (this.crankOn){
-        info = `🔄 <b>Toč pákou</b> – krouž ${this.app.isTouch ? 'prstem v kruhu' : 'myší dokola'} · v <b class="g">zelené</b> zmáčkni <b>E</b>`;
+        info = `🔄 <b>Toč pákou</b> – krouž ${this.app.isTouch ? 'prstem v kruhu' : 'myší dokola'} · v <b class="g">zelené</b> odstřihni nůžkami (<b>E</b>)`;
         meter = { q: this.crankProg, a: .55, b: .85, max: 1.1 };
-        add('✂️ Odříznout churros', () => this.crankCut());
-      } else if (K.dough <= 0) add('🥣 Naplnit lis těstem (4 porce)', () => this.doBusy(1.2, () => { K.dough = 4; Audio.play('pour'); }, 'Plním lis těstem…'));
+        add('✂️ Odstřihnout nůžkami', () => this.crankCut());
+      } else if (K.dough <= 0) add('🥣 Naplnit lis těstem (4 porce)', () => this.doBusy(1.4, () => { K.dough = 4; Audio.play('pour'); }, 'Odšroubuju víko a plním lis těstem…', k => this.animFill(k)));
       else {
-        info = `Těsto: ${'●'.repeat(K.dough)}${'○'.repeat(4 - K.dough)} · pákou se vytlačuje těsto do oleje`;
-        add(K.fryer ? '🍳 Fritéza je plná – vytáhni churros' : '🔄 Chytit pákou a točit', () => this.startCrank(), !!K.fryer);
+        const cold = !K.fryOn || K.temp < 170;
+        info = `Těsto: ${'●'.repeat(K.dough)}${'○'.repeat(4 - K.dough)} · ` + (cold ? '<b>olej ve fritéze není nahřátý</b> – zapni ji vypínačem ⏻' : 'pákou vytlačíš těsto, nůžkami ho odstřihneš do oleje');
+        add(K.fryer ? '🍳 Fritéza je plná – vytáhni churros' : cold ? '🔄 Nejdřív zapni fritézu ⏻' : '🔄 Chytit pákou a točit', () => this.startCrank(), !!K.fryer || cold);
       }
     } else if (k === 'fryer'){
-      if (!K.fryer) info = 'Fritéza je prázdná. Vytlač těsto lisem 🔧 (vlevo).';
-      else { const q = K.fryer.t / FRY_TIME; info = `Barva: <b>${qWord(q)}</b>`; meter = { q, a: PERF[0], b: PERF[1], max: 1.5 }; add('🥢 Vytáhnout churros', () => this.takeFryer(), !!h); if (h) info += ' · <i>nejdřív odlož, co držíš</i>'; }
+      if (!K.fryOn){ info = 'Fritéza je vypnutá. Olej musí mít <b>180 °C</b>.'; add('⏻ Zapnout fritézu (vypínač)', () => this.doBusy(.45, () => { K.fryOn = true; Audio.play('switch'); }, 'Mačkám vypínač…')); }
+      else if (!K.fryer){ const hot = K.temp >= 175; info = hot ? `Olej má <b>${Math.round(K.temp)} °C</b> – vytlač těsto lisem 🔧 (vlevo)` : `Nahřívám olej… <b>${Math.round(K.temp)} °C</b> / 180 °C`; meter = { q: K.temp / 180, a: .97, b: 1.01, max: 1.02 }; add('⏻ Vypnout fritézu', () => { K.fryOn = false; Audio.play('switch'); }); }
+      else { const q = K.fryer.t / FRY_TIME; info = `Barva: <b>${qWord(q)}</b> · koš je v oleji`; meter = { q, a: PERF[0], b: PERF[1], max: 1.5 }; add('🧺 Vytáhnout koš s churros', () => { this.lifting = true; this.doBusy(.7, () => { this.lifting = false; this.takeFryer(); }, 'Zvedám koš z oleje…'); }, !!h || this.cutting); if (h) info += ' · <i>nejdřív odlož, co držíš</i>'; }
     } else if (k === 'sugar'){
-      if (h?.type === 'churros' && !h.sugar) add('✨ Obalit v cukru se skořicí', () => this.doBusy(1, () => { h.sugar = true; Audio.play('shake'); this.renderHeld(); }, 'Obaluju v cukru…'));
-      else if (h?.type === 'apfelkrapfen' && !h.sugar) add('✨ Posypat skořicovým cukrem', () => this.doBusy(.9, () => { h.sugar = true; h.v = 'skorice'; Audio.play('shake'); this.renderHeld(); }, 'Sypu cukr…'));
+      if (h?.type === 'churros' && !h.sugar) add('✨ Obalit v cukru se skořicí', () => { Audio.play('shake'); this.doBusy(1.3, () => { h.sugar = true; this.renderHeld(); }, 'Válím churros v cukru…', k => this.animRoll(k)); });
+      else if (h?.type === 'apfelkrapfen' && !h.sugar) add('✨ Posypat skořicovým cukrem', () => { Audio.play('shake'); this.doBusy(1.1, () => { h.sugar = true; h.v = 'skorice'; this.renderHeld(); }, 'Sypu cukr…', k => this.animShaker(k)); });
       else info = 'Sem patří čerstvé churros z fritézy nebo Apfelkrapfen.';
     } else if (k === 'cone'){
       if (h?.type === 'churros' && !h.sugar) info = 'Nejdřív obal churros v cukru 🧂 (vlevo).';
-      else if (h?.type === 'churros' && !h.cone) add('🍦 Dát do kornoutku', () => this.doBusy(.7, () => { h.cone = true; Audio.play('click'); this.renderHeld(); }, 'Skládám do kornoutku…'));
+      else if (h?.type === 'churros' && !h.cone) add('🍦 Dát do kornoutku', () => this.doBusy(.9, () => { h.cone = true; Audio.play('click'); this.renderHeld(); }, 'Beru kornoutek ze stojanu…', k => this.animCone(k)));
       else if (h?.type === 'churros' && h.v == null){
         info = 'Vyber dip:';
         const vs = [...MENU.churros.variants]; const want = need?.type === 'churros' ? need.v : null;
         if (want != null && vs.includes(want)){ vs.splice(vs.indexOf(want), 1); vs.unshift(want); }
-        for (const v of vs) add((v === want ? '⭐ ' : '') + DIP[v], () => this.doBusy(.6, () => { h.v = v; Audio.play('pour'); this.renderHeld(); }, 'Přidávám dip…'));
+        for (const v of vs) add((v === want ? '⭐ ' : '') + DIP[v], () => this.doBusy(.9, () => { h.v = v; Audio.play('pour'); this.renderHeld(); }, 'Nabírám dip…', k => this.animSpoon('cone', DIP_I[v], k)));
       } else info = 'Sem přijde churros obalené v cukru.';
     } else if (k === 'pan'){
       const p = K.pan;
       if (this.hold?.kind === 'pan'){ info = '🫗 Lij těsto do důlků – <b>pusť E</b> v zelené'; meter = { q: this.hold.q, a: .7, b: 1, max: 1.25 }; add('⬆ Pusť = přestat lít', () => this.releaseHold()); }
-      else if (!p) add('🫗 Držet = lít těsto do důlků', () => this.startHold('pan'), false, { hold: true });
+      else if (!K.panOn){ info = 'Plyn pod pánví je zavřený.'; add('🔥 Zapálit plyn (otočit knoflíky)', () => this.doBusy(.8, () => { K.panOn = true; Audio.play('gas'); }, 'Otáčím knoflíky a zapaluju…', k => { for (const kn of this.stall.stations.pan.obj.userData.anim.knobs.children) kn.rotation.z = -ease(k) * 1.6; })); }
+      else if (!p && K.heat < .95){ info = `Pánev se nahřívá… <b>${Math.round(60 + K.heat * 140)} °C</b>`; meter = { q: K.heat, a: .95, b: 1.01, max: 1.02 }; add('⏹ Zhasnout plyn', () => { K.panOn = false; Audio.play('click'); }); }
+      else if (!p){ add('🫗 Držet = lít těsto do důlků', () => this.startHold('pan'), false, { hold: true }); add('⏹ Zhasnout plyn', () => { K.panOn = false; Audio.play('click'); }); }
       else { const max = p.side === 'A' ? PAN_A : PAN_B, q = p.t / max; info = `Strana ${p.side === 'A' ? '1' : '2'}: <b>${qWord(q)}</b>`; meter = { q, a: PERF[0], b: PERF[1], max: 1.6 };
-        if (p.side === 'A') add('🔄 Otočit vidličkou', () => this.doBusy(.9, () => { p.qa = q; p.side = 'B'; p.t = 0; Audio.play('click'); }, 'Otáčím…'), q < .4);
-        else { add('🍽 Sundat na tácek', () => this.takePan(), !!h); if (h) info += ' · <i>nejdřív odlož, co držíš</i>'; } }
+        if (p.side === 'A') add('🔄 Otočit vidličkou', () => this.doBusy(1.3, () => { p.qa = q; p.side = 'B'; p.t = 0; Audio.play('click'); }, 'Otáčím vidličkou jeden po druhém…', k => this.animFork(k, true)), q < .4);
+        else { add('🍽 Sundat na tácek', () => this.doBusy(.8, () => this.takePan(), 'Sundávám na tácek…', k => this.animFork(k, false)), !!h); if (h) info += ' · <i>nejdřív odlož, co držíš</i>'; } }
     } else if (k === 'topping'){
       if (h?.type === 'poffertjes' && h.v == null){
         const vs = [...MENU.poffertjes.variants]; const want = need?.type === 'poffertjes' ? need.v : null;
         if (want && vs.includes(want)){ vs.splice(vs.indexOf(want), 1); vs.unshift(want); }
         info = 'Vyber polevu:';
-        for (const v of vs) add((v === want ? '⭐ ' : '') + TOP[v], () => this.doBusy(.7, () => { h.v = v; Audio.play('shake'); this.renderHeld(); }, 'Zdobím…'));
+        for (const v of vs) add((v === want ? '⭐ ' : '') + TOP[v], () => this.doBusy(.9, () => { h.v = v; Audio.play('shake'); this.renderHeld(); }, 'Zdobím…', k => this.animSpoon('topping', TOP_I[v], k)));
       } else info = 'Sem patří lívanečky z pánve.';
     } else if (k === 'krapfen'){
       info = `Ve vitríně: <b>${K.krapfen}</b> ks` + (this.restocking > 0 ? ' · táta peče další…' : '');
-      add('🍩 Vzít 3 kusy', () => { K.krapfen -= 3; this.held = { type: 'apfelkrapfen', sugar: false, q: .95 }; this.renderHeld(); this.updateKrapfen(); Audio.play('click'); }, K.krapfen < 3 || !!h);
+      add('🍩 Otevřít vitrínu a vzít 3 kusy', () => this.doBusy(1.1, () => { K.krapfen -= 3; this.held = { type: 'apfelkrapfen', sugar: false, q: .95 }; this.renderHeld(); this.updateKrapfen(); Audio.play('click'); }, 'Otevírám vitrínu…', k => { this.stall.stations.krapfen.obj.userData.anim.door.rotation.x = -Math.sin(Math.PI * Math.min(1, k * 1.1)) * 1.15; if (k > .5 && !this._krT){ this._krT = 1; K.krapfen -= 3; this.updateKrapfen(); K.krapfen += 3; } if (k >= 1) this._krT = 0; }), K.krapfen < 3 || !!h);
       if (K.krapfen < 6 && !(this.restocking > 0)) add('👨 Táto, doplň vitrínu!', () => this.restock());
     } else if (k === 'kakao'){
       if (this.hold?.kind === 'kakao'){ info = '☕ Plním hrnek – <b>pusť E</b> těsně před okrajem'; meter = { q: this.hold.q, a: .75, b: 1, max: 1.25 }; add('⬆ Pusť = zastavit', () => this.releaseHold()); }
@@ -359,15 +375,26 @@ export class Game {
       this.slots.forEach((s, i) => { if (s) add(`📤 Vzít: ${MENU[s.type].icon} ${itemLabel(s)}${complete(s) ? '' : ' (nehotové)'}`, () => { this.held = s; this.slots[i] = null; this.syncSlotMeshes(); this.renderHeld(); Audio.play('click'); }, !!h); });
       info = 'Odkládací místo – hotové jídlo odsud podáš zákazníkovi i bez držení.';
     }
+    if (this.player.focus?.key === k && !this.hold && !this.crankOn) add('↩ Odstoupit od stroje', () => this.unfocus());
     return { o, info, meter };
   }
   useOption(i){
     if (!this.running || !this.target || this.k.busy > 0) return;
     const opt = this.curOpts?.[i]; if (!opt || opt.dis) return;
+    if (this.target.kind === 'station' && FOCUS[this.target.key] && insideStall(this.player.pos) && this.player.focus?.key !== this.target.key) this.setFocus(this.target.key);
     Audio.play('click'); opt.fn(); this._sig = '';
   }
+  tween(dur, fn, done){ const w = { t: 0, dur, fn, done }; (this.tws ||= []).push(w); fn(0); return w; }
+  // close-up camera on the machine that is being used
+  setFocus(key){
+    const s = this.stall.stations[key], f = FOCUS[key]; if (!s || !f) return;
+    const pos = new THREE.Vector3(s.x + f[0], f[1], f[2]), look = new THREE.Vector3(s.x + f[3], f[4], f[5]);
+    this.player.focus = { key, pos, look }; this.player.path = null;
+    const e = this.player.eye(), d = look.clone().sub(e).normalize(); this.player.camYaw = Math.atan2(-d.x, -d.z); this.player.camPitch = -Math.asin(d.y);
+  }
+  unfocus(){ if (this.player.focus){ this.player.focus = null; this._sig = ''; } }
   // --- hold-to-pour mechanics (pan, hot chocolate)
-  startHold(kind){ if (this.hold || this.k.busy > 0) return; this.hold = { kind, q: 0 }; this.player.locked = true; this.player.working = true; Audio.play('pour'); this._sig = ''; }
+  startHold(kind){ if (this.hold || this.k.busy > 0 || (kind === 'pan' && this.k.heat < .95)) return; this.hold = { kind, q: 0 }; this.player.locked = true; this.player.working = true; Audio.play('pour'); this._sig = ''; }
   releaseHold(){
     const h = this.hold; if (!h) return;
     this.hold = null; this.player.locked = false; this.player.working = false; this._sig = '';
@@ -379,7 +406,7 @@ export class Game {
   usePrimary(){ const i = (this.curOpts || []).findIndex(o => !o.dis); if (i >= 0) this.useOption(i); else if (this.target?.kind === 'cust') this.openChat(this.target.c); }
   // --- crank (the press lever): circle the mouse / finger, cut at the right length
   startScrew(tb){ if (this.crankOn) return; this.crankOn = true; this.crankMode = 'screw'; this.crankKey = tb.key; this.screwT = tb; this.crankAng = 0; this.crankTurn = 0; this.crankProg = 0; this.crankPrev = null; this.cv = { x: 1, y: 0 }; this.player.locked = true; this.player.working = false; $('crank').classList.remove('hidden'); this.crankUI(); this.app.uiCrank?.(true); Audio.play('click'); this._sig = ''; }
-  startCrank(){ if (this.crankOn || this.k.dough <= 0 || this.k.fryer) return; this.crankOn = true; this.crankMode = 'press'; this.crankKey = 'press'; this.crankAng = 0; this.crankTurn = 0; this.crankProg = 0; this.crankPrev = null; this.cv = { x: 1, y: 0 }; this.player.locked = true; this.player.working = false; $('crank').classList.remove('hidden'); this.crankUI(); this.app.uiCrank?.(true); Audio.play('press'); this._sig = ''; }
+  startCrank(){ if (this.crankOn || this.k.dough <= 0 || this.k.fryer || this.cutting || !this.k.fryOn || this.k.temp < 170) return; this.crankOn = true; this.crankMode = 'press'; this.crankKey = 'press'; this.crankAng = 0; this.crankTurn = 0; this.crankProg = 0; this.crankPrev = null; this.cv = { x: 1, y: 0 }; this.player.locked = true; this.player.working = false; $('crank').classList.remove('hidden'); this.crankUI(); this.app.uiCrank?.(true); Audio.play('press'); this._sig = ''; }
   endCrank(){ if (!this.crankOn) return; this.crankOn = false; this.screwT = null; this.player.locked = false; this.player.arm.crank = null; $('crank').classList.add('hidden'); this.app.uiCrank?.(false); this._sig = ''; }
   crankMove(dx, dy){ if (!this.crankOn) return; const c = this.cv; c.x += dx / 55; c.y += dy / 55; this._crank(); }
   crankPoint(x, y){ if (!this.crankOn) return; const r = $('crank').getBoundingClientRect(); const c = this.cv; c.x = (x - (r.left + r.width / 2)) / (r.width * .35); c.y = (y - (r.top + r.height / 2)) / (r.height * .35); this._crank(); }
@@ -391,7 +418,39 @@ export class Game {
     this.crankPrev = a; this.crankUI();
   }
   crankUI(){ const k = $('crankKnob'); if (k) k.style.transform = `translate(${this.cv.x * 44}px, ${this.cv.y * 44}px)`; }
-  crankCut(){ if (!this.crankOn) return; if (this.crankMode === 'screw') return this.endCrank(); const q = this.crankProg; this.endCrank(); if (q < .08){ this.app.toast('Nejdřív zatoč pákou 🔄', 'gold'); return; } this.extrude(q); }
+  crankCut(){ if (!this.crankOn) return; if (this.crankMode === 'screw') return this.endCrank(); const q = this.crankProg; this.endCrank(); if (q < .08){ this.app.toast('Nejdřív zatoč pákou 🔄', 'gold'); return; } this.scissorCut(q); }
+  // scissors fly from the board to the nozzle, open, snip – the strand drops into the oil
+  scissorCut(q){
+    const T_ = this.stall.tools; if (!T_){ this.extrude(q); return; }
+    const { scis, scRest, strand, nozzle } = T_, A = scis.userData.anim, len = .1 + Math.min(1.1, q) * .3;
+    const cutP = new THREE.Vector3(nozzle.x + .07, nozzle.y - .004, nozzle.z + .085), rq = new THREE.Quaternion().setFromEuler(scRest.r), cq = new THREE.Quaternion();
+    this.cutting = true; strand.visible = true; let cut = false;
+    this.doBusy(1.25, () => { this.cutting = false; }, 'Stříhám nůžkami…', k => {
+      const a = ease(seg(k, 0, .38)), b = ease(seg(k, .72, 1));
+      const open = k < .38 ? a * .55 : k < .55 ? .55 * (1 - seg(k, .45, .55)) : 0;
+      scis.position.lerpVectors(scRest.p, cutP, a).lerp(scRest.p, b); scis.position.y += Math.sin(a * Math.PI) * .12 * (1 - b);
+      scis.quaternion.slerpQuaternions(rq, cq, a).slerp(rq, b);
+      A.a.rotation.x = open; A.b.rotation.x = -open;
+      if (k >= .53 && !cut){ cut = true; Audio.play('snip'); if (this.settings.vibe) navigator.vibrate?.(20);
+        const p0 = strand.position.clone(), r0 = strand.rotation.z;
+        this.tween(.5, t => { strand.position.set(p0.x + .03 + t * (-1.92 - p0.x - .12), p0.y + .04 * Math.sin(t * Math.PI) - t * .2, p0.z); strand.rotation.z = r0 - t * .9; strand.rotation.y = t * 1.5; strand.scale.set(len * (1 - t * .5), 1, 1); },
+          () => { strand.visible = false; strand.position.copy(nozzle); strand.rotation.set(0, 0, 0); this.extrude(q); }); }
+    });
+  }
+  // --- small machine animations driven by doBusy progress
+  animFill(k){ const r = this.stall.stations.press.obj.userData.anim.rack; r.position.y = .66 + Math.sin(Math.PI * k) * .12; if (k > .45 && k < .5) Audio.play('pour'); }
+  animRoll(k){ const A = this.stall.stations.sugar.obj.userData.anim, r = A.roller, on = k < .97; r.visible = on; A.dust.visible = on;
+    r.position.set(Math.sin(k * Math.PI * 3) * .1, .1 + Math.sin(k * Math.PI) * .02, Math.cos(k * Math.PI * 3) * .03); r.rotation.x = -Math.sin(k * Math.PI * 3) * 3; r.rotation.y = .1;
+    const m = new THREE.Matrix4(); for (let i = 0; i < 30; i++){ const ph = (k * 4 + i / 30) % 1; m.makeTranslation(r.position.x + Math.sin(i * 7.1) * .12, .09 + ph * .06 * Math.abs(Math.sin(i)), r.position.z + Math.cos(i * 3.3) * .06); A.dust.setMatrixAt(i, m); } A.dust.instanceMatrix.needsUpdate = true; }
+  animShaker(k){ const s = this.stall.stations.sugar.obj.userData.anim.shaker, a = ease(seg(k, 0, .25)), b = ease(seg(k, .8, 1)), w = a * (1 - b);
+    s.position.set(-.17 + w * .19, .07 + w * (.2 + Math.abs(Math.sin(k * 40)) * .025), .11 - w * .11); s.rotation.z = w * 2.4; }
+  animCone(k){ const c = this.stall.stations.cone.obj.userData.anim.cones.children[4]; if (!c) return; const u = Math.sin(Math.PI * k); c.position.set(-.09, .03 + u * .16, u * .12); c.rotation.x = .08 - u * .4; c.visible = k < .95; if (k >= 1){ c.visible = true; c.position.set(-.09, .03, 0); c.rotation.x = .08; } }
+  animSpoon(st, i, k){ const sp = this.stall.stations[st].obj.userData.anim.spoons.children[i]; if (!sp) return; const base = st === 'cone' ? .35 : .4, u = Math.sin(Math.PI * k);
+    sp.rotation.z = base - u * .35; sp.position.y = (st === 'cone' ? .1 : .14) - Math.sin(Math.PI * Math.min(1, k * 2)) * .05 + u * .05; }
+  animFork(k, flip){ const A = this.stall.stations.pan.obj.userData.anim, f = A.fork, a = ease(seg(k, 0, .15)), b = ease(seg(k, .85, 1)), w = a * (1 - b), sw = seg(k, .15, .85);
+    const row = Math.min(4, Math.floor(sw * 5)), col = (sw * 5 % 1) * 6, x = -.18 + (row % 2 ? 6 - col : col) * .06, z = -.12 + row * .06;
+    f.position.set(-.02 + (x + .02) * w, .006 + w * (.2 + Math.abs(Math.sin(k * 50)) * .02), .29 + (z - .29) * w); f.rotation.set(0, .15 * (1 - w) + w * .9, w * .5);
+    A.balls.position.y = flip ? Math.abs(Math.sin(k * Math.PI * 8)) * .012 * w : w * Math.sin(Math.PI * sw) * .02; }
   renderPrompt(){
     const P = $('prompt'), t = this.target;
     if (!t || !this.running){ if (!P.classList.contains('hidden')) P.classList.add('hidden'); this.curOpts = null; this._sig = ''; return; }
@@ -416,7 +475,7 @@ export class Game {
     }
     if (busy && this.busyEl) this.busyEl.style.width = (100 - this.k.busy / this.busyMax * 100) + '%';
   }
-  doBusy(t, fn, label){ if (this.k.busy > 0) return; this.k.busy = t; this.busyMax = t; this.busyLabel = label; this.busyFn = fn; this.player.working = true; this.player.locked = true; this._sig = ''; }
+  doBusy(t, fn, label, anim){ if (this.k.busy > 0) return; this.k.busy = t; this.busyMax = t; this.busyLabel = label; this.busyFn = fn; this.busyAnim = anim || null; anim?.(0); this.player.working = true; this.player.locked = true; this._sig = ''; }
   extrude(q){
     if (this.k.fryer || this.k.dough <= 0) return;
     this.k.dough--; const good = q >= .55 && q <= .85; const lenQ = good ? 1 : q < .55 ? .75 : .85;
@@ -454,14 +513,16 @@ export class Game {
     if (!type) return { text: this.customers.length ? 'Zákazník jde k pultu… zatím si připrav těsto do lisu 🔧' : 'Nikam nespěcháme. Připrav lis 🔧, popovídej s tátou 👨 nebo vyjdi dveřmi 🚪 na náměstí', target: this.menu.includes('churros') && K.dough <= 0 ? { key: 'press' } : null, stage: -1 };
     const R = { type, cust, need };
     if (type === 'churros'){
-      if (h?.type === 'churros'){ R.stage = !h.sugar ? 3 : 4; R.target = { key: !h.sugar ? 'sugar' : 'cone' }; R.text = !h.sugar ? '🧂 Obal churros v cukru' : !h.cone ? '🍦 Dej churros do kornoutku' : `🍦 Přidej dip: ${need?.type === 'churros' ? (VARIANT_CS[need.v] || 'bez dipu') : 'podle chuti'}`; }
-      else if (K.fryer){ const q = K.fryer.t / FRY_TIME; R.stage = 2; R.target = { key: 'fryer' }; R.text = q < PERF[0] ? '🍳 Smaží se… počkej na zelenou zónu' : '🍳 Vytáhni churros z fritézy – TEĎ!'; }
-      else if (K.jam > 0){ R.stage = 1; R.target = { key: 'press' }; R.text = '⚙️ Lis se zasekl – mezitím udělej něco jiného'; }
-      else { R.stage = K.dough > 0 ? 1 : 0; R.target = { key: 'press' }; R.text = K.dough > 0 ? '🔄 U lisu toč pákou (kroužení myší) a v zelené zmáčkni E' : '🔧 Naplň lis těstem'; }
+      if (h?.type === 'churros'){ R.stage = !h.sugar ? 4 : 5; R.target = { key: !h.sugar ? 'sugar' : 'cone' }; R.text = !h.sugar ? '🧂 Obal churros v cukru' : !h.cone ? '🍦 Dej churros do kornoutku' : `🍦 Přidej dip: ${need?.type === 'churros' ? (VARIANT_CS[need.v] || 'bez dipu') : 'podle chuti'}`; }
+      else if (K.fryer){ const q = K.fryer.t / FRY_TIME; R.stage = 3; R.target = { key: 'fryer' }; R.text = q < PERF[0] ? '🍳 Smaží se… počkej na zelenou zónu' : '🍳 Vytáhni churros z fritézy – TEĎ!'; }
+      else if (K.jam > 0){ R.stage = 2; R.target = { key: 'press' }; R.text = '⚙️ Lis se zasekl – mezitím udělej něco jiného'; }
+      else if (!K.fryOn){ R.stage = 0; R.target = { key: 'fryer' }; R.text = '⏻ Zapni fritézu vypínačem – olej se nahřeje na 180 °C'; }
+      else { R.stage = K.dough > 0 ? 2 : 1; R.target = { key: 'press' }; R.text = K.dough > 0 ? (K.temp < 175 ? `🌡 Olej se nahřívá (${Math.round(K.temp)} °C) – pak toč pákou lisu` : '🔄 Toč pákou lisu a v zelené odstřihni nůžkami (E)') : '🔧 Naplň lis těstem'; }
     } else if (type === 'poffertjes'){
-      if (h?.type === 'poffertjes'){ R.stage = 3; R.target = { key: 'topping' }; R.text = `🍓 Poleva: ${need?.type === 'poffertjes' ? VARIANT_CS[need.v] : 'podle chuti'}`; }
-      else if (!K.pan){ R.stage = 0; R.target = { key: 'pan' }; R.text = '🥞 Drž E u pánve a lij těsto do důlků'; }
-      else { const q = K.pan.t / (K.pan.side === 'A' ? PAN_A : PAN_B); R.stage = K.pan.side === 'A' ? 1 : 2; R.target = { key: 'pan' }; R.text = q < PERF[0] ? '🥞 Peče se… počkej na zelenou' : K.pan.side === 'A' ? '🥞 Otoč lívanečky!' : '🥞 Sundej lívanečky na tácek!'; }
+      if (h?.type === 'poffertjes'){ R.stage = 4; R.target = { key: 'topping' }; R.text = `🍓 Poleva: ${need?.type === 'poffertjes' ? VARIANT_CS[need.v] : 'podle chuti'}`; }
+      else if (!K.pan && (!K.panOn || K.heat < .95)){ R.stage = 0; R.target = { key: 'pan' }; R.text = !K.panOn ? '🔥 Zapal plyn pod pánví (knoflíky)' : `🔥 Pánev se nahřívá… ${Math.round(60 + K.heat * 140)} °C`; }
+      else if (!K.pan){ R.stage = 1; R.target = { key: 'pan' }; R.text = '🥞 Drž E u pánve a lij těsto do důlků'; }
+      else { const q = K.pan.t / (K.pan.side === 'A' ? PAN_A : PAN_B); R.stage = K.pan.side === 'A' ? 2 : 3; R.target = { key: 'pan' }; R.text = q < PERF[0] ? '🥞 Peče se… počkej na zelenou' : K.pan.side === 'A' ? '🥞 Otoč lívanečky!' : '🥞 Sundej lívanečky na tácek!'; }
     } else if (type === 'apfelkrapfen'){
       if (h?.type === 'apfelkrapfen'){ R.stage = 1; R.target = { key: 'sugar' }; R.text = '🧂 Posyp Apfelkrapfen skořicovým cukrem'; }
       else { R.stage = 0; R.target = { key: 'krapfen' }; R.text = K.krapfen < 3 ? '🍩 Vitrína je prázdná – požádej tátu o doplnění' : '🍩 Vezmi 3 Apfelkrapfen z vitríny'; }
@@ -519,7 +580,7 @@ export class Game {
     } else if (Math.random() < RARE_CHANCE){
       const r = pickRare(), look = rareLook(r);
       let order = r.order.split(',').map(s => { const [type, v] = s.split(':'); return { type, v }; });
-      if (order.some(o => !this.menu.includes(o.type))) order = [{ type: pick(this.menu), v: null }].map(o => ({ type: o.type, v: pick(MENU[o.type].variants) }));
+      if (order.some(o => !this.menu.includes(o.type))) order = [{ type: pickMenu(this.menu), v: null }].map(o => ({ type: o.type, v: pick(MENU[o.type].variants) }));
       const fits = order.every((o, i) => r.order.split(',')[i]?.startsWith(o.type + ':' + o.v));
       c = { name: r.name, lang: r.lang, persona: r.persona, kind: 'friendly', patienceF: 1.4, order, look, rare: r, introLine: fits ? [r.lang, r.intro[0], r.intro[1]] : null };
       this.app.toast(`✨ ${RARITY[r.rarity].cs} zákazník: ${r.emoji} ${r.name}!`, 'gold');
@@ -528,7 +589,7 @@ export class Game {
       const lang = pick(langs); const look = ped ? ped.c.look : randomLook(); const [kind, persona, pf] = pick(PERSONAS);
       const nm = pick(NAMES[lang][look.female ? 'f' : 'm']);
       const n = (this.day === this.app.days[0] || Math.random() < .75) ? 1 : 2;
-      const order = []; for (let i = 0; i < n; i++){ const t = pick(this.menu); order.push({ type: t, v: pick(MENU[t].variants) }); }
+      const order = []; for (let i = 0; i < n; i++){ const t = pickMenu(this.menu); order.push({ type: t, v: pick(MENU[t].variants) }); }
       c = { name: nm, lang, persona, kind, patienceF: pf, order, look };
     }
     let ch;
@@ -612,13 +673,15 @@ export class Game {
   posCustomer(){ return this.posC && this.customers.includes(this.posC) ? this.posC : null; }
   openPOS(c){
     c = c || this.customers.find(x => x.state === 'topay'); if (!c || c.state !== 'topay') return this.app.toast('Nikdo zatím neplatí', 'gold');
-    this.posC = c; this.tray = []; this.app.uiOpen?.(); $('pos').classList.remove('hidden'); this.player.locked = true; this.posMsg('');
+    this.posC = c; this.tray = []; this.app.uiOpen?.(); this.animDrawer(true); $('pos').classList.remove('hidden'); this.player.locked = true; this.posMsg('');
     if (c.insta && !c.instaDone){ const q = (c.crush ? CRUSH_ASK : INSTA_ASK)[c.lang] || INSTA_ASK.en; const [t, tr] = pick(q); this.customerSay(c, t, tr); c.char.setEmote(c.crush ? 'think' : 'happy', 2); }
     $('posInstaQ').textContent = c.crush ? `💌 ${c.name} chce tvůj osobní Instagram (líbíš se ${c.look.female ? 'jí' : 'mu'})` : '📸 „Máte Instagram?“';
     $('posGive').textContent = c.crush ? '💌 Dát svůj IG @hotak.kaz' : '📸 Dát @u_hotaka';
     this.renderPOS();
   }
-  closePOS(){ if (!this.posC) return; this.posC = null; $('pos').classList.add('hidden'); this.player.locked = false; this.app.uiClose?.(); }
+  animDrawer(open){ const d = this.stall.stations.register?.obj.userData.anim.drawer; if (!d) return; Audio.play(open ? 'drawer' : 'click'); const z0 = d.position.z; this.tween(.35, k => { d.position.z = z0 + ((open ? .32 : .16) - z0) * ease(k); }); }
+  animReceipt(){ const p = this.stall.stations.register?.obj.userData.anim.paper; if (!p) return; Audio.play('print'); this.tween(2.2, k => { p.scale.y = k < .45 ? .15 + seg(k, 0, .45) * 1.25 : k < .8 ? 1.4 : .15 + (1 - seg(k, .8, 1)) * 1.25; }); }
+  closePOS(){ if (!this.posC) return; this.posC = null; this.animDrawer(false); $('pos').classList.add('hidden'); this.player.locked = false; this.app.uiClose?.(); }
   posMsg(t, cls = ''){ const m = $('posMsg'); m.textContent = t; m.className = cls; }
   posAdd(v){ this.tray.push(v); Audio.play('click'); this.renderPOS(); }
   trayTotal(){ return this.tray.reduce((a, b) => a + Math.round(b * 100), 0) / 100; }
@@ -661,7 +724,7 @@ export class Game {
     else if (given > due){ loss = (given - due) / 100; this.posMsg(`Vrátil jsi o ${loss.toFixed(2).replace('.', ',')} € víc!`, 'bad'); }
     else tip += Math.random() < .5 ? .5 : 0;
     const l = line(loss ? 'thanks' : 'great', c.lang); const posC = c;
-    this.closePOS(); Audio.play('cash'); c.perfectChange = !loss && given === due;
+    this.closePOS(); this.animReceipt(); Audio.play('cash'); c.perfectChange = !loss && given === due;
     this.settle(posC, { tip, loss });
   }
   settle(c, adj = {}){
@@ -796,7 +859,8 @@ export class Game {
     this.time += dt;
     this.app.tables?.update(dt, this);
     const K = this.k, st = this.stall.stations;
-    if (K.busy > 0){ K.busy -= dt; if (K.busy <= 0){ K.busy = 0; this.player.working = false; this.player.locked = false; const f = this.busyFn; this.busyFn = null; f && f(); this._sig = ''; } }
+    if (K.busy > 0){ K.busy -= dt; this.busyAnim?.(Math.min(1, 1 - K.busy / this.busyMax)); if (K.busy <= 0){ K.busy = 0; this.player.working = false; this.player.locked = false; const f = this.busyFn, a = this.busyAnim; this.busyFn = null; this.busyAnim = null; a?.(1); f && f(); this._sig = ''; } }
+    if (this.tws?.length) for (const w of [...this.tws]){ w.t += dt; const k = Math.min(1, w.t / w.dur); w.fn(k); if (k >= 1){ this.tws.splice(this.tws.indexOf(w), 1); w.done?.(); } }
     // press: the lever is cranked by the player
     const pan_ = st.press.obj.userData.anim, rack = pan_.rack;
     if (this.crankOn && this.crankMode === 'screw') this.player.arm.crank = this.crankAng;
@@ -806,7 +870,12 @@ export class Game {
       pan_.crank.rotation.x = this.crankAng;
       const tgt = .66 - Math.min(1.1, this.crankProg) * .2; rack.position.y += (tgt - rack.position.y) * Math.min(1, dt * 12);
       if (this.crankProg >= 1.1) this.crankCut();
-    } else rack.position.y += (.66 - rack.position.y) * .1;
+    } else if (!this.busyAnim) rack.position.y += (.66 - rack.position.y) * .1;
+    { // dough strand grows out of the nozzle while cranking
+      const T_ = this.stall.tools;
+      if (T_ && !this.cutting){ const on = this.crankOn && this.crankMode !== 'screw' && this.crankProg > .02; T_.strand.visible = on;
+        if (on){ const len = .1 + Math.min(1.1, this.crankProg) * .3; T_.strand.scale.set(len, 1, 1); T_.strand.rotation.z = -Math.min(1.1, len * 2.4) + Math.sin(this.time * 6) * .02; } }
+    }
     if (this.hold){
       const h = this.hold, rate = h.kind === 'pan' ? .55 : .5; h.q += dt * rate;
       if (h.kind === 'pan'){ const pa2 = st.pan.obj.userData.anim; pa2.balls.visible = true; pa2.balls.count = Math.max(1, Math.ceil(35 * Math.min(1, h.q / .9))); }
@@ -827,11 +896,36 @@ export class Game {
       fa.spiral.rotation.y += dt * .3;
       if (q > BURNT && !K.fryer.smoked){ K.fryer.smoked = true; this.app.toast('Churros se pálí! 🔥', 'bad'); }
     } else { fa.spiral.visible = false; fa.bub.visible = false; }
+    { // fryer power, oil temperature, display, lamp, basket
+      K.temp = K.fryOn ? Math.min(180, K.temp + dt * 48) : Math.max(20, K.temp - dt * 4);
+      const tt = K.fryOn ? Math.round(K.temp) + 'on' : 'off'; if (tt !== this._tempSig){ this._tempSig = tt; fa.setTemp(K.temp, K.fryOn); }
+      fa.sw.rotation.x += ((K.fryOn ? -.3 : .3) - fa.sw.rotation.x) * Math.min(1, dt * 18); fa.swM.emissiveIntensity = K.fryOn ? 1.3 : 0;
+      fa.knob.rotation.z += ((K.fryOn ? -2.2 : 0) - fa.knob.rotation.z) * Math.min(1, dt * 6);
+      fa.lampM.color.set(!K.fryOn ? '#2a0a08' : K.temp >= 175 ? '#3aff6a' : (Math.sin(this.time * 8) > 0 ? '#ff8a1a' : '#5a2a08'));
+      const by = K.fryer && !this.lifting ? .3 : .38; fa.basket.position.y += (by - fa.basket.position.y) * Math.min(1, dt * (this.lifting ? 7 : 5));
+      fa.oil.material.emissiveIntensity = .45 + (K.temp - 20) / 160 * .25;
+    }
     const pa = st.pan.obj.userData.anim;
     if (K.pan){ K.pan.t += dt; pa.balls.visible = true; const max = K.pan.side === 'A' ? PAN_A : PAN_B; const q = K.pan.t / max;
       const c = new THREE.Color(K.pan.side === 'A' ? '#f2d690' : '#d89a40'); if (K.pan.side === 'B') c.lerp(new THREE.Color(q > 1.2 ? '#4a2208' : '#c8822e'), Math.min(1, q / 1.4)); else c.lerp(new THREE.Color('#f8e0a0'), Math.min(1, q)); pa.balls.material.color.copy(c);
       if (q > BURNT && !K.pan.smoked){ K.pan.smoked = true; this.app.toast('Lívanečky se pálí! 🔥', 'bad'); }
     } else if (!this.hold) pa.balls.visible = false;
+    { // gas flames, plate heat, batter bottle, pour stream
+      K.heat = K.panOn ? Math.min(1, K.heat + dt * .4) : Math.max(0, K.heat - dt * .08);
+      pa.flames.visible = K.panOn; if (K.panOn){ pa.flames.scale.y = .8 + Math.sin(this.time * 31) * .15 + Math.sin(this.time * 17) * .1; }
+      if (!K.panOn && !this.busyAnim) for (const kn of pa.knobs.children) kn.rotation.z *= .85;
+      const pouring = this.hold?.kind === 'pan', bt = pa.bottle;
+      if (pouring){ const i = Math.min(34, Math.max(0, pa.balls.count - 1)), hx = -.18 + (i % 7) * .06, hz = -.12 + Math.floor(i / 7) * .06;
+        bt.position.x += (hx + .02 - bt.position.x) * Math.min(1, dt * 14); bt.position.y += (.38 - bt.position.y) * Math.min(1, dt * 10); bt.position.z += (hz - bt.position.z) * Math.min(1, dt * 14); bt.rotation.z += (2.75 - bt.rotation.z) * Math.min(1, dt * 10);
+        pa.pstream.visible = bt.rotation.z > 2.4; pa.pstream.position.set(hx, .27, hz); pa.pstream.scale.y = .2; }
+      else { bt.position.x += (.36 - bt.position.x) * Math.min(1, dt * 8); bt.position.y += (0 - bt.position.y) * Math.min(1, dt * 8); bt.position.z += (.12 - bt.position.z) * Math.min(1, dt * 8); bt.rotation.z += (0 - bt.rotation.z) * Math.min(1, dt * 8); pa.pstream.visible = false; }
+    }
+    { // hot chocolate: lever, filling cup, stream
+      const ca = st.kakao.obj.userData.anim, pour = this.hold?.kind === 'kakao';
+      ca.lever.rotation.x += ((pour ? .75 : 0) - ca.lever.rotation.x) * Math.min(1, dt * 12);
+      ca.cup.visible = pour; ca.stream.visible = pour && ca.lever.rotation.x > .4;
+      if (pour){ const q = Math.min(1.1, this.hold.q), ly = .01 + q * .072; ca.liq.position.y = ly; ca.liq.scale.setScalar(.9 + q * .12); const top = .1, bot = .04 + ly; ca.stream.position.set(0, (top + bot) / 2, .205); ca.stream.scale.y = Math.max(.001, top - bot); }
+    }
     Audio.sizzle(!!K.fryer || !!K.pan);
     // Dawid
     if (this.restocking > 0){ this.restocking -= dt; const d = this.dawid, dp = d.group.position; if (Math.hypot(dp.x - d.goal.x, dp.z - d.goal.z) < .2) d.working = true; if (this.restocking <= 0){ K.krapfen = 12; this.updateKrapfen(); d.working = false; d.goal = d.home.clone(); this._sig = ''; } }
@@ -841,7 +935,7 @@ export class Game {
     for (const c of this.customers) if (c.state !== 'leaving') this.player.dyn.push({ x: c.char.group.position.x, z: c.char.group.position.z, r: .28 });
     this.player.update(dt);
         this.targetT = (this.targetT || 0) - dt;
-    if (this.targetT < 0){ this.targetT = .1; const t = this.findTarget(); if ((t?.key) !== (this.target?.key) || t?.c !== this.target?.c){ this._sig = ''; if (this.hold) this.releaseHold(); if (this.crankOn && t?.key !== this.crankKey) this.endCrank(); } this.target = t; $('cross').classList.toggle('on', !!t); }
+    if (this.targetT < 0){ this.targetT = .1; const fk = this.player.focus?.key; const t = fk ? this.interactables().find(i => i.key === fk) : this.findTarget(); if ((t?.key) !== (this.target?.key) || t?.c !== this.target?.c){ this._sig = ''; if (this.hold) this.releaseHold(); if (this.crankOn && t?.key !== this.crankKey) this.endCrank(); } this.target = t; $('cross').classList.toggle('on', !!t); }
     this.renderPrompt();
     // day timer / spawning
     if (this.running){
@@ -921,6 +1015,7 @@ export class Game {
       for (const c of this.customers) if (c.state === 'wait') c.order.forEach((o, i) => { if (want || c.got[i]) return; const ix = have.findIndex(x => matches(x, o)); if (ix >= 0) have.splice(ix, 1); else want = o; });
       if (!want || (want.type === 'apfelkrapfen' && K.krapfen < 3)) return;
       const st = { churros: 'fryer', poffertjes: 'pan', apfelkrapfen: 'krapfen', kakao: 'kakao' }[want.type], S = this.stall.stations[st];
+      if (want.type === 'churros') K.fryOn = true; else if (want.type === 'poffertjes') K.panOn = true;
       this.job = { o: want, t: 0, dur: { churros: 16, poffertjes: 20, apfelkrapfen: 7, kakao: 9 }[want.type] * (this.k.jam > 0 ? 2 : 1), out: false };
       d.goal = new THREE.Vector3(THREE.MathUtils.clamp(S.x, -2.9, 2.9), 0, -.5);
       if (Math.random() < .5) this.dawidSay(['Robię, robię!', 'Dělám, dělám!']);

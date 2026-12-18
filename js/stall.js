@@ -7,7 +7,7 @@ const steel = () => mat('#cfd3d8', { metalness: .85, roughness: .28 });
 const chrome = () => mat('#e8ecf0', { metalness: 1, roughness: .12 });
 const black = () => mat('#151515', { roughness: .5 });
 
-import { mergeLocal, churrosPress, fryer, sugarTray, paperCone, coneDipStation, poffertjesPan, toppingStation, krapfenDisplay, cocoaPot, register } from './equipment.js';
+import { mergeLocal, churrosPress, fryer, sugarTray, paperCone, coneDipStation, poffertjesPan, toppingStation, krapfenDisplay, cocoaPot, register, scissors, doughStrand } from './equipment.js';
 export { paperCone };
 
 export function buildStall(scene, ctx){
@@ -153,6 +153,37 @@ export function buildStall(scene, ctx){
   place('topping', toppingStation(), 1.12, BACK_Y + .045, BACK_Z + .05);
   place('krapfen', krapfenDisplay(), 1.82, BACK_Y + .045, BACK_Z - .04);
   place('kakao', cocoaPot(), 2.68, BACK_Y + .045, BACK_Z - .02);
+  // ---------- work-area details (v6.7) ----------
+  const det = new THREE.Group(); g.add(det);
+  const tiles = new THREE.Mesh(new THREE.PlaneGeometry(W - .4, .56), new THREE.MeshStandardMaterial({ map: T.tileTexture([15, 1.4]), roughness: .35, metalness: .05 }));
+  tiles.position.set(0, BACK_Y + .33, -D / 2 + .078); det.add(tiles);
+  box(W - .38, .025, .02, mat('#c8ccd2', { metalness: .7, roughness: .3 }), 0, BACK_Y + .62, -D / 2 + .08, det);
+  // under-counter fridge doors: handles, vent grille, thermometer
+  for (const x of [-2.08, -1.04, 0, 1.04, 2.08]){ box(.34, .02, .02, chrome(), x, .84, BACK_Z + .33, det); for (const sx of [-.16, .16]) box(.02, .02, .03, chrome(), x + sx, .84, BACK_Z + .322, det); }
+  for (let i = 0; i < 4; i++) box(W - .4, .012, .01, mat('#2a2c30'), 0, .16 + i * .025, BACK_Z + .316, det);
+  const thermo = new THREE.Mesh(new THREE.PlaneGeometry(.1, .045), new THREE.MeshBasicMaterial({ map: T.labelTexture('❄ 4°C', '#0c1a14', '#5aff8a', 128, 56, '700 30px monospace'), toneMapped: false })); thermo.position.set(1.4, .72, BACK_Z + .316); det.add(thermo);
+  // utensil rail with hanging tools
+  cyl(.008, .008, 2.3, chrome(), 8, -.45, BACK_Y + .74, -D / 2 + .1, det).rotation.z = Math.PI / 2;
+  for (const x of [-1.6, .7]) box(.02, .04, .05, chrome(), x, BACK_Y + .74, -D / 2 + .085, det);
+  const st2 = mat('#c8ccd2', { metalness: .75, roughness: .3 }), wd = mat('#6a3e22', { roughness: .6 });
+  const hang = (x, build) => { const h = new THREE.Group(); h.position.set(x, BACK_Y + .74, -D / 2 + .12); det.add(h); const hk = new THREE.Mesh(new THREE.TorusGeometry(.012, .002, 5, 10, Math.PI * 1.4), st2); hk.rotation.y = Math.PI / 2; h.add(hk); build(h); };
+  hang(-1.45, h => { cyl(.004, .004, .3, st2, 6, 0, -.16, 0, h); const b = new THREE.Mesh(new THREE.SphereGeometry(.04, 12, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), st2); b.position.y = -.31; h.add(b); });            // ladle
+  hang(-1.2, h => { box(.016, .2, .008, wd, 0, -.11, 0, h); box(.07, .09, .004, st2, 0, -.26, 0, h); });                                       // spatula
+  hang(-.95, h => { for (const s of [-1, 1]){ const a = box(.008, .26, .004, st2, s * .012, -.14, 0, h); a.rotation.z = s * .05; } });            // tongs
+  hang(-.7, h => { cyl(.007, .007, .12, wd, 8, 0, -.07, 0, h); for (let i = 0; i < 4; i++){ const w = new THREE.Mesh(new THREE.TorusGeometry(.03, .0015, 4, 14), st2); w.scale.y = 2; w.position.y = -.2; w.rotation.y = i * Math.PI / 4; h.add(w); } });   // whisk
+  hang(-.45, h => { box(.02, .16, .006, wd, 0, -.09, 0, h); const sk = cyl(.06, .06, .004, st2, 16, 0, -.22, 0, h); sk.rotation.x = Math.PI / 2; });   // skimmer
+  hang(-.15, h => { box(.18, .26, .004, mat('#e8e2d2', { roughness: 1 }), 0, -.14, 0, h); for (let i = 0; i < 3; i++) box(.18, .012, .005, mat('#c8202f', { roughness: 1 }), 0, -.06 - i * .03, 0, h); });   // tea towel
+  // paper towel roll on the left wall
+  { const pr = new THREE.Group(); pr.position.set(-W / 2 + .14, 1.5, -1.05); det.add(pr); for (const z of [-.14, .14]) box(.06, .03, .01, chrome(), -.03, 0, z, pr); const roll = cyl(.055, .055, .26, mat('#f8f6f0', { roughness: 1 }), 18, 0, 0, 0, pr); roll.rotation.x = Math.PI / 2; box(.002, .16, .22, mat('#f8f6f0', { roughness: 1 }), .055, -.08, 0, pr); }
+  // fire extinguisher (rules are rules)
+  { const fe = new THREE.Group(); fe.position.set(W / 2 - .2, .18, -.7); det.add(fe); cyl(.06, .06, .38, mat('#c41818', { roughness: .35 }), 16, 0, .19, 0, fe); cyl(.03, .04, .05, black(), 10, 0, .41, 0, fe); box(.08, .012, .02, black(), .03, .44, 0, fe); const hs = cyl(.008, .008, .2, black(), 6, .07, .3, 0, fe); hs.rotation.z = .3;
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(.08, .1), new THREE.MeshBasicMaterial({ map: T.labelTexture('FEUER', '#fff', '#c41818', 128, 160, '700 30px Arial') })); fl.position.set(0, .2, .061); fe.add(fl); }
+  mergeLocal(det);
+  // scissors for cutting the dough strand + cutting board
+  box(.22, .014, .12, mat('#e8dcc0', { roughness: .8 }), -2.36, BACK_Y + .052, -.95, g);
+  const scis = scissors(); const scRest = { p: new THREE.Vector3(-2.36, BACK_Y + .066, -.95), r: new THREE.Euler(0, .5, Math.PI / 2) };
+  scis.scale.setScalar(1.3); scis.position.copy(scRest.p); scis.rotation.copy(scRest.r); g.add(scis); scis.traverse(o => { o.userData.station = 'press'; });
+  const strand = doughStrand(); strand.position.set(-2.594, BACK_Y + .045 + .15, BACK_Z); g.add(strand);
   // front counter: pass (serving tray area) and register
   const pass = new THREE.Group(); rbox(1.0, .02, .36, .01, mat('#f4efe0', { roughness: .6 }), 0, .01, 0, pass);
   const passLbl = new THREE.Mesh(new THREE.PlaneGeometry(.5, .08), new THREE.MeshBasicMaterial({ map: T.labelTexture('VÝDEJ', '#c8202f', '#ffffff', 256, 48, '700 30px Fredoka, Arial') })); passLbl.rotation.x = -Math.PI / 2; passLbl.position.set(0, .022, -.13); pass.add(passLbl);
@@ -184,5 +215,5 @@ export function buildStall(scene, ctx){
     const want = door.open ? 1.62 : 0; door.t += (want - door.t) * Math.min(1, dt * 5); door.pivot.rotation.y = door.t;
     door.solid.off = door.t > .6;
   };
-  return { group: g, stations, slotPos, setPosText: t => posObj.userData.anim.setText(t), W, D, sign, door, updateDoor, inside: { x0: -W / 2 + .1, x1: W / 2 - .1, z0: -D / 2 + .1, z1: D / 2 - .1 } };
+  return { group: g, stations, slotPos, tools: { scis, scRest, strand, nozzle: strand.position.clone() }, setPosText: t => posObj.userData.anim.setText(t), W, D, sign, door, updateDoor, inside: { x0: -W / 2 + .1, x1: W / 2 - .1, z0: -D / 2 + .1, z1: D / 2 - .1 } };
 }
