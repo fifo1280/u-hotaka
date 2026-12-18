@@ -2,6 +2,12 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v7.0 – Víc lidí a detailnější postavy
+- **Víc zákazníků** – u stánku můžou čekat až 3 lidé najednou (třetí stojí ve frontě) a chodí častěji (každých 6–11 s místo 10–18 s).
+- **Plnější náměstí** – výchozí hustota davu je 13 chodců na počítači a 7 na mobilu (dřív 9 / 5). Nastavení hustoty se jednou vrátí na výchozí hodnotu, pak jde zase změnit v Nastavení.
+- **Vlasy už nejdou přes oči** – ofina u kudrnatých vlasů (i Hoťákových) a pěšinka „curtains“ sedí na čele nad obočím. Nová pojistka nedovolí, aby jakýkoliv chomáč vlasů zakryl oči.
+- **Detailnější lidé** – vlasy mají chomáčky a pramínky, muži kotlety, pěšinka má vidět rozdělení. Ženy mají řasy, oči jsou víc otevřené a duhovky větší. Prošívané bundy mají švy, bundy mají jezdec zipu a kapsy s klopou, mikiny koncovky šňůrek.
+
 ## v6.9 – Opravy ikon a Indexu
 - **Ikonky přesně na středu** – tlačítka (recepty, pohled, pauza, mluvit, použít) měla od prohlížeče vnitřní okraj, takže na telefonu ujížděla ikona doprava. Teď jsou všechny ikony vycentrované a horní tlačítka jsou na mobilu o kousek větší (lépe se trefují).
 - **Index lidí** – dlouhá jména se zalomí a rozdělí, rarita („LEGENDÁRNÍ“) se vejde, karty jsou na mobilu širší a text už nepřečuhuje.

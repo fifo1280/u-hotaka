@@ -784,7 +784,7 @@ export class Game {
     else { const [sx, sz] = spawnPoint(); c.target = new THREE.Vector3(sx, 0, sz); }
     if (angry){ this.stats.lost++; }
     if (this.chatWith === c) setTimeout(() => this.closeChat(), 1500);
-    this.spawnT = rand(9, 16);
+    this.spawnT = rand(6, 11);
     this.assign(); this.renderOrders(); this.updateHud();
   }
   updateHud(){
@@ -969,9 +969,9 @@ export class Game {
       this.dayT += dt;
       const active = this.customers.filter(c => c.state !== 'leaving').length;
       const more = this.mode === 'sandbox' || this.spawned < this.quota;
-      if (more && active < 2){
+      if (more && active < 3){
         this.spawnT -= dt;
-        if (this.spawnT <= 0){ this.spawnT = rand(10, 18); this.spawnCustomer(); }
+        if (this.spawnT <= 0){ this.spawnT = rand(6, 11); this.spawnCustomer(); }
       }
       if (this.specialsLeft.length && this.stats.served >= this.specialAt * (1 + (2 - this.specialsLeft.length) * .8) && active < 2){
         const s = this.specialsLeft.shift();

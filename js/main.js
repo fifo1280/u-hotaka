@@ -29,7 +29,7 @@ const isPhone = isTouch && Math.min(screen.width, screen.height) < 520;
 { const ob = document.getElementById('objective'); if (ob){ const om = localStorage.getItem('uh_objMini'); if (om === '1' || (om == null && isPhone)) ob.classList.add('mini');
   ob.addEventListener('click', e => { e.stopPropagation(); const m = ob.classList.toggle('mini'); localStorage.setItem('uh_objMini', m ? '1' : '0'); }); } }
 const DEFAULTS = {
-  quality: isTouch ? 'medium' : 'high', res: Math.min(window.devicePixelRatio || 1, 1.5), autoRes: true, shadows: true, bloom: !isTouch, snow: true, crowd: isTouch ? 5 : 9, fov: 68, tod: 'night', fps: false,
+  quality: isTouch ? 'medium' : 'high', res: Math.min(window.devicePixelRatio || 1, 1.5), autoRes: true, shadows: true, bloom: !isTouch, snow: true, crowd: isTouch ? 7 : 13, fov: 68, tod: 'night', fps: false,
   musicVol: .5, sfxVol: .8, voiceVol: 1, tts: 'browser', elKey: '', elModel: 'eleven_multilingual_v2',
   aiOn: true, aiProvider: 'auto', localModel: 'fast', aiLocalAuto: false, puterModel: 'gpt-4o-mini', gpuPref: 'high', aiKey: '', aiModel: 'claude-opus-5-5', langs: ['de', 'pl', 'cs', 'en'],
   difficulty: 'normal', subs: true, hints: true, vibe: true, sens: 1, uiScale: isPhone ? .72 : 1,
@@ -37,7 +37,7 @@ const DEFAULTS = {
 const applyUi = v => { document.documentElement.style.setProperty('--hz', v); const e = document.getElementById('sUiV'); if (e) e.textContent = Math.round(v * 100) + ' %'; };
 const LS_SET = 'uh_settings2';
 const app = window.app = {
-  settings: (() => { const sv = JSON.parse(localStorage.getItem(LS_SET) || '{}'); if (sv.v !== 11){ if (sv.tts === 'puter' || !sv.tts) sv.tts = 'browser'; delete sv.res; delete sv.crowd; delete sv.bloom; delete sv.quality; if (!sv.aiKey || sv.aiProvider !== 'claude'){ delete sv.aiOn; delete sv.aiProvider; } sv.v = 11; } return { ...DEFAULTS, ...sv }; })(),
+  settings: (() => { const sv = JSON.parse(localStorage.getItem(LS_SET) || '{}'); if (sv.v !== 12){ if (sv.tts === 'puter' || !sv.tts) sv.tts = 'browser'; delete sv.res; delete sv.crowd; delete sv.bloom; delete sv.quality; if (!sv.aiKey || sv.aiProvider !== 'claude'){ delete sv.aiOn; delete sv.aiProvider; } sv.v = 12; } return { ...DEFAULTS, ...sv }; })(),
   days: DAYS, colliders: [], save: null, view: 'menu', isTouch,
 };
 applyUi(app.settings.uiScale ?? 1);

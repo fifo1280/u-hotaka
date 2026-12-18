@@ -293,6 +293,12 @@ function buildPerson(L, o = {}){
     B.add(G.box, shade(tc, .9), tw, TF(V(0, 1.06, fz(1.06) + .006), [0, 0, 0], V(.2, .1, .012)));
     for (const s of [-1, 1]) B.add(G.cyl, '#f0f0f0', tw, TF(V(s * .035, 1.36, fz(1.36) + .01), [0, 0, 0], V(.004, .12, .004)));
   }
+  // stitched quilting, zipper pull, pockets, drawstring tips
+  const ringAt = (y, col, h = .005) => { const r = fz(y) / (.66 * W) + .003; B.add(lathe([[0, y], [r, y], [r, y + h], [0, y + h]], 1.0 * W, .665 * W, 24), col, tw); };
+  if (top.type === 'puffer' || top.type === 'ski') for (const y of [1.05, 1.15, 1.25, 1.35]) if (y > hem + .03) ringAt(y, shade(tc, .74));
+  if (['puffer', 'ski', 'parka', 'track', 'vest', 'bomber'].includes(top.type)) B.add(G.box, '#c8ccd2', tw, TF(V(.006, 1.42, fz(1.42) + .01), [0, 0, 0], V(.008, .022, .004)));
+  if (['puffer', 'parka', 'coat', 'bomber', 'ski', 'wool'].includes(top.type)) for (const sd of [-1, 1]){ const y = Math.max(hem + .07, 1.1); B.add(G.box, shade(tc, .8), tw, TF(V(sd * .085, y, fz(y) + .006), [0, sd * .35, 0], V(.07, .008, .012))); B.add(G.box, shade(tc, .62), tw, TF(V(sd * .085, y - .035, fz(y - .035) + .004), [0, sd * .35, 0], V(.004, .06, .006))); }
+  if (top.type === 'hoodie') for (const sd of [-1, 1]) B.add(G.cyl, '#d8d8d8', tw, TF(V(sd * .035, 1.297, fz(1.3) + .012), [0, 0, 0], V(.006, .014, .006)));
   if (top.type === 'track') for (const s of [-1, 1]) B.add(G.box, tc2, tw, TF(V(s * .1, 1.2, fz(1.2) + .003), [0, 0, 0], V(.012, .5, .006)));
   if (o.apron){
     B.defTile = LOGOS.linen;
@@ -359,16 +365,17 @@ function buildPerson(L, o = {}){
   for (const s of [-1, 1]) B.add(G.sph, shade(skin, .55), head, TF(V(s * .006 * ns, 1.604, nz + .007), [0, 0, 0], V(.003, .002, .003)));
   for (const s of [-1, 1]) B.add(G.sph, mix(skin, '#e07a7a', F || child ? .22 : .1), head, TF(V(s * .052, 1.618, .072), [0, s * .5, 0], V(.026, .02, .012)));
   if (L.freckles) for (let i = 0; i < 14; i++){ const s = i % 2 ? 1 : -1; B.add(G.sphLo, shade(skin, .72), head, TF(V(s * (.018 + Math.random() * .04), 1.628 + Math.random() * .016, .086 + Math.random() * .006), [0, 0, 0], V(.0022, .0022, .0015))); }
-  const lg = new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI * .36);
+  const lg = new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI * .29);
   for (const [s, lid, brow] of [[1, 'lidL', 'browL'], [-1, 'lidR', 'browR']]){
     const ex = s * .035, ey = 1.672, ez = .093;
     B.add(G.sph, shade(skin, .86), head, TF(V(ex, ey + .002, ez - .006), [0, 0, 0], V(.021, .015, .01)));
     B.add(G.sph, '#f6f3ee', head, TF(V(ex, ey, ez), [0, 0, 0], V(.0145, .0125, .0125)));
-    B.add(G.circ, L.eyes, head, TF(V(ex, ey - .0005, ez + .0124), [0, 0, 0], V(.0078, .0078, 1)));
-    B.add(G.circ, '#0b0908', head, TF(V(ex, ey - .0005, ez + .0126), [0, 0, 0], V(.0038, .0038, 1)));
+    B.add(G.circ, L.eyes, head, TF(V(ex, ey - .0008, ez + .0124), [0, 0, 0], V(.0086, .0086, 1)));
+    B.add(G.circ, '#0b0908', head, TF(V(ex, ey - .0008, ez + .0126), [0, 0, 0], V(.0042, .0042, 1)));
     B.add(G.circ, '#ffffff', head, TF(V(ex + .003, ey + .003, ez + .0128), [0, 0, 0], V(.0016, .0016, 1)));
     B.add(lg, shade(skin, .97), BI[lid], TF(V(ex, ey, ez), [0, 0, 0], V(.0165, .0145, .0145)));
-    B.add(G.tor, '#1a1210', BI[lid], TF(V(ex, ey + .0085, ez + .0075), [-.9, 0, 0], V(.0105, .0085, .02)));
+    B.add(G.tor, '#1a1210', BI[lid], TF(V(ex, ey + .0095, ez + .0065), [-.9, 0, 0], V(.0105, .0085, .02)));
+    if (F && !child) for (let k = 0; k < 3; k++) B.add(G.cone, '#120c0a', BI[lid], TF(V(ex + s * (.004 + k * .0045), ey + .011 - k * .0012, ez + .009), [-.5, 0, -s * (.5 + k * .35)], V(.0012, .006, .0012)));
     const bc = L.age === 'senior' ? '#b8b2a8' : shade(L.hair.color, .85);
     B.add(G.cap, bc, BI[brow], TF(V(s * .037, 1.708, .102), [0, 0, Math.PI / 2 + s * .12], V(.0062 * (F ? .75 : 1.1), .02, .005)));
   }
@@ -461,14 +468,18 @@ function hair(B, L, HC, HR, headDeform){
     if (v.y < lim) v.y = lim + (v.y - lim) * .05;
     const n = Math.sin(v.x * 23) * Math.cos(v.z * 19) * Math.sin(v.y * 17); v.multiplyScalar(1 + n * noise);
     headDeform(v); } });
-  const clump = (d, r, col, out) => B.add(G.sphLo, col, head, TF(V(HC.x + d.x * HR * out * .93, HC.y + d.y * HR * out * 1.12, HC.z + d.z * HR * out * 1.05), [Math.random(), Math.random(), 0], V(r, r * (.8 + Math.random() * .4), r)), { jit: .25 });
+  // keeps every hair piece off the eyes/brows (face window in front of the head)
+  const offFace = (x, y, z, r) => !(Math.abs(x) < .085 && z + r > .04 && y - r < 1.718);
+  const clump = (d, r, col, out) => { const x = HC.x + d.x * HR * out * .93, y = HC.y + d.y * HR * out * 1.12, z = HC.z + d.z * HR * out * 1.05; if (!offFace(x, y, z, r)) return; B.add(G.sphLo, col, head, TF(V(x, y, z), [Math.random(), Math.random(), 0], V(r, r * (.8 + Math.random() * .4), r)), { jit: .25 }); };
+  const tufts = (n, col) => { for (let i = 0; i < n; i++){ const a = Math.random() * Math.PI * 2, y = .35 + Math.random() * .6, r = Math.sqrt(1 - y * y); const d = V(Math.cos(a) * r, y, Math.sin(a) * r); if (d.z > .2 && d.y < .8) d.z = -Math.abs(d.z); clump(d, .012 + Math.random() * .008, chance(.5) ? dk : lt, 1.02); } };
+  const sideburns = () => { if (L.female) return; for (const sd of [-1, 1]) B.add(G.box, dk, head, TF(V(sd * HR * .94, 1.655, .03), [0, sd * .3, 0], V(.008, .04, .016)), { jit: .1 }); };
   switch (s){
     case 'buzz': cap(1.015, .2, .3, .005); break;
-    case 'short': cap(1.04, .1); B.add(G.sph, c, head, TF(V(0, HC.y + .075, .05), [-.4, 0, 0], V(.07, .03, .05)), { jit: .3 }); break;
-    case 'fade': cap(1.012, .05, .3, .004); B.add(G.sph, c, head, TF(V(0, HC.y + .07, .0), [-.15, 0, 0], V(.085, .05, .1)), { jit: .3, deform: v => { v.multiplyScalar(1 + Math.sin(v.x * 30) * .05); } }); break;
-    case 'quiff': cap(1.03, .1); B.add(G.sph, c, head, TF(V(0, HC.y + .1, .06), [-.8, 0, 0], V(.055, .035, .05)), { jit: .3 }); B.add(G.sph, lt, head, TF(V(0, HC.y + .09, .02), [0, 0, 0], V(.07, .04, .07)), { jit: .3 }); break;
-    case 'sidepart': cap(1.045, .08); B.add(G.sph, c, head, TF(V(-.025, HC.y + .075, .055), [-.3, 0, .35], V(.075, .028, .05)), { jit: .3 }); break;
-    case 'curtains': cap(1.05, .05); for (const sd of [-1, 1]) B.add(G.sph, c, head, TF(V(sd * .04, HC.y + .045, .085), [-.6, 0, sd * .6], V(.05, .018, .035)), { jit: .3 }); break;
+    case 'short': cap(1.04, .1); tufts(10, c); sideburns(); B.add(G.sph, c, head, TF(V(0, HC.y + .075, .05), [-.4, 0, 0], V(.07, .03, .05)), { jit: .3 }); break;
+    case 'fade': cap(1.012, .05, .3, .004); sideburns(); B.add(G.sph, c, head, TF(V(0, HC.y + .07, .0), [-.15, 0, 0], V(.085, .05, .1)), { jit: .3, deform: v => { v.multiplyScalar(1 + Math.sin(v.x * 30) * .05); } }); break;
+    case 'quiff': cap(1.03, .1); sideburns(); B.add(G.sph, c, head, TF(V(0, HC.y + .1, .06), [-.8, 0, 0], V(.055, .035, .05)), { jit: .3 }); B.add(G.sph, lt, head, TF(V(0, HC.y + .09, .02), [0, 0, 0], V(.07, .04, .07)), { jit: .3 }); break;
+    case 'sidepart': cap(1.045, .08); B.add(G.sph, c, head, TF(V(-.025, HC.y + .085, .05), [-.3, 0, .25], V(.075, .026, .05)), { jit: .3 }); B.add(G.box, shade(c, .55), head, TF(V(.03, HC.y + .1, .02), [-.5, 0, 0], V(.003, .004, .07))); tufts(8, c); sideburns(); break;
+    case 'curtains': cap(1.05, .05); for (const sd of [-1, 1]) B.add(G.sph, c, head, TF(V(sd * .052, HC.y + .078, .078), [-.6, 0, sd * .45], V(.048, .016, .034)), { jit: .3 }); tufts(10, c); sideburns(); break;
     case 'curly': {
       cap(1.06, .02, .3, .06);
       const n = 76;
@@ -479,13 +490,13 @@ function hair(B, L, HC, HR, headDeform){
         if (d.y < .62 && d.z > .35) continue;
         clump(d, .019 + Math.random() * .014, chance(.3) ? lt : chance(.4) ? dk : c, 1.13 + Math.random() * .12);
       }
-      for (let i = 0; i < 9; i++){ const x = -.06 + i * .015; B.add(G.sphLo, chance(.5) ? c : lt, head, TF(V(x, HC.y + .055 - Math.abs(x) * .3 - Math.random() * .02, .1 - Math.abs(x) * .25), [0, 0, 0], V(.016, .021, .014)), { jit: .25 }); }
+      for (let i = 0; i < 9; i++){ const x = -.06 + i * .015; B.add(G.sphLo, chance(.5) ? c : lt, head, TF(V(x, HC.y + .088 - Math.abs(x) * .2 - Math.random() * .008, .088 - Math.abs(x) * .25), [0, 0, 0], V(.014, .016, .013)), { jit: .2 }); }   // fringe sits on the forehead, above the brows
       break;
     }
     case 'afro': cap(1.05, .0); B.add(G.sph, c, head, TF(V(0, HC.y + .035, -.015), [0, 0, 0], V(.165, .16, .16)), { jit: .3, deform: v => v.multiplyScalar(1 + Math.sin(v.x * 40) * Math.sin(v.y * 37) * .04) }); break;
     case 'mullet': cap(1.04, .05); B.add(G.cap, c, head, TF(V(0, HC.y - .08, -.075), [.2, 0, 0], V(.06, .06, .035)), { jit: .3 }); break;
     default: {
-      cap(1.06, -.05, .25, s === 'wavy' ? .06 : .025);
+      cap(1.06, -.05, .25, s === 'wavy' ? .06 : .025); tufts(8, c);
       if (s === 'long' || s === 'wavy'){
         B.add(G.sph, c, head, TF(V(0, HC.y - .08, -.05), [0, 0, 0], V(.11, .17, .075)), { jit: .3, deform: v => { if (v.z > .4) v.z = .4; v.x *= 1 + Math.sin(v.y * (s === 'wavy' ? 14 : 6)) * .08; } });
         for (const sd of [-1, 1]) B.add(G.cap, s === 'wavy' ? lt : c, head, TF(V(sd * .085, HC.y - .07, .01), [.05, 0, sd * .05], V(.025, .09, .03)), { jit: .3 });
