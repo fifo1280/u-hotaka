@@ -29,7 +29,7 @@ function tex(c, srgb = true, rep){
 // ---------- real photo textures (assets/tex) ----------
 export const PH = {};
 export function loadPhotos(){
-  return Promise.all(['wood', 'cobble', 'spruce', 'snow', 'plaster', 'stone', 'fire', 'oil', 'churros', 'hairg', 'linenG', 'leatherG', 'knitG', 'slate', 'steel', 'canvas', 'wetcobble', 'poff', 'krapfen', 'choco', 'sugar', 'tiles', 'paintwood', 'roof', 'cardboard', 'window', 'denimG', 'nylonG', 'furG'].map(n => new Promise(res => { const i = new Image(); i.onload = () => { PH[n] = i; res(); }; i.onerror = () => res(); i.src = `assets/tex/${n}.jpg`; })));
+  return Promise.all(['wood', 'cobble', 'spruce', 'snow', 'plaster', 'stone', 'fire', 'oil', 'churros', 'hairg', 'linenG', 'leatherG', 'knitG', 'slate', 'steel', 'canvas', 'wetcobble', 'poff', 'krapfen', 'choco', 'sugar', 'tiles', 'paintwood', 'roof', 'cardboard', 'window', 'denimG', 'nylonG', 'furG', 'dip_schoko', 'dip_weiss', 'dip_nutella', 'dip_oreo', 'dip_karamell', 'potsteel'].map(n => new Promise(res => { const i = new Image(); i.onload = () => { PH[n] = i; res(); }; i.onerror = () => res(); i.src = `assets/tex/${n}.jpg`; })));
 }
 function photoTex(name, rep, { srgb = true, mirror = false, gray = false } = {}){
   const im = PH[name]; if (!im) return null;
@@ -51,6 +51,8 @@ export const wetCobblePhoto = rep => photoTex('wetcobble', rep);
 export const foodPhoto = (n, rep) => photoTex(n, rep, { mirror: true });
 export const churrosPhoto = rep => photoTex('churros', rep);
 export const tilePhoto = rep => photoTex('tiles', rep);
+export const dipPhoto = (n, rep = [1, 1]) => photoTex('dip_' + n, rep);
+export const potPhoto = rep => photoTex('potsteel', rep);
 export const roofPhoto = rep => photoTex('roof', rep);
 // kraft-paper label (paper cones / bags) — falls back to a plain label
 export function kraftLabel(text, fg = '#b0182a'){

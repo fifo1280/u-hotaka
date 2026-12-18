@@ -2,6 +2,13 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v7.9
+- Misky s dipy:
+  - Mají fototextury od Gemini: tmavá a bílá čokoláda, Nutella, Oreo krém s drobky a karamel.
+  - Obal je z kartáčované nerezi místo bílého plastu.
+  - Hladina dipu je zvednutá k okraji, dřív ji zakrývalo vnitřní víčko.
+- Tmavé dřevo stánku je výrazně světlejší a v noci jemně prosvětlené, už není černé.
+
 ## v7.8
 - Oranžová prkna ve stánku mají skutečnou šířku (~13 cm), nejsou roztažená. Každá stěna má opakování textury podle svého rozměru.
 - Chodci už neprocházejí stromy ani stánky:

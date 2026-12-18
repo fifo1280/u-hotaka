@@ -14,9 +14,9 @@ export function buildStall(scene, ctx){
   const g = new THREE.Group(); scene.add(g);
   const W = 6.4, D = 3, EAVE = 2.62;
   const BACK_Y = .95, BACK_Z = -1.17, FRONT_Y = 1.06;
-  const dark = new THREE.MeshStandardMaterial({ map: ctx.woodDark, color: '#8a5a40', roughness: .8 });
-  const darker = new THREE.MeshStandardMaterial({ map: ctx.woodDark, color: '#5a4034', roughness: .75 });
-  const maroon = mat('#4a2a26', { roughness: .8 });
+  const dark = new THREE.MeshStandardMaterial({ map: ctx.woodLight || ctx.woodDark, color: '#b8805c', roughness: .8, emissive: '#5a3a26', emissiveIntensity: .35 }); dark.emissiveMap = dark.map;   // v7.9: lighter, it read as black at night
+  const darker = new THREE.MeshStandardMaterial({ map: ctx.woodLight || ctx.woodDark, color: '#8e6248', roughness: .75, emissive: '#4a2e1e', emissiveIntensity: .35 }); darker.emissiveMap = darker.map;
+  const maroon = mat('#6e4038', { roughness: .8 }); maroon.emissive = new THREE.Color('#3a1e18'); maroon.emissiveIntensity = .4;
   const PL = .95, wallH = EAVE - .2;   // the plank photo covers ~0.95 m (7 planks of ~13 cm)
   const orangeMap = T.paintedPlanks('#f6a24a', [3, 1], [(W - .2) / PL, wallH / PL]);
   const orange = new THREE.MeshStandardMaterial({ map: orangeMap, color: '#ffffff', emissive: '#e8742a', emissiveMap: orangeMap, emissiveIntensity: .3, roughness: .85 });

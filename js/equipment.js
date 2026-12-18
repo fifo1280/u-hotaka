@@ -183,16 +183,19 @@ export function coneDipStation(){
   rbox(.3, .03, .17, .008, brushed(), -.19, .015, 0, g);
   const cones = new THREE.Group(); g.add(cones);
   for (let i = 0; i < 5; i++){ const c = paperCone(); c.position.set(-.29 + i * .05, .03, 0); c.rotation.x = .08; cones.add(c); }
+  const pm = T.potPhoto([3, 1]);   // brushed stainless bain-marie pots
+  const potMat = pm ? new THREE.MeshStandardMaterial({ map: pm, color: '#d8dce0', metalness: .55, roughness: .38 }) : chrome();
   const dips = [['#3a1a0a', 'SCHOKO'], ['#f2e6c8', 'WEISS'], ['#5a2e12', 'NUTELLA'], ['#2a2a2a', 'OREO'], ['#c87a20', 'KARAMELL']];
   rbox(.34, .02, .22, .006, brushed(), .13, .01, .0, g);
   const spoons = new THREE.Group(); g.add(spoons);
   dips.forEach(([c, n], i) => {
     const x = .0 + (i % 3) * .105 + (i < 3 ? 0 : .05), z = i < 3 ? -.05 : .06;
-    const pot = lathe([[.0, 0], [.034, 0], [.04, .02], [.042, .075], [.044, .08], [.038, .078], [.0, .07]], chrome(), 20); pot.position.set(x + .03, .02, z); pot.castShadow = true; g.add(pot);
-    disc(.038, new THREE.MeshStandardMaterial({ color: c, roughness: .18, metalness: .1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), x + .03, .088, z, g);
+    const pot = lathe([[.0, 0], [.034, 0], [.04, .02], [.042, .075], [.044, .08], [.038, .078], [.0, .07]], potMat, 20); pot.position.set(x + .03, .02, z); pot.castShadow = true; g.add(pot);
+    const dm = T.dipPhoto(n.toLowerCase());
+    disc(.0395, new THREE.MeshStandardMaterial({ color: dm ? '#ffffff' : c, map: dm, roughness: .22, metalness: .05, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), x + .03, .0995, z, g);
     const sp = new THREE.Group(); sp.position.set(x + .06, .1, z); sp.rotation.z = .35; spoons.add(sp);   // ladle resting on the rim
     box(.005, .09, .005, steel(), 0, .02, 0, sp); const bowl = new THREE.Mesh(new THREE.SphereGeometry(.012, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), steel()); bowl.position.y = -.025; sp.add(bowl);
-    if (i === 3) for (let k = 0; k < 8; k++){ const cr = new THREE.Mesh(new THREE.BoxGeometry(.008, .004, .008), mat('#f4f4f4')); cr.position.set(x + .03 + (Math.random() - .5) * .05, .087, z + (Math.random() - .5) * .05); g.add(cr); }
+    if (i === 3 && !dm) for (let k = 0; k < 8; k++){ const cr = new THREE.Mesh(new THREE.BoxGeometry(.008, .004, .008), mat('#f4f4f4')); cr.position.set(x + .03 + (Math.random() - .5) * .05, .1, z + (Math.random() - .5) * .05); g.add(cr); }
   });
   g.userData.anim = { cones, spoons };
   return g;
