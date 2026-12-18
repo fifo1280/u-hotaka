@@ -2,6 +2,11 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v9.2
+- **Záda místo předku**: když se k tobě někdo otočí zády, už nevidíš jeho obličej – vzadu má hlavu v barvě vlasů / čepice (dlouhé vlasy splývají přes ramena) a bundu bez zipu, log a rukou
+- Mezi předkem a zadem postavy už není mezera – okraje se spojují
+- Parta: hlava z fotky plynule navazuje na krk (krk má barvu jejich kůže, světlo hlavy sladěné s tělem, zmizely zbytky oblečení a vousů z původních fotek)
+
 ## v9.1
 - **Parta z tvých fotek**: Calin, Ace, Bryce a Ben jsou teď fotkové postavy s obličeji z tvých fotek – Calin v černé péřovce, Ace v kožené bundě s kloboukem, Bryce v péřovce s kšiltovkou, Ben v tmavomodrém bomberu
 - Jejich fotky dostanou jen oni, nikdo jiný z davu je mít nemůže

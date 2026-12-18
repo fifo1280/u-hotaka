@@ -808,9 +808,9 @@ export const PEOPLE = { data: null, tex: [], geo: [], used: [] };
 const NO_MIRROR = new Set(['man_puffer_black', 'man_northface_style', 'woman_ski_jacket', 'woman_senior_coat']);
 export async function loadPeople(){
   try {
-    const data = await fetch('assets/people/people.json?v=2').then(r => r.json());
+    const data = await fetch('assets/people/people.json?v=3').then(r => r.json());
     const ld = new THREE.TextureLoader();
-    PEOPLE.tex = await Promise.all(data.map(p => new Promise(res => ld.load(`assets/people/${p.k}.webp?v=1`, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; res(t); }, undefined, () => res(null)))));
+    PEOPLE.tex = await Promise.all(data.map(p => new Promise(res => ld.load(`assets/people/${p.k}.webp?v=2`, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; res(t); }, undefined, () => res(null)))));
     if (PEOPLE.tex.some(t => !t)) throw new Error('missing photo');
     PEOPLE.data = data; PEOPLE.used = data.map(() => 0);
   } catch (e){ console.warn('people photos unavailable', e); PEOPLE.data = null; }
@@ -828,14 +828,15 @@ export function pickPerson(o = {}){
 }
 function personGeo(i){
   if (PEOPLE.geo[i]) return PEOPLE.geo[i];
-  const p = PEOPLE.data[i], { gx, gy, w, h } = p, cap = .115 * Math.min(1.1, h / 1.75 + .15);
+  const p = PEOPLE.data[i], { gx, gy, w, h } = p, cell = h / gy, cap = .115 * Math.min(1.1, h / 1.75 + .15);
   const pos = [], uv = [], back = [], idx = [];
   for (const side of [1, -1]){
     const o = pos.length / 3;
     for (let j = 0; j <= gy; j++) for (let k = 0; k <= gx; k++){
       const d = p.d[j * (gx + 1) + k], u = k / gx, v = 1 - j / gy;
       // rounded profile: depth grows with the distance from the outline, capped like a real torso
-      let z = cap * Math.sin(Math.min(1, d / cap) * Math.PI / 2);
+      const dd = Math.max(0, d - cell * .75);
+      let z = cap * Math.sin(Math.min(1, dd / cap) * Math.PI / 2);
       const hy = v; if (hy > .86) z *= .8;                      // the head is a bit flatter than the body
       pos.push((u - .5) * w, v * h, side * z * (side > 0 ? 1 : .8)); uv.push(u, v); back.push(side < 0 ? 1 : 0);
     }
@@ -869,11 +870,19 @@ const PERSON_VS = `
 function personMats(tex, U){
   const hook = sh => {
     Object.assign(sh.uniforms, U);
-    sh.vertexShader = 'uniform float uH, uW, uPh, uWalk, uBreath, uNod, uTilt, uSway, uLean;\nattribute float aBack;\nvarying float vBack;\nvarying float vHy;\n' +
-      sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + PERSON_VS + 'vBack = aBack; vHy = hy;');
-    sh.fragmentShader = 'varying float vBack;\nvarying float vHy;\n' + sh.fragmentShader.replace('#include <map_fragment>',
-      `#include <map_fragment>
-      if (vBack > .5){ float l = dot(diffuseColor.rgb, vec3(.3, .59, .11)); diffuseColor.rgb = mix(diffuseColor.rgb * .62, vec3(l * .3), smoothstep(.84, .9, vHy) * .85); }`);
+    sh.vertexShader = 'uniform float uH, uW, uPh, uWalk, uBreath, uNod, uTilt, uSway, uLean;\nattribute float aBack;\nvarying float vBack;\nvarying float vHy;\nvarying float vX;\n' +
+      sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + PERSON_VS + 'vBack = aBack; vHy = hy; vX = position.x;');
+    sh.fragmentShader = 'uniform float uNeck, uLong, uW2;\nuniform vec3 uHair;\nvarying float vBack;\nvarying float vHy;\nvarying float vX;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+      `vec4 sampledDiffuseColor = texture2D( map, vMapUv );
+      if (vBack > .5){
+        // from behind: the clothes without their front details (zips, logos, hands), the head covered by hair / hat
+        sampledDiffuseColor.rgb = texture2D( map, vMapUv, 3.2 ).rgb * .8;
+        float hd = smoothstep(uNeck - .012, uNeck + .01, vHy);
+        float lng = uLong > 0. ? smoothstep(uNeck - uLong, uNeck - uLong + .03, vHy) * (1. - smoothstep(.13, .19, abs(vX) / uW2)) : 0.;
+        float n = .9 + .1 * sin(vMapUv.x * 230.) * sin(vMapUv.y * 410. + vMapUv.x * 50.);
+        sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb, uHair * n, max(hd, lng));
+      }
+      diffuseColor *= sampledDiffuseColor;`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (vBack > .5) totalEmissiveRadiance *= .25;');
   };
   const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: .5, roughness: .88, metalness: 0, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: .12 });
   m.onBeforeCompile = hook; m.customProgramCacheKey = () => 'person';
@@ -888,7 +897,7 @@ class PhotoPerson {
     this.look = L; this.name = opts.name || ''; this.photo = true;
     L.female = !!p.f; L.age = p.a;
     const sc = L.pscale || (.96 + Math.random() * .08);
-    this.U = { uH: { value: p.h }, uW: { value: p.w }, uPh: { value: 0 }, uWalk: { value: 0 }, uBreath: { value: 0 }, uNod: { value: 0 }, uTilt: { value: 0 }, uSway: { value: 0 }, uLean: { value: 0 } };
+    this.U = { uH: { value: p.h }, uW: { value: p.w }, uPh: { value: 0 }, uWalk: { value: 0 }, uBreath: { value: 0 }, uNod: { value: 0 }, uTilt: { value: 0 }, uSway: { value: 0 }, uLean: { value: 0 }, uNeck: { value: p.nk || .87 }, uLong: { value: p.lh || 0 }, uW2: { value: p.w }, uHair: { value: new THREE.Color(p.hc || '#2a2420') } };
     const [m, dm] = personMats(PEOPLE.tex[L.decal], this.U);
     const mesh = this.mesh = new THREE.Mesh(personGeo(L.decal), m); mesh.customDepthMaterial = dm; mesh.frustumCulled = true;
     if (L.mirror) mesh.scale.x = -1;
