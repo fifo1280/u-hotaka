@@ -46,20 +46,58 @@ export const Auth = {
   },
   guest(){ this.user = { uid: 'guest', name: 'Host', email: '' }; localStorage.setItem(LS_SESSION, JSON.stringify(this.user)); },
   async logout(){ if (this.cloud && fb) await fb.A.signOut(fb.auth); this.user = null; localStorage.removeItem(LS_SESSION); },
+  // merge two saves: index = union (max count), story = furthest evening, contacts = union, rest from the newer one
+  merge(a, b){
+    if (!a) return b || null; if (!b) return a;
+    const nw = (a.updated || 0) >= (b.updated || 0) ? a : b, old = nw === a ? b : a;
+    const r = { ...old, ...nw };
+    r.index = { ...(old.index || {}) };
+    for (const [k, v] of Object.entries(nw.index || {})){ const p = r.index[k]; r.index[k] = p ? { n: Math.max(p.n || 0, v.n || 0), first: Math.min(p.first || Infinity, v.first || Infinity) } : v; }
+    const sa = a.story || { day: 0 }, sb = b.story || { day: 0 };
+    r.story = { ...sa, ...sb, day: Math.max(sa.day || 0, sb.day || 0), done: !!(sa.done || sb.done) };
+    const seen = new Set();
+    r.contacts = [...(a.contacts || []), ...(b.contacts || [])].filter(c => { const k = c.t + '|' + c.name; if (seen.has(k)) return false; seen.add(k); return true; }).sort((x, y) => x.t - y.t);
+    r.updated = Math.max(a.updated || 0, b.updated || 0);
+    return r;
+  },
+  status: { state: 'local', at: 0, err: '' },   // local | saving | cloud | error
+  onStatus: null,
+  _st(state, err = ''){ this.status = { state, at: Date.now(), err }; this.onStatus?.(this.status); },
+  isCloudUser(){ return !!(this.cloud && fb && this.user && this.user.uid !== 'guest' && fb.auth.currentUser); },
   async load(){
     if (!this.user) return null;
     const local = JSON.parse(localStorage.getItem(LS_SAVE + this.user.uid) || 'null');
-    if (this.cloud && fb && this.user.uid !== 'guest'){
-      try { const d = await fb.F.getDoc(fb.F.doc(fb.db, 'saves', this.user.uid)); if (d.exists()){ const remote = d.data(); if (!local || (remote.updated || 0) >= (local.updated || 0)) return remote; } } catch (e){ console.warn(e); }
+    if (this.isCloudUser()){
+      try {
+        const d = await fb.F.getDoc(fb.F.doc(fb.db, 'saves', this.user.uid));
+        const merged = this.merge(local, d.exists() ? d.data() : null);
+        if (merged){ localStorage.setItem(LS_SAVE + this.user.uid, JSON.stringify(merged)); if (!d.exists() || JSON.stringify(d.data()) !== JSON.stringify(merged)) this._push(merged); else this._st('cloud'); }
+        return merged;
+      } catch (e){ console.warn(e); this._st('error', e.code || e.message); }
     }
     return local;
   },
-  _t: 0,
-  save(data){
+  // a guest's progress is carried over into the account on login / registration
+  adoptGuest(save){
+    const g = JSON.parse(localStorage.getItem(LS_SAVE + 'guest') || 'null'); if (!g || !this.user || this.user.uid === 'guest') return save;
+    const m = this.merge(save, g); localStorage.removeItem(LS_SAVE + 'guest'); return m;
+  },
+  _t: 0, _pending: null,
+  _push(data){
+    this._pending = null; clearTimeout(this._t); this._st('saving');
+    return fb.F.setDoc(fb.F.doc(fb.db, 'saves', this.user.uid), JSON.parse(JSON.stringify(data)))
+      .then(() => this._st('cloud'))
+      .catch(e => { console.warn(e); this._st('error', e.code || e.message); });
+  },
+  save(data, now = false){
     if (!this.user) return; data.updated = Date.now();
     localStorage.setItem(LS_SAVE + this.user.uid, JSON.stringify(data));
-    if (this.cloud && fb && this.user.uid !== 'guest'){ clearTimeout(this._t); this._t = setTimeout(() => fb.F.setDoc(fb.F.doc(fb.db, 'saves', this.user.uid), JSON.parse(JSON.stringify(data))).catch(console.warn), 1500); }
+    if (!this.isCloudUser()) return this._st('local');
+    this._pending = data; clearTimeout(this._t);
+    if (now) return this._push(data);
+    this._st('saving'); this._t = setTimeout(() => this._pending && this._push(this._pending), 800);
   },
+  flush(){ if (this._pending && this.isCloudUser()) this._push(this._pending); },
   exportCode(data){ return btoa(unescape(encodeURIComponent(JSON.stringify(data)))); },
   importCode(code){ return JSON.parse(decodeURIComponent(escape(atob(code.trim())))); },
 };

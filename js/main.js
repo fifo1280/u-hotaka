@@ -402,10 +402,21 @@ function enterMenu(){
   unlockPtr(); syncLockHint();
   hotak.group.visible = true; hotak.group.position.set(-1.2, .18, .4); hotak.group.rotation.y = 0; hotak.walk = 0; dawid.group.position.set(2.85, .18, .35); dawid.group.rotation.y = 0;
   { const nm = String(Auth.user?.name || 'Host').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-    $('menuUser').innerHTML = `${ic('user')}<span><b>${nm}</b><small>${Auth.user && Auth.user.uid !== 'guest' ? 'Uloženo do účtu' : 'Hraješ jako host'}</small></span>`;
+    $('menuUser').innerHTML = `${ic('user')}<span><b>${nm}</b><small>${cloudLine()}</small></span>`; $('btnLogout').querySelector('span').textContent = Auth.user?.uid === 'guest' ? 'Přihlásit' : 'Odhlásit';
     const d = app.save?.story?.day; $('mmStoryInfo').textContent = d ? `Pokračovat · večer ${Math.min(5, d + 1)} z 5` : 'Pět večerů u stánku s tátou'; }
 }
-app.persist = () => { if (!app.save) app.save = {}; app.save.money = game.money; app.save.rep = game.rep; Auth.save(app.save); };
+app.persist = (now = false) => { if (!app.save) app.save = {}; app.save.money = game.money; app.save.rep = game.rep; Auth.save(app.save, now); };
+// send a pending cloud save right away when the app is closed or sent to the background (phones!)
+addEventListener('pagehide', () => Auth.flush());
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState === 'hidden'){ if (app.save && app.view === 'game') app.persist(true); else Auth.flush(); }
+  else if (app.view === 'menu' && Auth.isCloudUser()){ const s = await Auth.load(); if (s){ app.save = s; enterMenu(); } }   // progress from another device
+});
+const cloudLine = () => { const u = Auth.user; if (!u) return ''; if (u.uid === 'guest') return 'Postup jen v tomto zařízení';
+  if (!Auth.cloud) return 'Lokální účet · jen v tomto zařízení';
+  const st = Auth.status; const t = st.at ? new Date(st.at).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' }) : '';
+  return st.state === 'cloud' ? `Uloženo v cloudu ${t}` : st.state === 'saving' ? 'Ukládám do cloudu…' : st.state === 'error' ? `Cloud nedostupný (${st.err || 'chyba'}) – uloženo v zařízení` : 'Účet v cloudu'; };
+Auth.onStatus = st => { const el = document.querySelector('#menuUser small'); if (el) el.textContent = cloudLine(); if (st.state === 'error' && !app._cloudErrShown){ app._cloudErrShown = true; app.toast?.('Cloud: uložení selhalo, postup je zatím v zařízení', 'bad'); } };
 
 async function startStory(){
   const s = app.save.story || (app.save.story = { day: 0 });
@@ -497,8 +508,8 @@ app.endDay = () => {
   $('mMenu').onclick = enterMenu;
   $('mNext').onclick = async () => {
     if (!story) return enterMenu();
-    app.save.story.day++; Auth.save(app.save); await cutscene(day.outro);
-    if (app.save.story.day >= DAYS.length){ app.save.story.done = true; Auth.save(app.save); return enterMenu(); }
+    app.save.story.day++; Auth.save(app.save, true); await cutscene(day.outro);
+    if (app.save.story.day >= DAYS.length){ app.save.story.done = true; Auth.save(app.save, true); return enterMenu(); }
     startStory();
   };
 };
@@ -569,7 +580,7 @@ $('authForm').onsubmit = async e => {
 };
 $('guestBtn').onclick = async () => { Auth.guest(); await afterLogin(); };
 $('btnLogout').onclick = async () => { await Auth.logout(); app.save = null; show('auth'); };
-async function afterLogin(){ app.save = (await Auth.load()) || { story: { day: 0 }, money: 0, rep: 50 }; Audio.init(); Audio.setVolumes(app.settings); enterMenu(); }
+async function afterLogin(){ app.save = Auth.adoptGuest(await Auth.load()) || { story: { day: 0 }, money: 0, rep: 50 }; if (Auth.isCloudUser()) Auth.save(app.save, true); Audio.init(); Audio.setVolumes(app.settings); enterMenu(); }
 
 // ---------- menu buttons ----------
 $('btnStory').onclick = () => { Audio.init(); Audio.resume(); Audio.setVolumes(app.settings); startStory(); };

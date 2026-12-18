@@ -2,6 +2,14 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v6.6 – Spolehlivé ukládání do cloudu
+
+- **Index lidí a postup v příběhu se ukládají do cloudu hned** (nový zákazník v Indexu, dokončený večer). Ostatní změny do 1 s.
+- Když zavřeš nebo přepneš aplikaci (hlavně na mobilu), rozepsané uložení se odešle okamžitě – dřív se mohlo ztratit.
+- **Více zařízení:** postup se slučuje – Index se sečte, v příběhu platí nejdál dohraný večer. Po návratu do hry v menu se načte postup z jiného zařízení.
+- **Hrál jsi jako host?** Po přihlášení nebo registraci se postup hosta automaticky přenese do účtu.
+- V menu pod jménem je vidět stav: „Uloženo v cloudu 21:34“, „Ukládám…“, nebo proč cloud nejde. Host vidí, že postup je jen v tomto zařízení.
+
 ## v6.5 – Nové hlavní menu
 
 - **Kompletně předělané hlavní menu:** tmavý minimalistický panel vlevo, vlastní sada ikon (žádné emoji), položky s krátkým popisem, přepínač Noc/Den, dole účet a odhlášení. Na telefonu na šířku dva sloupce, na výšku přes celou obrazovku.

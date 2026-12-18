@@ -202,7 +202,7 @@ export class Game {
     const S = this.app.save || (this.app.save = {}); const idx = S.index || (S.index = {});
     const e = idx[r.id]; if (!e){ idx[r.id] = { n: 1, first: Date.now() }; this.app.toast(`📖 NOVÝ do Indexu: ${r.emoji} ${r.name} (${RARITY[r.rarity].cs})`, 'gold'); Audio.play('bell'); }
     else e.n++;
-    this.app.persist?.();
+    this.app.persist?.(true);
   }
   trash(){ if (!this.held) return; this.held = null; this.renderHeld(); Audio.play('bad'); this.app.toast('Vyhozeno 🗑', 'bad'); }
   renderHeld(){
