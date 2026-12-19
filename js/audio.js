@@ -23,6 +23,9 @@ export const Audio = {
     // fryer sizzle
     const sz = ctx.createBufferSource(); sz.buffer = nb; sz.loop = true; const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3000;
     this.sizzleGain = ctx.createGain(); this.sizzleGain.gain.value = 0; sz.connect(hp); hp.connect(this.sizzleGain); this.sizzleGain.connect(this.sfx); sz.start();
+    // recorded payment sounds (wallet chimes + terminal beep); synth fallbacks stay until they load
+    this.samples = {}; for (const [k, v] of [['applepay', 1], ['gpay', 1], ['tapbeep', .8]]){
+      fetch('./assets/sfx/' + k + '.mp3?v=10.4.1.1').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no))).then(buf => { this.samples[k] = { buf, vol: v }; }).catch(() => {}); }
     this.started = true; this.musicLoop();
   },
   setVolumes(s){ if (!this.ctx) return; this.music.gain.value = s.musicVol * .5; this.sfx.gain.value = s.sfxVol; },
@@ -31,6 +34,7 @@ export const Audio = {
   tone(f, t0, dur, type = 'sine', vol = .2, dest){ const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .01); g.gain.exponentialRampToValueAtTime(.0008, t0 + dur); o.connect(g); g.connect(dest || this.sfx); o.start(t0); o.stop(t0 + dur + .05); return g; },
   play(name){
     if (!this.ctx) return; const t = this.ctx.currentTime;
+    const sm = this.samples?.[name]; if (sm){ const src = this.ctx.createBufferSource(), g = this.ctx.createGain(); src.buffer = sm.buf; g.gain.value = sm.vol; src.connect(g); g.connect(this.sfx); src.start(t); return; }
     switch (name){
       case 'click': this.tone(880, t, .06, 'triangle', .08); break;
       case 'cash': [1318, 1760, 2093].forEach((f, i) => this.tone(f, t + i * .07, .4, 'triangle', .12)); break;
@@ -44,6 +48,7 @@ export const Audio = {
       // phone wallets: a soft bell chime (iOS style) and a bright two-note chirp (Android style), plus the Face ID unlock tick
       case 'applepay': [[1568, 0, .55, .11], [3136, 0, .3, .025], [2093, .085, .7, .1], [4186, .085, .35, .02]].forEach(([f, d, du, v]) => this.tone(f, t + d, du, 'sine', v)); break;
       case 'gpay': [[1319, 0, .12, .09], [1976, .09, .35, .1], [3951, .09, .2, .015]].forEach(([f, d, du, v]) => this.tone(f, t + d, du, 'sine', v)); break;
+      case 'tapbeep': this.play('beep'); break;
       case 'faceid': this.tone(1700, t, .05, 'sine', .05); this.tone(2200, t + .05, .07, 'sine', .04); break;
       case 'key': this.tone(1950, t, .05, 'square', .035); this.tone(1950, t, .05, 'sine', .05); break;
       case 'error': this.tone(330, t, .12, 'square', .05); this.tone(247, t + .13, .2, 'square', .05); break;

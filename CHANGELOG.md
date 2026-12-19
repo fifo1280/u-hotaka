@@ -2,6 +2,10 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.4.1
+- **Opravdové zvuky plateb**: Apple Pay, Google Wallet a pípnutí terminálu jsou teď nahrané zvuky. Terminál pípne při přečtení karty i mobilu, mobil k tomu zahraje svůj zvuk
+- **Víc plateb kartou**: kartou nebo mobilem teď platí asi 6 z 10 zákazníků (dřív zhruba 4)
+
 ## v10.4
 - **Nová kasa**: nahoře zelený displej jako na opravdové kase, vlevo objednávka zákazníka, vpravo papírová účtenka a barevná tlačítka zboží (churros, lívanečky, koblížky, čokoláda se všemi příchutěmi a cenami)
 - **Markování**: objednávku musíš naklikat sám. Co je naklikané, se v objednávce odškrtne, co je navíc, svítí červeně. Omyl smažeš tlačítkem Storno (nebo klikem na řádek účtenky). Se zapnutými nápovědami blikají tlačítka, která ještě chybí

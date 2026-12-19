@@ -738,7 +738,7 @@ export class Game {
   startCheckout(c){
     c.state = 'topay'; c.patience = c.patienceMax;
     const price = c.order.reduce((a, o) => a + itemPrice(o), 0) - (c.discount || 0); c.price = Math.max(0, Math.round(price * 100) / 100);
-    c.card = Math.random() < .38 && !c.special; c.pay = c.card ? payMethod(c) : null;
+    c.card = Math.random() < .62 && !c.special; c.pay = c.card ? payMethod(c) : null;
     const notes = [5, 10, 20, 50]; let t = notes.find(n => n >= c.price) || 100; if (Math.random() < .25 && notes.indexOf(t) < 3 && t < 50) t = notes[notes.indexOf(t) + 1];
     if (Math.random() < .2) t = Math.ceil(c.price);                           // pays almost exact with coins
     c.tendered = c.card ? c.price : t; c.keep = !c.card && c.tendered - c.price > 0 && c.tendered - c.price <= 2.5 && Math.random() < .12;
@@ -768,7 +768,7 @@ export class Game {
     step('tap', 700 + Math.random() * 900, () => {
       step('read', phone ? 650 : 550, () => {
         this.stall.setCard?.('read'); if (phone) Audio.play('faceid');
-        step('proc', phone ? 900 : 750, () => { Audio.play(phone ? (c.pay.os === 'ios' ? 'applepay' : 'gpay') : 'beep'); this.stall.setCard?.('proc');
+        step('proc', phone ? 900 : 750, () => { Audio.play('tapbeep'); if (phone) setTimeout(() => Audio.play(c.pay.os === 'ios' ? 'applepay' : 'gpay'), 120); this.stall.setCard?.('proc');
           step('ok', (phone ? 700 : 1100) + Math.random() * 800, () => { this.cardStage = 2; Audio.play('approved'); this.stall.setCard?.('ok'); c.char.setEmote('happy', 1); });
         });
       });
