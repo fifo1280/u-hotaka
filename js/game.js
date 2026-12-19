@@ -752,9 +752,16 @@ export class Game {
     const need = !c.card && !c.keep && due > 0, given = this.trayTotal();
     $('posCash').style.display = c.card ? 'none' : ''; $('posCard').style.display = c.card ? '' : 'none';
     $('posChange').style.display = need ? '' : 'none'; $('posTrayRow').style.display = need ? '' : 'none'; $('posKeys').style.display = need ? '' : 'none';
-    $('posDue').textContent = this.settings.hints ? f(due) : '? €';
+    // the register always computes the change, like a real one – counting it out of the drawer is the player's job
+    $('posRecv').textContent = c.card ? 'kartou' : f(c.tendered);
+    $('posDueL').textContent = c.keep ? 'DÝŠKO' : 'VRÁTIT';
+    $('posDue').textContent = c.card ? '–' : f(Math.max(0, due));
     $('posGiven').textContent = f(given);
+    const left = Math.round((due - given) * 100) / 100;
+    $('posLeftRow').style.display = this.settings.hints ? '' : 'none';
+    $('posLeft').textContent = left >= 0 ? f(left) : '−' + f(-left); $('posLeft').className = Math.abs(left) < .001 ? 'ok' : left < 0 ? 'over' : '';
     const bar = $('posBar'); if (this.settings.hints && due > 0){ bar.parentElement.style.display = ''; bar.style.width = Math.min(100, given / due * 100) + '%'; bar.className = Math.abs(given - due) < .001 ? 'ok' : given > due ? 'over' : ''; } else bar.parentElement.style.display = 'none';
+    { const d = new Date(); $('posClock').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
     $('posTray').innerHTML = this.tray.length ? this.tray.map((v, i) => v >= 5 ? `<button data-k="${i}" class="note n${v}">${v} €</button>` : `<button data-k="${i}" class="coin ${v >= 1 ? (v === 2 ? 'bi' : 'bi1') : v < .1 ? 'cu' : 'au'}">${v >= 1 ? v + '€' : Math.round(v * 100) + 'c'}</button>`).join('') : '<em>Klikni na peníze v šuplíku ↓</em>';
     $('posInsta').style.display = c.insta && !c.instaDone ? '' : 'none';
     // card terminal mirror
