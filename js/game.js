@@ -722,7 +722,7 @@ export class Game {
   posCustomer(){ return this.posC && this.customers.includes(this.posC) ? this.posC : null; }
   openPOS(c){
     c = c || this.customers.find(x => x.state === 'topay'); if (!c || c.state !== 'topay') return this.app.toast('Nikdo zatím neplatí', 'gold');
-    this.posC = c; this.tray = []; this.cardStage = 0; clearTimeout(this._cardT); this.stall.setCard?.('idle'); this.app.uiOpen?.(); this.animDrawer(true); $('pos').classList.remove('hidden'); this.player.locked = true; this.posMsg('');
+    this.posC = c; this.tray = []; this.cardStage = 0; this.termPh = ''; clearTimeout(this._cardT); this.stall.setCard?.('idle'); this.app.uiOpen?.(); this.animDrawer(true); $('pos').classList.remove('hidden'); this.player.locked = true; this.posMsg('');
     if (c.insta && !c.instaDone){ const [t, tr] = c.crush ? mix(CRUSH_ASK, 'crush_ask', c.lang) : mix(INSTA_ASK, 'insta_ask', c.lang); this.customerSay(c, t, tr); c.char.setEmote(c.crush ? 'think' : 'happy', 2); }
     $('posInstaQ').textContent = c.crush ? `💌 ${c.name} chce tvůj osobní Instagram (líbíš se ${c.look.female ? 'jí' : 'mu'})` : '📸 „Máte Instagram?“';
     $('posGive').textContent = c.crush ? '💌 Dát svůj IG @hotak.kaz' : '📸 Dát @u_hotaka';
@@ -733,8 +733,18 @@ export class Game {
   posTerminal(){
     const c = this.posC; if (!c || !c.card || this.cardStage) return;
     const f = v => v.toFixed(2).replace('.', ',') + ' €';
-    this.cardStage = 1; Audio.play('click'); this.stall.setCard?.(f(c.price)); this.renderPOS();
-    clearTimeout(this._cardT); this._cardT = setTimeout(() => { if (this.posC !== c) return; this.cardStage = 2; Audio.play('bell'); this.stall.setCard?.('ok'); c.char.setEmote('happy', 1); this.renderPOS(); }, 1300 + Math.random() * 700);
+    // phases: amt (waiting for the card) → tap (card moves in) → read (LEDs, beep) → proc (spinner) → ok
+    const step = (ph, ms, fn) => { this._cardT = setTimeout(() => { if (this.posC !== c) return; this.termPh = ph; fn?.(); this.renderPOS(); }, ms); };
+    this.cardStage = 1; this.termPh = 'amt'; Audio.play('click'); this.stall.setCard?.(f(c.price)); this.renderPOS();
+    clearTimeout(this._cardT);
+    step('tap', 700 + Math.random() * 900, () => {
+      step('read', 550, () => {
+        this.stall.setCard?.('read');
+        step('proc', 750, () => { Audio.play('beep'); this.stall.setCard?.('proc');
+          step('ok', 1100 + Math.random() * 900, () => { this.cardStage = 2; Audio.play('approved'); this.stall.setCard?.('ok'); c.char.setEmote('happy', 1); });
+        });
+      });
+    });
   }
   animReceipt(){ const p = this.stall.stations.register?.obj.userData.anim.paper; if (!p) return; Audio.play('print'); this.tween(2.2, k => { p.scale.y = k < .45 ? .15 + seg(k, 0, .45) * 1.25 : k < .8 ? 1.4 : .15 + (1 - seg(k, .8, 1)) * 1.25; }); }
   closePOS(){ if (!this.posC) return; this.posC = null; clearTimeout(this._cardT); this.stall.setPosText?.(''); setTimeout(() => this.stall.setCard?.('idle'), 1500); this.animDrawer(false); $('pos').classList.add('hidden'); this.player.locked = false; this.app.uiClose?.(); }
@@ -765,8 +775,17 @@ export class Game {
     $('posTray').innerHTML = this.tray.length ? this.tray.map((v, i) => v >= 5 ? `<button data-k="${i}" class="note n${v}">${v} €</button>` : `<button data-k="${i}" class="coin ${v >= 1 ? (v === 2 ? 'bi' : 'bi1') : v < .1 ? 'cu' : 'au'}">${v >= 1 ? v + '€' : Math.round(v * 100) + 'c'}</button>`).join('') : '<em>Klikni na peníze v šuplíku ↓</em>';
     $('posInsta').style.display = c.insta && !c.instaDone ? '' : 'none';
     // card terminal mirror
-    const ts = $('termScr'); ts.className = 'term-scr' + (this.cardStage === 2 ? ' ok' : ''); $('termLed').className = 'term-led' + (this.cardStage === 2 ? ' on' : '');
-    ts.innerHTML = this.cardStage === 2 ? '<span style="font-size:30px">✓</span>SCHVÁLENO' : this.cardStage === 1 ? `<b>${f(c.price)}</b><span class="nfc">📶</span>Přiložte kartu…` : 'Terminál připraven<br><small>Visa · Mastercard</small>';
+    const ph = this.cardStage === 2 ? 'ok' : this.cardStage ? this.termPh : '', ts = $('termScr');
+    $('term').className = 'term' + (ph ? ' p-' + ph : '');
+    [...$('termLed').children].forEach((l, i) => l.classList.toggle('on', ph === 'ok' || (ph === 'read' || ph === 'proc') && i < (ph === 'proc' ? 4 : 1)));
+    if (ph === 'read') [...$('termLed').children].forEach((l, i) => setTimeout(() => this.termPh === 'read' && l.classList.add('on'), i * 170));
+    const key = ph + '|' + c.price;
+    if (this._termKey !== key){ this._termKey = key; ts.className = 'term-scr' + (ph === 'ok' ? ' ok' : '');
+      ts.innerHTML = ph === 'ok' ? `<div class="ok-ic">✓</div>SCHVÁLENO<small style="color:#8fe0a8">${f(c.price)}</small>`
+        : ph === 'proc' ? '<div class="spin"></div>Zpracování…<small>Nevyjímejte kartu</small>'
+        : ph === 'read' ? '<b>' + f(c.price) + '</b>Čtení karty…<div class="bar"><i></i></div>'
+        : ph ? `<b>${f(c.price)}</b><div class="nfc-w"><i></i><i></i><i></i></div>Přiložte kartu`
+        : 'Terminál připraven<small>Visa · Mastercard · Apple Pay</small>'; }
     $('posTerm').style.display = c.card && !this.cardStage ? '' : 'none';
     $('posCfm').textContent = c.card ? (this.cardStage === 2 ? '✔ Vytisknout účtenku' : '⏳ Čeká se na kartu') : c.keep ? '✔ Nechat si zbytek' : due > 0 ? '✔ Vydat drobné' : '✔ Hotovo';
     $('posCfm').disabled = !!c.card && this.cardStage !== 2;

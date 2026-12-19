@@ -392,6 +392,9 @@ export function register(){
   const ctTex = canvasTex(128, 96, () => {});
   const ctDraw = st => { const c = ctTex.image.getContext('2d'); c.fillStyle = st === 'ok' ? '#0b3a1c' : '#0a1e2c'; c.fillRect(0, 0, 128, 96); c.textAlign = 'center'; c.fillStyle = '#fff';
     if (st === 'ok'){ c.fillStyle = '#5cf08a'; c.font = 'bold 44px Arial'; c.fillText('✓', 64, 52); c.font = '700 15px Arial'; c.fillText('SCHVÁLENO', 64, 82); }
+    else if (st === 'read' || st === 'proc'){ c.fillStyle = '#7fd8f5'; c.font = '700 14px Arial'; c.fillText(st === 'read' ? 'ČTENÍ KARTY' : 'ZPRACOVÁNÍ…', 64, 84); c.lineWidth = 6;
+      if (st === 'read'){ c.fillStyle = '#3cff8a'; for (let i = 0; i < 4; i++){ c.beginPath(); c.arc(31 + i * 22, 40, 7, 0, 7); c.fill(); } }
+      else { c.strokeStyle = 'rgba(127,216,245,.25)'; c.beginPath(); c.arc(64, 42, 20, 0, 7); c.stroke(); c.strokeStyle = '#7fd8f5'; c.beginPath(); c.arc(64, 42, 20, -1.6, 0); c.stroke(); } }
     else if (st && st !== 'idle'){ c.font = '700 14px Arial'; c.fillText('PŘILOŽTE KARTU', 64, 22); c.strokeStyle = '#7fd8f5'; c.lineWidth = 4; for (let i = 0; i < 3; i++){ c.beginPath(); c.arc(50, 60, 10 + i * 9, -.8, .8); c.stroke(); } c.font = 'bold 18px monospace'; c.fillText(st, 64, 92); }
     else { c.fillStyle = '#7fd8f5'; c.font = '700 16px Arial'; c.fillText('KARTY · NFC', 64, 40); c.font = '600 12px Arial'; c.fillText('Visa · Mastercard', 64, 64); }
     ctTex.needsUpdate = true; };
