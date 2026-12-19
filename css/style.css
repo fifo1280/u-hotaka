@@ -15,7 +15,7 @@
   --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px); --safe-l:env(safe-area-inset-left,0px); --safe-r:env(safe-area-inset-right,0px);
   --pad:calc(12px*var(--u));
   --shadow:0 10px 30px rgba(0,0,0,.45);
-  --head:Fredoka,Inter,system-ui,sans-serif;
+  --head:Nunito,Inter,system-ui,sans-serif;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:Inter,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-font-smoothing:antialiased}

@@ -299,7 +299,7 @@ export function marketHut(ctx, o){
   if (o.light){ // pale hut (photo left) closed shutters
     box(w - .2, h - 1.1, .06, wood, 0, 1.7, d / 2 - .02, g);
   } else {
-    const lbl = new THREE.Mesh(new THREE.PlaneGeometry(w * .7, .45), new THREE.MeshStandardMaterial({ map: T.labelTexture(o.label || 'Glühwein', '#3a1a0e', '#ffd27a', 512, 64, '700 40px Fredoka, Georgia'), emissive: '#ffffff', emissiveMap: T.labelTexture(o.label || 'Glühwein', '#000', '#b08040', 512, 64, '700 40px Fredoka, Georgia'), emissiveIntensity: 1 }));
+    const lbl = new THREE.Mesh(new THREE.PlaneGeometry(w * .7, .45), new THREE.MeshStandardMaterial({ map: T.labelTexture(o.label || 'Glühwein', '#3a1a0e', '#ffd27a', 512, 64, '700 40px Nunito, Georgia'), emissive: '#ffffff', emissiveMap: T.labelTexture(o.label || 'Glühwein', '#000', '#b08040', 512, 64, '700 40px Nunito, Georgia'), emissiveIntensity: 1 }));
     lbl.position.set(0, h + .55, d / 2 + .38); g.add(lbl);
     // goods on counter
     if (!hp) for (let i = 0; i < 6; i++) cyl(.07, .06, .14, mat(['#c8202f', '#f0c040', '#2a6fb3', '#8a3a1a'][i % 4]), 8, -w / 2 + .5 + i * (w - 1) / 5, 1.22, d / 2 - .1, g);
