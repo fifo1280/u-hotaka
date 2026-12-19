@@ -1,0 +1,272 @@
+[
+{
+"v": "10.0",
+"sha": "cbb58d8156927587a05deb7c75adc3d961317ef6",
+"date": "2026-12-19",
+"t": "3D lidé (Avaturn + TRELLIS s automatickou kostrou) + avatary.html"
+},
+{
+"v": "9.3",
+"sha": "ac672951670b94579f0da5a2b6c0b79f249a29e1",
+"date": "2026-12-18",
+"t": "real back photos for 10 photo people (+ Ace, Bryce)"
+},
+{
+"v": "9.2",
+"sha": "665f101ed2b1905a54892a1ac9a5c093f1e97d7b",
+"date": "2026-12-18",
+"t": "real backs for photo people, closed side seam, smoother crew necks"
+},
+{
+"v": "9.1",
+"sha": "99043023e906b3cd955634c5eaa6f39a8468f3d4",
+"date": "2026-12-18",
+"t": "the crew as photo people made from their own photos"
+},
+{
+"v": "9.0",
+"sha": "af13a133dd7f17124c3e8cc63bf529f5f3493fa1",
+"date": "2026-12-18",
+"t": "photo people – cut-out photos with volume and light animation replace the 3D crowd"
+},
+{
+"v": "8.3.5",
+"sha": "538eadb65d3ea289ee319a5318da3d573ec4b10d",
+"date": "2026-12-18",
+"t": "menu boards stand on wooden legs instead of floating"
+},
+{
+"v": "8.3",
+"sha": "255551009087a77e40d743230024010e03318e4f",
+"date": "2026-12-18",
+"t": "big texture update – hut interiors, day sky, clock, bronze, ice, granite, giftwrap, bark, "
+},
+{
+"v": "8.2",
+"sha": "50d048f1bb7473d6cef5cf9f7212e1b49e431015",
+"date": "2026-12-18",
+"t": "pan gas knobs rotate individually, menu boards no longer clipped by posts/pole"
+},
+{
+"v": "8.1",
+"sha": "4b9fdd75e777709619ed1af61124a41015123df6",
+"date": "2026-12-18",
+"t": "photo food posters, chalkboard menus, photo night sky, tread/awning/snow/board/plastic, wo"
+},
+{
+"v": "8.0",
+"sha": "d257a7da3a05c0318026899f169577e5e59a7684",
+"date": "2026-12-18",
+"t": "flowing dough strand, dad presses churros (3-portion batches), table wiping removed"
+},
+{
+"v": "7.9",
+"sha": "ff3f2a340456a75bfba0d368a84074182a0ad7c1",
+"date": "2026-12-18",
+"t": "photo dips + brushed steel pots, lighter stall wood"
+},
+{
+"v": "7.8",
+"sha": "a439cc1a464da16b722ca8a394255a0f4b8ab1be",
+"date": "2026-12-18",
+"t": "real-size planks, tree/hut collisions, rarer table breaks with long alert, 'Minimální' qua"
+},
+{
+"v": "7.7",
+"sha": "9d728e0e7e1f15d62e2f101f82955fd0e246b14c",
+"date": "2026-12-18",
+"t": "photo textures for tiles, painted planks, roofs, windows, kraft cones and clothing fabrics"
+},
+{
+"v": "7.6",
+"sha": "fd23127751a4c6ece73b279af100ca45b76eaf7e",
+"date": "2026-12-18",
+"t": "real photo faces for the crew"
+},
+{
+"v": "7.5",
+"sha": "fb8d5a8b02435660ebc26e67c9dc4e12f4129238",
+"date": "2026-12-18",
+"t": "crew (Calin, Bryce, Ace, Ben) modelled after photos"
+},
+{
+"v": "7.4",
+"sha": "dbedd9d76b142096473e6a77a5b43ebbc212980c",
+"date": "2026-12-18",
+"t": "30 people by default, click/tap fixes, new cash register + POS"
+},
+{
+"v": "7.3",
+"sha": "43a12870c0da337ada360d803ac20f3cf4291ebb",
+"date": "2026-12-18",
+"t": "big performance pass – character LOD, material batching, merged stations and buildings"
+},
+{
+"v": "7.2",
+"sha": "a2b565aa0e848afecd0a4f24d2a2985291b7d9ae",
+"date": "2026-12-18",
+"t": "new photo textures for wood, cobble, wet cobble, plaster, stone"
+},
+{
+"v": "7.1",
+"sha": "34d29c3e231fc9ac8be6e611dfc005be4a1ed526",
+"date": "2026-12-18",
+"t": "rework character faces – open eyes, iris, lashes, shaped brows"
+},
+{
+"v": "7.0",
+"sha": "384b40a7ee5f3c426efe83bf8556415861d4a713",
+"date": "2026-12-18",
+"t": "more customers and pedestrians, hair never covers eyes, more detailed characters"
+},
+{
+"v": "6.9",
+"sha": "c0ae46e6b54423561ec8e2801616c844603156c9",
+"date": "2026-12-18",
+"t": "centred icon buttons, index cards text no longer overflows"
+},
+{
+"v": "6.8",
+"sha": "2ec942cd20b022ac9aa55f9f5e61e86e8903b0d9",
+"date": "2026-12-18",
+"t": "churros batch of 3 portions, sugar stock, self-service front counter"
+},
+{
+"v": "6.7",
+"sha": "58a1fdca6ad3bc586873b75b84b344834c2850c3",
+"date": "2026-12-18",
+"t": "interactive machines, close-up camera, scissors, stall rework, churros bestseller"
+},
+{
+"v": "6.6",
+"sha": "a1ad9bab170bcccbb9f68b472f1981d75d24c861",
+"date": "2026-12-18",
+"t": "reliable cloud saves - immediate save for index/story, flush on app close, merge across de"
+},
+{
+"v": "6.5",
+"sha": "7eff9ff61e57dd40cc83d8708626ba3b781e643d",
+"date": "2026-12-18",
+"t": "main menu redesign - minimal side panel, custom SVG icon set, unified panel/pause/auth/set"
+},
+{
+"v": "6.4",
+"sha": "44d0a432cea7c2793d480053bf827877d0a377a7",
+"date": "2026-12-18",
+"t": "fix black facades on iOS - persist canvas textures as images on touch devices, smaller fac"
+},
+{
+"v": "6.3",
+"sha": "7f4bb81c2b8722b24573c7a756f5598f97cbc5b9",
+"date": "2026-12-17",
+"t": "scalable touch HUD (UI size setting, 72% default on phones), collapsed objective on phones"
+},
+{
+"v": "6.2",
+"sha": "e3ac98aaeb39c9ace280ca0c6ab61b8751d21462",
+"date": "2026-12-17",
+"t": "mobile touch fixes - scrollable panels with reachable footers, full-height landscape chat,"
+},
+{
+"v": "6.1",
+"sha": "09193f9933adc2f07529d102382ff0fd39b68d1e",
+"date": "2026-12-17",
+"t": "compact phone HUD, landscape layout without overlaps, two-column landscape menu, collapsib"
+},
+{
+"v": "6.0",
+"sha": "10c855bddaca3621a3c5253391658fce13d57448",
+"date": "2026-12-17",
+"t": "people index with rare customers, IG/haggle/swear, table maintenance, no-login AI chain, s"
+},
+{
+"v": "5.9",
+"sha": "b28f9f5bc4fd635891aad37c6226f014ae6e2229",
+"date": "2026-12-17",
+"t": "back to the original Untermarkt square around the stall"
+},
+{
+"v": "5.8.1",
+"sha": "05dc3bf0155c8bf5c56efb08a4842a40034aa88d",
+"date": "2026-12-17",
+"t": "cache-busting version query for all modules and assets, version shown in menu"
+},
+{
+"v": "5.8",
+"sha": "ec5845eb62f4d6207d32e8e7809d14299b949331",
+"date": "2026-12-17",
+"t": "rebuild the world from the real Görlitz model (gorlitz.glb)"
+},
+{
+"v": "5.7",
+"sha": "d42965e6a7d109f7441f109f61f69b992f318261",
+"date": "2026-12-17",
+"t": "lane starts at Rathaustreppe, tent stalls, rink on Obermarkt, Reichenbacher Turm vista, sk"
+},
+{
+"v": "5.6",
+"sha": "811938b9a892f94d2699a3610d8cb24f61801529",
+"date": "2026-12-17",
+"t": "rework Neptune fountain, textured ridged churros"
+},
+{
+"v": "5.5",
+"sha": "15a2bd29e43b6f79a55a2f651547024039433edc",
+"date": "2026-12-17",
+"t": "olej ve fritéze, oprava blikání toppingů, další fototextury, nové tváře"
+},
+{
+"v": "5.4",
+"sha": "b5492a78393d47d66a4732d4094cfd802e54dd19",
+"date": "2026-12-17",
+"t": "oprava zmizelých střech (obloha mimo merge), další fototextury"
+},
+{
+"v": "5.3",
+"sha": "3b32b616e18b51882bfe3e0205e45c4fad65e4b8",
+"date": "2026-12-17",
+"t": "skutečné fotky obličejů na postavách, zákazníci obcházejí stánek"
+},
+{
+"v": "5.2",
+"sha": "69572859aecec29fc3f5d340576fd499b78cf3be",
+"date": "2026-12-17",
+"t": "fotorealistické textury (dlažba, dřevo, smrk, sníh, omítka), NPC nevstupují do stánku, pra"
+},
+{
+"v": "5.1",
+"sha": "1f585de4b32b85541bb469ce3257f9bf6a5febf0",
+"date": "2026-12-17",
+"t": "nová shaderová obloha, chůze bez zasekávání, pravé tlačítko, hlasy přes Puter, čepice, kon"
+},
+{
+"v": "5",
+"sha": "1c1b1af6fb8e72a86c2d6eb72e40cd76ad8c55c3",
+"date": "2026-12-17",
+"t": "oprava černého flekku na obloze, kolize lidí, záře ve dne, nové textury, pozdravy, changel"
+},
+{
+"v": "4",
+"sha": "7cfc71201a11048997669e550c311799274b23ef",
+"date": "2026-12-17",
+"t": "POS cash register with change, Instagram requests, dad cooks orders, new stall equipment, "
+},
+{
+"v": "3",
+"sha": "eee6e87e0e7ef4bbf9bbb047c7dac1b1f7e46adb",
+"date": "2026-12-17",
+"t": "first person, new characters, day mode, crank press, relaxed story"
+},
+{
+"v": "2",
+"sha": "8014dc9d2e6dd5c907f5753561a5b53d1623818b",
+"date": "2026-12-17",
+"t": "WASD player, new stall layout, new character models, new UI, hints and big performance pas"
+},
+{
+"v": "1",
+"sha": "3aa4023195f900d2830c16dbbe18bcd526e85e06",
+"date": "2026-12-17",
+"t": "U Hoťáka – 3D vánoční churros hra (základní verze)"
+}
+]

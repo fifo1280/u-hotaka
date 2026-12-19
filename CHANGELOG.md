@@ -2,6 +2,9 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.1
+- **Starší verze v Nastavení**: nová záložka *Verze* – vyber kteroukoli verzi od v1 po současnou a spustí se v nové záložce tak, jak tehdy vypadala (s vlastním uložením postupu)
+
 ## v10.0
 - **3D lidé z Avaturnu**: chodci a zákazníci můžou být skutečné 3D postavy vytvořené v editoru uhotaka.avaturn.dev – vypadají dobře zepředu, z boku i zezadu
 - Chodí, dýchají, otáčejí hlavu za tím, s kým mluví, mávají, zlobí se, přemýšlejí, jedí a drží v ruce, co si koupili
