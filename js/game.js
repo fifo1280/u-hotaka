@@ -1,7 +1,7 @@
 // Core gameplay v2: walk around, use stations by proximity, customers, orders, hints, chat
 import * as THREE from 'three';
 import { Character, randomLook } from './characters.js';
-import { MENU, NAMES, FLAGS, itemPrice, itemLabel, line, PLAYER, DAWID, pick, VARIANT_CS, offlineReply } from './dialogue.js';
+import { MENU, NAMES, FLAGS, itemPrice, itemLabel, line, PLAYER, DAWID, pick, VARIANT_CS, offlineReply, EXTRA, HOTAK, forGender } from './dialogue.js';
 import { paperCone } from './stall.js';
 import { TTS } from './tts.js';
 import { Audio } from './audio.js';
@@ -61,6 +61,12 @@ const CRUSH_OK = { de: ['Echt?! Ich schreib dir heute Abend! 😳', 'Fakt?! Nap�
 const CRUSH_NO = { de: ['Oh… okay. Schade. Trotzdem schönen Abend.', 'Aha… dobře. Škoda. I tak hezký večer.'], pl: ['Aha… no trudno. Miłego wieczoru.', 'Aha… no nic. Hezký večer.'], cs: ['Aha… no nic, škoda. Hezký večer.', null], en: ['Oh… okay, no worries. Have a nice night.', 'Aha… dobře, v pohodě. Hezký večer.'] };
 const INSTA_OK = { de: ['Super, danke! Ich folge euch gleich!', 'Super, díky! Hned vás sleduju!'], pl: ['Super, dzięki! Zaraz Was zaobserwuję!', 'Super, díky! Hned vás začnu sledovat!'], cs: ['Super, díky! Hned vás sleduju!', 'Super, díky! Hned vás sleduju!'], en: ['Awesome, thanks! Following you right now!', 'Skvělé, díky! Hned vás sleduju!'] };
 const INSTA_NO = { de: ['Ach so, kein Problem! Trotzdem danke!', 'Aha, žádný problém! Ale díky!'], pl: ['A, spoko, nie ma sprawy! Dzięki!', 'Aha, v pohodě, nevadí! Díky!'], cs: ['Aha, v pohodě, nevadí!', 'Aha, v pohodě, nevadí!'], en: ['Oh, no worries at all! Thanks anyway!', 'Aha, v pohodě! Díky i tak!'] };
+// old built-in lines + the big extra bank (hlasky.js), picked fairly
+function mix(old, kind, lang){
+  const o = old[lang] || old.en, arr = Array.isArray(o[0]) ? o : [o], n = (EXTRA[kind]?.[lang] || []).length;
+  if (Math.random() < arr.length / (arr.length + n)) return pick(arr);
+  const l = line(kind, lang); return [l.text, l.tr];
+}
 const PERSONAS = [
   ['friendly', 'warm, friendly and chatty', 1.1], ['friendly', 'cheerful family parent with kids waiting', 1], ['tourist', 'excited tourist taking photos, asks questions about Görlitz', 1.1],
   ['rude', 'impatient and rude, complains about prices and speed', .8], ['haggler', 'stingy, always tries to get a discount', .95], ['indecisive', 'indecisive, changes their mind', 1],
@@ -322,6 +328,7 @@ export class Game {
         add('✋ Žádná sleva', () => this.haggleAnswer(c, 0));
       }
       add('💬 Popovídat si', () => this.openChat(c));
+      if (c.state !== 'leaving') add('😏 Balicí hláška', () => this.flirt(c));
       add('🤬 Vynadat', () => { this.chatWith = c; const [t, tr] = pick(PLAYER.insult); this.playerSay(t, tr, true).finally(() => { if (this.chatWith === c && $('chat').classList.contains('hidden')) this.chatWith = null; }); });
       return { o, info };
     }
@@ -712,7 +719,7 @@ export class Game {
   openPOS(c){
     c = c || this.customers.find(x => x.state === 'topay'); if (!c || c.state !== 'topay') return this.app.toast('Nikdo zatím neplatí', 'gold');
     this.posC = c; this.tray = []; this.cardStage = 0; clearTimeout(this._cardT); this.stall.setCard?.('idle'); this.app.uiOpen?.(); this.animDrawer(true); $('pos').classList.remove('hidden'); this.player.locked = true; this.posMsg('');
-    if (c.insta && !c.instaDone){ const q = (c.crush ? CRUSH_ASK : INSTA_ASK)[c.lang] || INSTA_ASK.en; const [t, tr] = pick(q); this.customerSay(c, t, tr); c.char.setEmote(c.crush ? 'think' : 'happy', 2); }
+    if (c.insta && !c.instaDone){ const [t, tr] = c.crush ? mix(CRUSH_ASK, 'crush_ask', c.lang) : mix(INSTA_ASK, 'insta_ask', c.lang); this.customerSay(c, t, tr); c.char.setEmote(c.crush ? 'think' : 'happy', 2); }
     $('posInstaQ').textContent = c.crush ? `💌 ${c.name} chce tvůj osobní Instagram (líbíš se ${c.look.female ? 'jí' : 'mu'})` : '📸 „Máte Instagram?“';
     $('posGive').textContent = c.crush ? '💌 Dát svůj IG @hotak.kaz' : '📸 Dát @u_hotaka';
     this.renderPOS();
@@ -756,17 +763,28 @@ export class Game {
     $('posScreen').textContent = f(c.price); $('posScreenL').textContent = c.card ? 'KARTOU' : 'K ZAPLACENÍ';
     this.stall.setPosText?.(f(c.price), c.card ? 'PLATBA KARTOU' : 'K ZAPLACENÍ');
   }
+  // Hoťák's pickup line → the customer reacts (crush always likes it, others 50/50, worse each time)
+  flirt(c){
+    const h = pick(forGender(HOTAK.flirt, c.look.female)); this.hotakSay(h, h, 'cs'); c.flirts = (c.flirts || 0) + 1;
+    const yes = c.crush || (c.kind !== 'rude' && Math.random() < .55 / c.flirts);
+    setTimeout(() => {
+      if (c.state === 'leaving') return;
+      const l = line(yes ? 'flirt_yes' : 'flirt_no', c.lang); this.customerSay(c, l.text, l.tr);
+      c.char.setEmote(yes ? 'happy' : 'think', 1.8); c.moodScore += yes ? (c.crush ? 1.5 : .7) : -.4;
+      if (yes && c.crush && Math.random() < .4) setTimeout(() => this.dawidSay(pick(DAWID.casanova)), 1600);
+    }, 1100);
+  }
   posInsta(give){
     const c = this.posC; if (!c || c.instaDone) return; c.instaDone = true; this.stats.followers = (this.stats.followers || 0) + (give ? 1 : 0);
     if (c.crush){
-      if (give){ this.hotakSay('Jasně, jsem @hotak.kaz 😉', 'Jasně, jsem @hotak.kaz 😉', 'cs'); c.moodScore += 2; c.posTip = 1; c.char.setEmote('happy', 3); const l = CRUSH_OK[c.lang] || CRUSH_OK.en; setTimeout(() => this.customerSay(c, l[0], l[1]), 900);
+      if (give){ { const h = pick(forGender(HOTAK.crush_give, c.look.female)); this.hotakSay(h, h, 'cs'); } c.moodScore += 2; c.posTip = 1; c.char.setEmote('happy', 3); const l = mix(CRUSH_OK, 'crush_ok', c.lang); setTimeout(() => this.customerSay(c, l[0], l[1]), 900);
         const S = this.app.save || (this.app.save = {}); (S.contacts || (S.contacts = [])).push({ name: c.name, female: c.look.female, rare: c.rare?.id || null, t: Date.now() }); this.stats.contacts = (this.stats.contacts || 0) + 1; this.app.toast(`💌 Nový kontakt: ${c.name}! (${S.contacts.length} celkem)`, 'gold'); this.app.persist?.();
-        if (Math.random() < .5) setTimeout(() => this.dawidSay(pick([['Oho, synku, kto to był?!', 'Oho, synku, kdo to byl?!'], ['Hehe, mój syn – casanova!', 'Hehe, můj syn – casanova!']])), 2200); }
-      else { this.hotakSay('Promiň, nedávám, ale díky! 🙂', 'Promiň, nedávám, ale díky! 🙂', 'cs'); const l = CRUSH_NO[c.lang] || CRUSH_NO.en; setTimeout(() => this.customerSay(c, l[0], l[1]), 900); c.char.setEmote('shock', 1.2); }
+        if (Math.random() < .5) setTimeout(() => this.dawidSay(pick(DAWID.casanova)), 2200); }
+      else { { const h = pick(forGender(HOTAK.crush_refuse, c.look.female)); this.hotakSay(h, h, 'cs'); } const l = mix(CRUSH_NO, 'crush_no', c.lang); setTimeout(() => this.customerSay(c, l[0], l[1]), 900); c.char.setEmote('shock', 1.2); }
       this.renderPOS(); this.updateHud(); return;
     }
-    if (give){ this.hotakSay('@u_hotaka – najdeš nás tam! 📸', 'Jsme na @u_hotaka – najdeš nás tam! 📸', 'cs'); c.moodScore += 1; c.posTip = Math.random() < .6 ? .5 : 0; c.char.setEmote('happy', 2.5); const l = INSTA_OK[c.lang] || INSTA_OK.en; setTimeout(() => this.customerSay(c, l[0], l[1]), 900); this.app.toast('+1 follower 📸', 'good'); }
-    else { this.hotakSay('Sorry, nedávám. 🙂', 'Promiň, neprozrazuju. 🙂', 'cs'); const l = INSTA_NO[c.lang] || INSTA_NO.en; setTimeout(() => this.customerSay(c, l[0], l[1]), 900); this.app.toast('Odmítnuto – v klidu 🙂'); }
+    if (give){ { const h = pick(HOTAK.insta_give); this.hotakSay(h, h, 'cs'); } c.moodScore += 1; c.posTip = Math.random() < .6 ? .5 : 0; c.char.setEmote('happy', 2.5); const l = mix(INSTA_OK, 'insta_ok', c.lang); setTimeout(() => this.customerSay(c, l[0], l[1]), 900); this.app.toast('+1 follower 📸', 'good'); }
+    else { { const h = pick(HOTAK.insta_refuse); this.hotakSay(h, h, 'cs'); } const l = mix(INSTA_NO, 'insta_no', c.lang); setTimeout(() => this.customerSay(c, l[0], l[1]), 900); this.app.toast('Odmítnuto – v klidu 🙂'); }
     this.renderPOS(); this.updateHud();
   }
   posConfirm(){
@@ -889,7 +907,7 @@ export class Game {
       } else if (/sleva|rabatt|discount|zniżk|levněj|billiger/i.test(text) && c.kind === 'haggler'){
         c.discount = 1; const msg = { de: 'Danke! Ein Euro Rabatt – super!', pl: 'Dzięki! Euro zniżki – super!', cs: 'Díky! Euro sleva – super!', en: 'Thanks! A euro off – great!' }[c.lang]; this.customerSay(c, msg, 'Díky! Euro sleva – super!'); c.moodScore += 2;
       } else if (offlineReply(c.lang, text)){
-        const r = offlineReply(c.lang, text); this.customerSay(c, r.text, r.tr); c.moodScore += .6; if (r.k === 'compliment' || r.k === 'love') c.char.setEmote('happy', 2); c.patience = Math.min(c.patienceMax, c.patience + 6);
+        const r = offlineReply(c.lang, text, c.name); this.customerSay(c, r.text, r.tr); c.moodScore += .6; if (r.k === 'compliment' || r.k === 'love') c.char.setEmote('happy', 2); c.patience = Math.min(c.patienceMax, c.patience + 6);
       } else {
         const l = line(Math.random() < .7 ? 'small' : 'greet', c.lang); this.customerSay(c, l.text, l.tr); c.moodScore += .5; c.patience = Math.min(c.patienceMax, c.patience + 6);
       }
