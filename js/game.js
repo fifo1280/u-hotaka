@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import { Character, randomLook } from './characters.js';
 import { MENU, NAMES, FLAGS, itemPrice, itemLabel, line, PLAYER, DAWID, pick, VARIANT_CS, offlineReply, EXTRA, HOTAK, forGender } from './dialogue.js';
 import { paperCone } from './stall.js';
-import { TTS } from './tts.js';
 import { Audio } from './audio.js';
 import { aiReply, aiOrderLine, aiReady } from './ai.js';
 import { SPECIALS } from './story.js';
@@ -672,7 +671,6 @@ export class Game {
   customerSay(c, text, tr, cls){
     c.char.say(Math.min(6, 1 + text.length / 14)); this.app.sub(c.name, c.lang, text, tr, cls);
     if (this.chatWith === c) this.chatLog(text, tr, false);
-    TTS.speak(text, c.lang, c.voice);
   }
   findServe(c){
     const src = [['held', -1, this.held], ...this.slots.map((s, i) => ['slot', i, s])];
@@ -865,8 +863,8 @@ export class Game {
     }
     this.updateHud();
   }
-  dawidSay([pl, cs]){ if (!this.dawid) return; this.dawid.say(2.5); this.app.sub('Dawid', 'pl', pl, cs); TTS.speak(pl, 'pl', { female: false, seed: 1, pitch: .8, rate: .95 }); }
-  hotakSay(text, tr, lang = 'pl', cls){ this.hotak.say(2); this.app.sub('Hoťák', lang, text, tr, 'me ' + (cls || '')); TTS.speak(text, lang, { female: false, seed: 2, pitch: 1.05 }); }
+  dawidSay([pl, cs]){ if (!this.dawid) return; this.dawid.say(2.5); this.app.sub('Dawid', 'pl', pl, cs); }
+  hotakSay(text, tr, lang = 'pl', cls){ this.hotak.say(2); this.app.sub('Hoťák', lang, text, tr, 'me ' + (cls || '')); }
 
   // ---------- order tickets ----------
   renderOrders(){

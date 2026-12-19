@@ -21,7 +21,7 @@ a otevři `http://localhost:8080`.
 ## Ovládání
 **PC:** `W A S D` chůze (`Shift` běh), tažení myší = otáčení kamery, kolečko = zoom, `E`/`Mezerník` = použít stanici
 (u lisu **podržet**), `1–7` další volby (dip, poleva…), `X` vyhodit, `T` mluvit se zákazníkem, `V` 1./3. osoba,
-`R` recepty, `Esc` pauza. Kliknutí na stanici = Hoťák k ní sám dojde.
+`R` recepty, `H` nápověda, `G` doveď mě, `Esc` pauza. Kliknutí na stanici = Hoťák k ní sám dojde.
 
 **Mobil / tablet:** levý palec = joystick, pravá strana = kamera, klepnutí na stanici = dojít k ní, velké tlačítko ✋ = použít.
 
@@ -36,10 +36,6 @@ a otevři `http://localhost:8080`.
 Nastavení → **AI zákazníci** → vlož Anthropic API klíč (claude.com / console). Zákazníci pak odpovídají volně pomocí Claude
 (výchozí model Claude Opus 5.5, pro rychlost lze zvolit Haiku 5.5). Bez klíče funguje vestavěná knihovna frází.
 Klíč se ukládá jen do localStorage tvého prohlížeče a posílá se přímo na api.anthropic.com.
-
-## Hlasy (TTS)
-- **Prohlížeč** – zdarma; nejlepší jsou neuronové hlasy v Edge („Online (Natural)") a Chrome (Google).
-- **ElevenLabs Multilingual v2** – nejvyšší kvalita ve všech 4 jazycích; vlož vlastní API klíč v Nastavení → Zvuk & hlas.
 
 ## Přihlášení a postup mezi zařízeními
 - Bez konfigurace: lokální účty v prohlížeči + **Export/Import kódu** uložení (Nastavení → Účet).
@@ -59,7 +55,8 @@ Klíč se ukládá jen do localStorage tvého prohlížeče a posílá se přím
 - `js/stall.js` – stánek podle fotky + stroje (lis na churros, fritéza, pánev na poffertjes, vitrína…)
 - `js/characters.js` – procedurální postavy (16 účesů, 10 čepic, 7 typů zimních bund, emoce)
 - `js/game.js` – vaření, zákazníci, objednávky, chat, nadávky
-- `js/story.js` – příběh (5 večerů s úkoly), `js/dad.js` – povídání s tátou, `js/dialogue.js` – fráze ve 4 jazycích, `js/ai.js` – Claude, `js/tts.js` – hlasy
+- `js/story.js` – příběh (5 večerů s úkoly), `js/dad.js` – povídání s tátou, `js/dialogue.js` – fráze ve 4 jazycích, `js/ai.js` – AI zákazníci
+- `js/ui.js` – rozhraní, nastavení a interaktivní nápověda, `js/gfx.js` – předvolby grafiky a post-processing
 - `lib/` – Three.js r170 (lokálně, funguje i offline)
 
 Pozn.: Náměstí je stylizovaná rekonstrukce Untermarktu, ne přesný 1:1 sken.
