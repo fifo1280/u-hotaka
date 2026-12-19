@@ -101,7 +101,7 @@ function resize(){
   camera.aspect = w / h; camera.fov = Math.min(100, app.settings.fov * (w / h < 1 ? 1.35 : 1)); camera.updateProjectionMatrix();
   fpCamera.aspect = camera.aspect; fpCamera.fov = camera.fov; fpCamera.updateProjectionMatrix();
 }
-addEventListener('resize', () => { pendingPR = true; });   // v10.2.1: applied in the frame loop, right before rendering (no blank frame)
+addEventListener('resize', () => { pendingPR = true; });   // v10.3: applied in the frame loop, right before rendering (no blank frame)
 
 // ---------- world ----------
 app.solids = [];
@@ -380,7 +380,7 @@ addEventListener('blur', () => { player?.keys.clear(); game?.releaseHold(); });
 $('mUse').addEventListener('pointerdown', e => { e.preventDefault(); Audio.resume(); game.usePrimary(); });
 for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('mUse').addEventListener(ev, () => game.releaseHold());
 // T / 💬: talk to dad when looking at him (or when nobody is waiting), otherwise to the nearest customer
-function talk(){ game.dadTalk.open(); }   // v10.2.1: T / the bubble only talk to táta now   // v10.2.1: no chatting with customers any more
+function talk(){ game.dadTalk.open(); }   // v10.3: T / the bubble only talk to táta now   // v10.3: no chatting with customers any more
 $('mTalk').onclick = talk;
 
 // ---------- HUD helpers ----------
@@ -665,7 +665,7 @@ function loop(){
   if (renderer.shadowMap.enabled && (frameN++ % 3) === 0) renderer.shadowMap.needsUpdate = true;
   if ((frameN & 7) === 0){ document.body.classList.toggle('in-game', app.view === 'game'); syncLockHint(); }
   helper.update(dt, camera);
-  if (pendingPR){ pendingPR = false; applyPR(); }   // v10.2.1: resize right before rendering – resizing after it showed one blank frame (the flicker)
+  if (pendingPR){ pendingPR = false; applyPR(); }   // v10.3: resize right before rendering – resizing after it showed one blank frame (the flicker)
   gfx.render(t, !!player?.fp?.group.visible);
   fpsN++; fpsT += raw; if (fpsT > .5){ $('fps').textContent = Math.round(fpsN / fpsT) + ' fps · ' + renderer.getPixelRatio().toFixed(2) + '×'; fpsN = 0; fpsT = 0; }
   // dynamic resolution: keep the game smooth on weaker devices
