@@ -2,6 +2,13 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.4
+- **Nová kasa**: nahoře zelený displej jako na opravdové kase, vlevo objednávka zákazníka, vpravo papírová účtenka a barevná tlačítka zboží (churros, lívanečky, koblížky, čokoláda se všemi příchutěmi a cenami)
+- **Markování**: objednávku musíš naklikat sám. Co je naklikané, se v objednávce odškrtne, co je navíc, svítí červeně. Omyl smažeš tlačítkem Storno (nebo klikem na řádek účtenky). Se zapnutými nápovědami blikají tlačítka, která ještě chybí
+- **HOTOVĚ nebo KARTOU**: podle toho, co zákazník drží v ruce. HOTOVĚ otevře šuplík a vracíš drobné jako dřív. KARTOU pošle částku do terminálu. Když zvolíš špatně nebo účtenka nesedí, zákazník tě opraví
+- **3D terminál**: po KARTOU se otevře opravdový 3D terminál. Karta nebo mobil přiletí, terminál čte (rozsvěcují se diody), točí se, napíše SCHVÁLENO, poskočí a vyjede z něj účtenka
+- Návody a nápověda popisují novou kasu
+
 ## v10.3
 - **Placení mobilem**: zhruba část zákazníků platí telefonem přes Apple Pay nebo Google Pay. Přiloží mobil k terminálu, odemkne ho Face ID nebo otiskem, telefon ukáže ✓ Hotovo a zazní zvuk peněženky (jiný pro iPhone a jiný pro Android), pak terminál pípne SCHVÁLENO
 - **Různé karty**: každý platí kartou jiné banky v jejích barvách. Češi třeba Air Bank, Česká spořitelna, ČSOB, Komerční banka, Fio, Raiffeisen, Revolut, Němci Sparkasse, Deutsche Bank, Commerzbank, N26, Volksbank, Poláci PKO BP, mBank, Santander, Angličané Monzo, Barclays, HSBC, Starling. Občas má turista kartu z jiné země. Karty jsou VISA, Mastercard, Maestro nebo AMEX
