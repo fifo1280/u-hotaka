@@ -120,7 +120,7 @@ class Builder {
   // bone: index or fn(x,y,z) → [[bone, w], ...]; o: { tile, jit, deform(v) }
   add(geo, color, bone, m, o = {}){
     if (this.lo){ const sc = m ? m.getMaxScaleOnAxis() : 1;   // far-LOD copy: drop sub-5mm details, coarser primitives
-      if (!(LOD_SWAP.has(geo) && sc < .0055)) this.lo.push(this._geo(LOD_SWAP.has(geo) ? lodGeo(geo, m, .35) : geo, color, bone, m, o)); }
+      if (!(LOD_SWAP.has(geo) && sc < .0055)) this.lo.push(this._geo(LOD_SWAP.has(geo) ? lodGeo(geo, m, .35) : latheLo(geo), color, bone, m, o)); }
     this.list.push(this._geo(lodGeo(geo, m), color, bone, m, o)); return this;
   }
   _geo(geo, color, bone, m, o){
@@ -154,7 +154,12 @@ class Builder {
   merge(){ return mergeGeometries(this.list); }
 }
 // lathe from [[r, y], ...], elliptical cross-section
-function lathe(pts, sx = 1, sz = 1, seg = 18){ const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(Math.max(r, .0001), y)), seg); g.scale(sx, 1, sz); return g; }
+function lathe(pts, sx = 1, sz = 1, seg = 18){ const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(Math.max(r, .0001), y)), seg); g.scale(sx, 1, sz);
+  const L = g.userData.lathe = [pts, sx, sz, seg, 0, 0, 0];   // remembered (incl. later .translate) for the far-LOD rebuild
+  g.translate = (x, y, z) => { L[4] += x; L[5] += y; L[6] += z; return THREE.BufferGeometry.prototype.translate.call(g, x, y, z); };
+  return g; }
+// v10 perf: the far-LOD copy of a lathe (coats, trousers, hair…) gets ~half the segments around – 1/3 of all far-LOD triangles were lathes
+const latheLo = geo => { const L = geo.userData.lathe; if (!L) return geo; return geo.userData.lo ||= lathe(L[0], L[1], L[2], Math.max(8, Math.round(L[3] * .55))).translate(L[4], L[5], L[6]); };
 
 // resample a lathe profile and add horizontal quilting ridges (puffer jackets)
 function quilt(prof, amp, period){

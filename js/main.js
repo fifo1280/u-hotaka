@@ -49,6 +49,9 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+// v10 perf: draw solid objects front-to-back (three.js sorts them by material by default), so the GPU's early depth test skips
+// shading of everything hidden behind the stall, the huts and the people – same picture, a lot less pixel work
+renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.z - b.z || a.id - b.id);
 app.renderer = renderer;
 { const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); app.gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'neznámá'; app.weakGpu = /Intel|UHD|Iris|SwiftShader|Basic Render|llvmpipe/i.test(app.gpu) && !/NVIDIA|GeForce|RTX|GTX|Radeon RX|Arc/i.test(app.gpu); }
 const scene = app.scene = new THREE.Scene();
@@ -71,7 +74,10 @@ const bloom = gfx.bloom;
 
 let snow = null, dynScale = 1;
 const PR_CAP = { potato: .6, low: .9, medium: 1.5, high: 2, ultra: 2.5, extreme: 3, rt: 3, custom: 3 };
-const basePR = () => { const s = app.settings; return Math.min(s.res, PR_CAP[s.quality] ?? 3); };
+// v10 perf: the 'Vysoká' preset no longer supersamples above the screen's own resolution – MSAA already smooths the edges,
+// and 1.5× on a normal (100 %) monitor meant 2.25× more pixels to shade for a barely visible difference.
+// Pokročilé → Ostrost obrazu (= 'custom') still allows any value.
+const basePR = () => { const s = app.settings; let r = Math.min(s.res, PR_CAP[s.quality] ?? 3); if (s.quality === 'high' && s.aa === 'msaa') r = Math.min(r, Math.max(1, devicePixelRatio || 1)); return r; };
 function applyPR(){ const pr = Math.max(app.settings.quality === 'potato' ? .4 : .5, basePR() * dynScale); renderer.setPixelRatio(pr); resize(); }
 let gfxJob = 0;
 async function applyGfx(){

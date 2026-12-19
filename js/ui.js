@@ -219,7 +219,9 @@ export class Helper {
     if (!on){ edge.classList.add('hidden'); return; }
     const a = this.advice();
     $('objective').classList.toggle('hidden', lvl === 'off');
-    { const sb = $('stats').getBoundingClientRect(); if (sb.height){ const top = Math.round(sb.bottom + 8); if (top !== this._objTop){ this._objTop = top; $('objective').style.top = top + 'px'; } } }
+    // v10 perf: layout reads (getBoundingClientRect/offsetWidth) force the browser to recompute the page layout – do them only a few times a second
+    const slow = ((this._fr = (this._fr || 0) + 1) % 12) === 1;
+    if (slow){ const sb = $('stats').getBoundingClientRect(); if (sb.height){ const top = Math.round(sb.bottom + 8); if (top !== this._objTop){ this._objTop = top; $('objective').style.top = top + 'px'; } } }
     this.renderHow(false);
     // stuck detector: same advice for a long time → offer help
     const sig = (a?.text || '') + '|' + (a?.howKey || '');
@@ -252,15 +254,17 @@ export class Helper {
     if (inside){ edge.classList.add('hidden'); return; }
     const m = Math.max(Math.abs(x) / .86, Math.abs(y) / .78, 1e-3); if (behind && m < 1){ x /= m; y /= m; } else { x /= Math.max(m, 1); y /= Math.max(m, 1); }
     const W = innerWidth, H = innerHeight; const sx = (x + 1) / 2 * W, sy = (1 - y) / 2 * H;
-    const ew = edge.offsetWidth || 120, eh = edge.offsetHeight || 30;
+    if (slow || !this._ob){ this._ew = edge.offsetWidth || 120; this._eh = edge.offsetHeight || 30; this._ob = $('objective').getBoundingClientRect(); }
+    const ew = this._ew, eh = this._eh;
     let ex = THREE.MathUtils.clamp(sx, ew / 2 + 8, W - ew / 2 - 8), ey = THREE.MathUtils.clamp(sy, eh / 2 + 8, H - eh / 2 - 8);
-    const ob = $('objective').getBoundingClientRect();   // never cover the objective panel
+    const ob = this._ob;   // never cover the objective panel
     if (ob.width && ex - ew / 2 < ob.right + 6 && ey + eh / 2 > ob.top - 6 && ey - eh / 2 < ob.bottom + 6) ey = ob.bottom + eh / 2 + 8 > H - eh ? ob.top - eh / 2 - 8 : ob.bottom + eh / 2 + 8;
-    edge.style.left = ex + 'px'; edge.style.top = ey + 'px';
-    edge.querySelector('.ic').style.transform = `rotate(${Math.atan2(x, y)}rad)`;
+    ex = Math.round(ex); ey = Math.round(ey); const rot = Math.round(Math.atan2(x, y) * 100) / 100;
+    if (ex !== this._ex || ey !== this._ey){ this._ex = ex; this._ey = ey; edge.style.left = ex + 'px'; edge.style.top = ey + 'px'; }
+    if (rot !== this._rot){ this._rot = rot; (this._edgeIc ||= edge.querySelector('.ic')).style.transform = `rotate(${rot}rad)`; }
     const dist = this.app.player ? Math.hypot(tp.x - this.app.player.pos.x, tp.z - this.app.player.pos.z) : 0;
     const name = a.target.cust ? a.target.cust.name : a.target.key === 'dawid' ? 'Táta' : STATIONS[a.target.key]?.n?.split(' –')[0] || '';
-    $('guideEdgeTxt').textContent = `${name} · ${dist.toFixed(0)} m`;
+    const gt = `${name} · ${dist.toFixed(0)} m`; if (gt !== this._gt){ this._gt = gt; $('guideEdgeTxt').textContent = gt; }
     edge.classList.remove('hidden');
   }
 
