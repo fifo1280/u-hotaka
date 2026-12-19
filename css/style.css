@@ -477,12 +477,36 @@ body.lay-pp .pos-main{grid-template-columns:1fr}
 .note:active,.coin:active,#posTray button:active{transform:translateY(3px);box-shadow:none}
 #posTray .note{height:30px;min-width:46px;font-size:11px}#posTray .coin{width:34px;font-size:10px}
 #posCard{display:flex;flex-direction:column;gap:10px;align-items:center;padding:6px 0}
-.term{width:170px;border-radius:18px;padding:14px 12px 60px;box-shadow:0 10px 24px rgba(0,0,0,.5);position:relative;
-  background-image:radial-gradient(circle at 30% 82%,#c8ccd2 0 5px,transparent 6px),radial-gradient(circle at 50% 82%,#c8ccd2 0 5px,transparent 6px),radial-gradient(circle at 70% 82%,#c8ccd2 0 5px,transparent 6px),linear-gradient(#26282e,#15161a)}
-.term-scr{background:#0a1e2c;border-radius:8px;height:86px;color:#7fd8f5;font:700 14px Arial;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px}
-.term-scr b{font:800 22px ui-monospace,monospace;color:#fff}.term-scr.ok{background:#0b3a1c;color:#5cf08a}
-.term-scr .nfc{font-size:26px;animation:nfc 1s infinite}@keyframes nfc{50%{opacity:.35;transform:scale(.9)}}
-.term-led{position:absolute;left:50%;top:6px;width:30px;height:4px;margin-left:-15px;border-radius:2px;background:#333}.term-led.on{background:#3cff8a;box-shadow:0 0 8px #3cff8a}
+.term-wrap{position:relative;padding:66px 70px 4px;overflow:hidden}
+.term{width:178px;border-radius:22px 22px 28px 28px;padding:10px 12px 14px;position:relative;z-index:1;
+  background:linear-gradient(160deg,#34373f,#1b1c21 60%,#141519);box-shadow:0 14px 28px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12)}
+.term-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding:0 2px}
+.term-brand{font:800 10px var(--head,Arial);letter-spacing:.08em;color:#9aa3b2}.term-brand b{color:#5fb8ff}
+.term-leds{display:flex;gap:4px}.term-leds i{width:9px;height:9px;border-radius:50%;background:#2c2f36;box-shadow:inset 0 1px 2px rgba(0,0,0,.6);transition:background .15s,box-shadow .15s}
+.term-leds i.on{background:#3cff8a;box-shadow:0 0 8px #3cff8a}
+.term-scr{background:linear-gradient(#0e2433,#08161f);border-radius:10px;height:112px;color:#7fd8f5;font:700 13px Arial;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;box-shadow:inset 0 0 0 2px #050b10;position:relative;overflow:hidden}
+.term-scr b{font:800 24px ui-monospace,monospace;color:#fff}.term-scr small{color:#5d8aa3;font-weight:600}
+.term-scr.ok{background:linear-gradient(#0f4a24,#0a2e17);color:#5cf08a}
+.term-scr .ok-ic{width:46px;height:46px;border-radius:50%;background:#3cdc74;color:#06210f;font:900 28px/46px Arial;animation:okpop .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes okpop{from{transform:scale(0)}}
+.term-scr .nfc-w{position:relative;width:46px;height:30px}.term-scr .nfc-w i{position:absolute;left:8px;top:50%;border:3px solid #7fd8f5;border-left-color:transparent;border-bottom-color:transparent;border-radius:50%;transform:translateY(-50%) rotate(45deg);animation:nfcw 1.2s infinite;opacity:.2}
+.term-scr .nfc-w i:nth-child(1){width:10px;height:10px;left:10px}.term-scr .nfc-w i:nth-child(2){width:22px;height:22px;left:4px;animation-delay:.2s}.term-scr .nfc-w i:nth-child(3){width:34px;height:34px;left:-2px;animation-delay:.4s}
+@keyframes nfcw{30%{opacity:1}}
+.term-scr .spin{width:34px;height:34px;border-radius:50%;border:4px solid rgba(127,216,245,.2);border-top-color:#7fd8f5;animation:tspin .8s linear infinite}@keyframes tspin{to{transform:rotate(360deg)}}
+.term-scr .bar{width:120px;height:5px;border-radius:3px;background:rgba(127,216,245,.18);overflow:hidden}.term-scr .bar i{display:block;height:100%;width:0;background:#7fd8f5;animation:tbar .7s linear forwards}@keyframes tbar{to{width:100%}}
+.term-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.term-keys i{font:700 12px Arial;font-style:normal;color:#dfe3ea;background:linear-gradient(#4a4e57,#363940);border-radius:7px;height:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 #121317}
+.term-keys .k-x{background:linear-gradient(#c84040,#9a2828)}.term-keys .k-ok{background:linear-gradient(#3bb062,#278a48)}
+.pay-card{position:absolute;z-index:2;left:50%;top:0;width:132px;height:84px;margin-left:-66px;border-radius:9px;padding:10px;color:#fff;font:700 10px ui-monospace,monospace;
+  background:linear-gradient(135deg,#1b4fd6,#6a2bd8 55%,#c2399c);box-shadow:0 10px 22px rgba(0,0,0,.5);transform:translate(180px,-40px) rotate(28deg);opacity:0;pointer-events:none;
+  transition:transform .55s cubic-bezier(.25,.9,.35,1),opacity .3s}
+.pay-card .pc-chip{position:absolute;left:12px;top:24px;width:22px;height:16px;border-radius:3px;background:linear-gradient(135deg,#f2d27a,#b8903a)}
+.pay-card .pc-nfc{position:absolute;left:40px;top:25px;font-size:11px;letter-spacing:-2px;opacity:.85}
+.pay-card .pc-num{position:absolute;left:12px;bottom:12px;letter-spacing:.06em}.pay-card .pc-brand{position:absolute;right:10px;bottom:9px;font:italic 900 15px Arial}
+.term.p-tap+.pay-card,.term.p-read+.pay-card{opacity:1;transform:translate(0,14px) rotate(-5deg)}
+.term.p-read+.pay-card{animation:cardhold .5s ease-in-out infinite alternate}@keyframes cardhold{from{transform:translate(0,14px) rotate(-5deg)}to{transform:translate(3px,19px) rotate(-3deg)}}
+.term.p-proc+.pay-card,.term.p-ok+.pay-card{opacity:0;transform:translate(-170px,-30px) rotate(-30deg)}
+.term.p-read .term-scr{box-shadow:inset 0 0 0 2px #7fd8f5,0 0 18px rgba(127,216,245,.35)}
 #posMsg{min-height:20px;font-weight:700;font-size:13px;margin:4px 0;color:var(--gold)}#posMsg.bad{color:#ff8a7a}#posMsg.good{color:#7af0a0}
 .pos-act{display:flex;gap:8px;margin-top:6px}.pos-act .btn{flex:1;margin:0}
 #posCfm:disabled{opacity:.45}

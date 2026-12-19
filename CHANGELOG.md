@@ -2,6 +2,12 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.0.3
+- **Nový platební terminál**: tlačítka, kontrolky a logo HOŤÁK PAY
+- **Animace platby kartou**: zákazník přiloží kartu k terminálu, rozsvítí se kontrolky, terminál pípne, chvíli se točí „Zpracování…“ a pak naskočí **SCHVÁLENO**
+- **Zvuky terminálu**: pípnutí při přečtení karty a dvojité pípnutí při schválení
+- **Obličeje party jen pro partu**: tváře Calina, Bena, Bryce a Ace (a taky Hoťáka a táty) už nedostane žádný náhodný zákazník ani chodec
+
 ## v10.0.2
 - **Nový vzhled pokladny**: tmavá aplikace jako na opravdové kase – horní lišta s logem, zákazníkem a časem, přehled účtu a displej *K zaplacení / Přijato / Vrátit*
 - **Kasa vždycky ukáže, kolik vrátit** (i na iPhonu a s vypnutou nápovědou) – drobné z šuplíku ale pořád musíš odpočítat sám; s nápovědou navíc vidíš, kolik ještě zbývá

@@ -74,11 +74,13 @@ function faceGeo(k, HC, HR, headDeform){
   return g;
 }
 // give a random look the identity (face, skin, hair, jacket colour) of a real photographed person
+// faces that belong to one specific person only (Bryce 91, Ace 92, Ben 93, Calin 94, Hoťák 83, táta 0) – never on random people
+const RESERVED = new Set([0, 83, 91, 92, 93, 94]);
 export function applyPhoto(L, k = null){
   if (!FACE.data) return L;
   const ageOk = f => L.age === 'child' ? f.a === 'c' : L.age === 'teen' ? f.a === 't' : L.age === 'senior' ? f.a === 's' : f.a === 'a';
   let f = k != null ? FACE.data[k] : null;
-  if (!f){ let pool = FACE.data.filter(x => !!x.f === L.female && ageOk(x)); if (!pool.length) pool = FACE.data.filter(x => !!x.f === L.female && (L.age === 'child' ? x.a === 't' : true)); f = pick(pool); }
+  if (!f){ const free = FACE.data.filter(x => !RESERVED.has(x.k)); let pool = free.filter(x => !!x.f === L.female && ageOk(x)); if (!pool.length) pool = free.filter(x => !!x.f === L.female && (L.age === 'child' ? x.a === 't' : true)); f = pick(pool); }
   L.photo = f.k; L.skin = f.s; L.beard = null; L.mustache = false; L.glasses = null; L.lipstick = null; L.freckles = false;
   if (f.h) L.hair.color = f.h; else L.hair.color = pick(['#14100d', '#2a1c13', '#3d2818']);
   if (f.t) L.hat = { type: 'beanie', color: f.t, color2: shade(f.t, .85), brand: null }; else if (['beanie', 'pompom', 'cap', 'bucket', 'headband', 'ushanka', 'flatcap', 'earmuffs'].includes(L.hat.type)) L.hat = { type: 'none' };
