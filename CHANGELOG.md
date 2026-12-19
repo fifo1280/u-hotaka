@@ -2,6 +2,15 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.0 – velká optimalizace výkonu (víc FPS)
+- **Obloha** se kreslí až po budovách a stánku, takže se počítá jen tam, kde je opravdu vidět (z pultu skoro nikde). Navíc se počítá jen denní, nebo jen noční verze, ne obě naráz.
+- **Kreslení odpředu dozadu**: grafika nejdřív nakreslí to, co je blízko, a schované věci za tím už nepočítá. Obraz je úplně stejný.
+- **Vysoká** už nekreslí víc pixelů, než má obrazovka (dřív 1,5× = 2,25× víc práce). Hrany dál vyhlazuje MSAA. Kdo chce ostřejší, nastaví si v Pokročilé → Ostrost obrazu.
+- **Ultra / Extrémní**: ambientní okluze (stínování v koutech) se počítá v polovičním rozlišení, které je pořád zhruba rozlišení obrazovky.
+- **Extrémní + odrazy**: odrazy na dlažbě se počítají v polovičním rozlišení (scéna samotná zůstává ostrá). Jsou rozmazané, takže rozdíl skoro není vidět.
+- Vzdálené postavy mají lehčí model (méně trojúhelníků na kabátech a kalhotách).
+- Nápověda a šipka k cíli už každý snímek nenutí prohlížeč přepočítávat rozložení stránky.
+
 ## v9.0 – velký UI rework
 - Úplně nové rozhraní s vlastními ikonkami (žádné emoji v ovládání). Přizpůsobí se samo PC, tabletu, mobilu na výšku i na šířku.
 - Interaktivní nápověda, která opravdu radí:
