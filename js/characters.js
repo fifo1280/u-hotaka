@@ -80,8 +80,8 @@ export const FACE = { data: null, tex: null, mat: null };
 // every clothing piece gets its own metric UVs (repeats around the body instead of one stretched 128px tile)
 export const FABRIC = { tex: { value: null } };
 // id: denim, cord, fleece, melton, ripstop, knit, jersey, leather, fur, canvas, suiting, satin, rib, rubber, herringbone, hair
-const FAB_T = [.2, .25, .3, .3, .07, .12, .15, .15, .22, .15, .2, .4, .1, .1, .2, .07];   // metres covered by one tile
-const FAB_K = [.6, .55, .45, .5, .4, .65, .35, .4, .7, .45, .35, .25, .6, .25, .6, .55];    // how strongly the weave shows
+const FAB_T = [.2, .25, .3, .3, .07, .12, .15, .15, .22, .15, .2, .4, .1, .1, .2, .05];   // metres covered by one tile
+const FAB_K = [.6, .55, .45, .5, .4, .65, .35, .4, .7, .45, .35, .25, .6, .25, .6, .8];    // how strongly the weave shows
 const TILE_FAB = { 13: 15, 14: 9, 15: 7, 16: 5, 17: 0, 18: 4, 19: 8, 20: 3, 21: 6, 22: 2, 23: 1, 24: 13 };
 async function loadFabrics(){
   try {
@@ -141,7 +141,7 @@ export function charMaterial(){
       sh.uniforms.fabTex = FABRIC.tex;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 fabUV; attribute vec4 fabP;\nvarying vec3 vFab; varying vec4 vPat;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvFab = fabUV; vPat = fabP;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform highp sampler2DArray fabTex; varying vec3 vFab; varying vec4 vPat; vec2 fabDH = vec2(0.); float fabW = 1.;
+uniform highp sampler2DArray fabTex; varying vec3 vFab; varying vec4 vPat; vec2 fabDH = vec2(0.); float fabW = 1., fabG = .5;
 const float FAB_K[16] = ${arr(FAB_K)}; const float FAB_TS[16] = ${arr(FAB_T)};
 float pOn(float x, float duty){ float t = abs(fract(x) - .5) * 2.; float w = fwidth(t) * .9 + 1e-4; return 1. - smoothstep(duty - w, duty + w, t); }
 float pAA(float x, float e){ float w = fwidth(x) * .9 + 1e-4; return smoothstep(e - w, e + w, x); }
@@ -165,7 +165,7 @@ float patMask(int id, vec2 p, float y){
 if (vFab.z > .5){
   float fid = vFab.z - 1.; int ii = int(fid + .5); vec2 fu = vFab.xy;
   vec4 ft = texture(fabTex, vec3(fu, fid)); float k = FAB_K[ii];
-  fabW = clamp(1. + (ft.r - .5) * 2. * k, 0., 2.);
+  fabW = clamp(1. + (ft.r - .5) * 2. * k, 0., 2.); fabG = ft.g;
   vec2 ddx = dFdx(fu), ddy = dFdy(fu);
   float fall = 1. - smoothstep(.15, .5, max(length(ddx), length(ddy)) * 16.);   // fade the bump out where the weave is sub-pixel
   fabDH = vec2(texture(fabTex, vec3(fu + ddx, fid)).g - ft.g, texture(fabTex, vec3(fu + ddy, fid)).g - ft.g) * k * 2.2 * fall;
@@ -185,9 +185,16 @@ if (vFab.z > .5){
   vec3 R1 = cross(vSigmaY, vN), R2 = cross(vN, vSigmaX); float fDet = dot(vSigmaX, R1) * faceDirection;
   vec3 vGrad = sign(fDet) * (fabDH.x * R1 + fabDH.y * R2);
   normal = normalize(abs(fDet) * vN - vGrad);
-}`);
+}`).replace('#include <opaque_fragment>', `if (vFab.z > 15.5){   // hair: anisotropic sheen along the strands (Kajiya-Kay style), broken up by the strand texture
+  vec3 Vv = normalize(vViewPosition), Tn = normalize((viewMatrix * vec4(0., -1., 0., 0.)).xyz); Tn = normalize(Tn - normal * dot(normal, Tn));
+  vec3 Ld = normalize((viewMatrix * vec4(.3, 1., .5, 0.)).xyz), Hh = normalize(Ld + Vv);
+  float th = dot(Tn, Hh) + (fabG - .5) * .45, sp = pow(max(0., sqrt(max(0., 1. - th * th))), 70.);
+  float th2 = th - .12, sp2 = pow(max(0., sqrt(max(0., 1. - th2 * th2))), 18.);
+  outgoingLight += (sp * .28 + sp2 * .06) * mix(diffuseColor.rgb, vec3(1.), .45) * (.4 + fabW * .6);
+}
+#include <opaque_fragment>`);
     };
-    SHARED_MAT.customProgramCacheKey = () => 'fab2';
+    SHARED_MAT.customProgramCacheKey = () => 'fab3';
   }
   return SHARED_MAT;
 }
@@ -491,7 +498,7 @@ function buildPerson(L, o = {}){
   }
   if (top.brand && !o.apron){
     const big = ['hoodie', 'sweatshirt'].includes(kind) || (kind === 'track' && chance(.5));
-    const y = big ? 1.3 : 1.36, x = big ? 0 : .075;
+    const y = big ? 1.3 : 1.36, x = big ? 0 : L.scarf ? -.075 : .075;   // the small chest logo moves to the other side when a scarf end hangs there
     B.add(G.plane, '#ffffff', tw, TF(V(x, y, fz(y) + .012), [0, x ? .25 : 0, 0], V(big ? .13 : .065, big ? .13 : .065, 1)), { tile: logo(top.brand, darkTop) });
   }
   if (o.chestLogo != null) B.add(G.plane, '#ffffff', tw, TF(V(.075, 1.37, fz(1.37) + .014), [0, .25, 0], V(.07, .07, 1)), { tile: o.chestLogo });
@@ -508,11 +515,33 @@ function buildPerson(L, o = {}){
     B.defTile = LOGOS.knit; B.defPat = L.scarfPat;
     const ys = [], t = .013; for (let y = 1.462; y <= 1.562; y += .0125) ys.push(y);
     const need = ys.map(neckNeed); const sz = Math.max(...need.map(([nx, nz]) => (nz + t) / (nx + t)));
-    const pr = [[0, ys[0] - .004]]; ys.forEach((y, i) => { const k = Math.sin(i / (ys.length - 1) * Math.PI); pr.push([Math.max(need[i][0] + t, (need[i][1] + t) / sz) + k * .007, y]); }); pr.push([0, ys.at(-1) + .004]);
-    neckOuter = Math.max(...pr.map(q => q[0]));
-    B.add(lathe(pr, 1, sz, 24), L.scarf, (x, y) => [[BI.chest, 1 - ss(1.42, 1.53, y) * .6], [BI.neck, ss(1.42, 1.53, y) * .6]]);
-    const tail = (x, y, w, h, d, col) => B.add(G.box, col, BI.chest, TF(V(x, y, fz(y) + qa + d / 2 + .006), [.05, 0, .1], V(w, h, d)));
-    tail(.05, 1.3, .06, .2, .02, L.scarf); tail(.062, 1.19, .062, .022, .022, shade(L.scarf, .75));
+    const outer = ys.map((y, i) => Math.max(need[i][0] + t, (need[i][1] + t) / sz) + Math.sin(i / (ys.length - 1) * Math.PI) * .007);
+    const inner = ys.map((y, i) => Math.max(.035, Math.min(need[i][0], need[i][1] / sz) - .004));
+    // closed loop: outside going up, inside coming down → a tube around the neck, open at the top
+    const pr = ys.map((y, i) => [outer[i], y]).concat(ys.slice().reverse().map((y, i) => [inner[ys.length - 1 - i], y]));
+    pr.push([outer[0], ys[0]]);
+    neckOuter = Math.max(...outer);
+    const sg = new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r, y)), 24); sg.scale(1, 1, sz);
+    B.add(sg, L.scarf, (x, y) => [[BI.chest, 1 - ss(1.42, 1.53, y) * .6], [BI.neck, ss(1.42, 1.53, y) * .6]]);
+    // the two ends: a strip that hugs the front of the jacket (+ quilting) from under the roll down to the chest
+    const strip = (x0, x1, y0, y1, d) => {
+      const NX = 4, NY = 10, pos = [], idx = [], [rx0] = torsoR(1.3);
+      const surf = (x, y) => { const [rx, rz] = torsoR(y); const k = Math.min(.98, Math.abs(x) / Math.max(rx, .05)); return rz * Math.sqrt(1 - k * k); };
+      for (const side of [0, 1]) for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++){
+        const y = y1 + (y0 - y1) * j / NY, x = x0 + (x1 - x0) * i / NX + (y1 - y) * .08;
+        pos.push(x, y, surf(x, y) + .004 + side * d);
+      }
+      const row = NX + 1, half = row * (NY + 1);
+      for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++){ const a0 = j * row + i, b0 = a0 + 1, c0 = a0 + row, d0 = c0 + 1;
+        idx.push(half + a0, half + c0, half + b0, half + b0, half + c0, half + d0, a0, b0, c0, b0, d0, c0); }
+      for (let j = 0; j < NY; j++) for (const [p, q] of [[0, 0], [NX, NX]]){ const a0 = j * row + p, c0 = a0 + row; if (p === 0) idx.push(a0, c0, half + a0, half + a0, c0, half + c0); else idx.push(a0, half + a0, c0, half + a0, half + c0, c0); }
+      for (let i = 0; i < NX; i++){ const a0 = NY * row + i, b0 = a0 + 1; idx.push(a0, half + a0, b0, b0, half + a0, half + b0); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      const uvs = []; for (let k = 0; k < pos.length / 3; k++) uvs.push((pos[k * 3] - x0) / (x1 - x0), (pos[k * 3 + 1] - y0) / (y1 - y0)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      return g;
+    };
+    B.add(strip(.025, .085, 1.2, 1.5, .016), L.scarf, BI.chest);
+    B.add(strip(.0, .055, 1.27, 1.5, .016), shade(L.scarf, .9), BI.chest);
     B.defTile = null; B.defPat = null;
   }
   if (L.headphones && !L.scarf){ const k = hasCollar ? (.099 + .02) / .09 : 1; B.add(G.tor, '#1a1a1a', BI.chest, TF(V(0, 1.47, .03), [Math.PI / 2 - .3, 0, 0], V(.09 * k, .08 * k, .1))); }
@@ -701,7 +730,37 @@ function hair(B, L, HC, HR, headDeform){
   // keeps every hair piece off the eyes/brows (face window in front of the head) and under the hat
   const offFace = (x, y, z, r) => !(Math.abs(x) < .085 && z + r > .04 && y - r < 1.718) && !(hatted && y + r > hatLine);
   const clump = (d, r, col, out) => { const x = HC.x + d.x * HR * out * .93, y = HC.y + d.y * HR * out * 1.12, z = HC.z + d.z * HR * out * 1.05; if (!offFace(x, y, z, r)) return; B.add(G.sphLo, col, head, TF(V(x, y, z), [Math.random(), Math.random(), 0], V(r, r * (.8 + Math.random() * .4), r)), { jit: .25 }); };
-  const tufts = (n, col) => { for (let i = 0; i < n; i++){ const a = Math.random() * Math.PI * 2, y = .35 + Math.random() * .6, r = Math.sqrt(1 - y * y); const d = V(Math.cos(a) * r, y, Math.sin(a) * r); if (d.z > .2 && d.y < .8) d.z = -Math.abs(d.z); clump(d, .012 + Math.random() * .008, col, 1.02); } };
+  const tufts = () => {};   // v10.2.1: the little bumps looked like dots – strand locks give the texture now
+  // v10.2.1 strand locks: thin flattened strands laid on the hair volume, combed from the crown down (detail + shading)
+  const _X = new THREE.Vector3(), _Y = new THREE.Vector3(), _Z = new THREE.Vector3(), _M = new THREE.Matrix4();
+  const lock = (px, py, pz, tx, ty, tz, nx, ny, nz, len, w, col) => {
+    if (!offFace(px, py, pz, .006) || !offFace(px + tx * len, py + ty * len, pz + tz * len, .006)) return;
+    _Y.set(tx, ty, tz).normalize(); _Z.set(nx, ny, nz); _Z.addScaledVector(_Y, -_Z.dot(_Y)).normalize(); _X.crossVectors(_Y, _Z);
+    _M.makeBasis(_X, _Y, _Z).scale(V(w, len, w * .4)).setPosition(px + tx * len * .5, py + ty * len * .5, pz + tz * len * .5);
+    B.add(G.cone, col, head, _M.clone(), { tile: LOGOS.hair });   // a cone tapers to the tip (a unit capsule would be 3× too long)
+  };
+  const crown = (n, k, low, len) => {   // over the scalp: meridians from the crown towards the hairline
+    for (let i = 0; i < n; i++){
+      const az = i * 2.39996 + .3, el = .25 + (i % 7) / 7 * (1.2 - low);   // elevation from the top (rad)
+      const d = V(Math.sin(el) * Math.sin(az), Math.cos(el), Math.sin(el) * Math.cos(az));
+      const t = V(Math.cos(el) * Math.sin(az), -Math.sin(el), Math.cos(el) * Math.cos(az));
+      const px = HC.x + d.x * HR * k * .95, py = HC.y + d.y * HR * k * 1.15, pz = HC.z + d.z * HR * k * 1.07;
+      t.addScaledVector(d, -.35 - len * 2).normalize();   // bent in so the strand lies on the curved scalp
+      lock(px, py, pz, t.x, t.y * 1.1, t.z, d.x, d.y, d.z, len * (.8 + (i % 3) * .15) * (.6 + .4 * Math.min(1, el / .8)), .0075, i % 2 ? c : shade(c, .9));
+    }
+  };
+  const fall = (n, rx, rz, y0, y1, a0, a1, cy = 0) => {   // hanging hair: strands down the back/sides of a long volume
+    for (let i = 0; i < n; i++){
+      const a = a0 + (a1 - a0) * (i + .5) / n, sx = Math.sin(a), sz = Math.cos(a), y = y0 - (i % 3) * .012;
+      lock(sx * rx, y, sz * rz + cy, sx * .08, -1, sz * .08 - .05, sx, 0, sz, (y0 - y1) * (.85 + (i % 4) * .05), .011, i % 2 ? c : shade(c, .9));
+    }
+  };
+  const strandLocks = () => {
+    if (['bald', 'buzz', 'afro', 'curly', 'curlymullet', 'messy'].includes(s)) return;
+    // (strands on the scalp itself looked like flakes – the scalp gets the strand texture + sheen instead)
+    if (s === 'long' || s === 'wavy') fall(18, .112, .082, HC.y - .0, HC.y - .23, Math.PI * .5, Math.PI * 1.5, -.05);
+    if (s === 'bob') fall(16, .126, .12, HC.y + .01, HC.y - .08, Math.PI * .38, Math.PI * 1.62, -.01);
+  };
   const sideburns = () => { if (L.female) return; for (const sd of [-1, 1]) B.add(G.box, dk, head, TF(V(sd * HR * .94, 1.655, .03), [0, sd * .3, 0], V(.008, .04, .016)), { jit: .1 }); };
   switch (s){
     case 'buzz': cap(1.015, .2, .3, .005); break;
@@ -723,7 +782,7 @@ function hair(B, L, HC, HR, headDeform){
       for (let i = 0; i < 9; i++){ const x = -.06 + i * .015; B.add(G.sphLo, c, head, TF(V(x, HC.y + .088 - Math.abs(x) * .2 - Math.random() * .008, .088 - Math.abs(x) * .25), [0, 0, 0], V(.014, .016, .013)), { jit: .2 }); }   // fringe sits on the forehead, above the brows
       break;
     }
-    case 'afro': cap(1.05, .0); if (!hatted) B.add(G.sph, c, head, TF(V(0, HC.y + .035, -.015), [0, 0, 0], V(.165, .16, .16)), { jit: .3, deform: v => v.multiplyScalar(1 + Math.sin(v.x * 40) * Math.sin(v.y * 37) * .04) }); break;
+    case 'afro': cap(1.05, .0); if (!hatted) B.add(G.sphHi, c, head, TF(V(0, HC.y + .03, -.012), [0, 0, 0], V(.148, .152, .14)), { tile: LOGOS.hair, deform: v => { v.multiplyScalar(1 + Math.sin(v.x * 40) * Math.sin(v.y * 37) * .03); const f = ss(.15, .5, v.z) * (1 - ss(.35, .65, v.y)); v.multiplyScalar(1 - f * .3); } }); break;   // v10.2.1: the front is cut back behind the face
     case 'messy': {   // short faded sides, messy textured top, fringe pushed down onto the forehead
       cap(1.02, .07, .3, .01); sideburns();
       for (let i = 0; i < 46; i++){
@@ -763,6 +822,7 @@ function hair(B, L, HC, HR, headDeform){
       }
     }
   }
+  strandLocks();
 }
 
 function hat(B, L, HC, HR, logo){

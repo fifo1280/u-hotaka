@@ -5,7 +5,7 @@
 export const DAYS = [
   {
     title: 'Večer 1 · Pierwszy dzień', menu: ['churros'], special: [],
-    goals: [{ k: 'dad', id: 'd1', n: 1 }, { k: 'serve', n: 3 }, { k: 'chat', n: 1 }],
+    goals: [{ k: 'dad', id: 'd1', n: 1 }, { k: 'serve', n: 3 }],
     intro: [
       ['narr', 'cs', 'Görlitz, Untermarkt. Pět dní do Štědrého dne. Nad střechami se stmívá a na náměstí se rozsvěcí vánoční trh.', null],
       ['dawid', 'pl', 'No, synku. Nasza budka stoi! „U Hoťáka". Ładnie brzmi, co?', 'Tak, synku. Naše budka stojí! „U Hoťáka". Zní to hezky, ne?'],
@@ -20,7 +20,7 @@ export const DAYS = [
   },
   {
     title: 'Večer 2 · Pan Schulze', menu: ['churros', 'apfelkrapfen', 'kakao'], special: ['schulze'],
-    goals: [{ k: 'dad', id: 'd2', n: 1 }, { k: 'special', id: 'schulze', n: 1 }, { k: 'serve', n: 3 }, { k: 'chat', n: 1 }],
+    goals: [{ k: 'dad', id: 'd2', n: 1 }, { k: 'special', id: 'schulze', n: 1 }, { k: 'serve', n: 3 }],
     intro: [
       ['narr', 'cs', 'Druhý večer. Na pultu přibyla vitrína s Apfelkrapfen a hrnec horké čokolády.', null],
       ['dawid', 'pl', 'Uważaj na pana Schulze. Stary maruda z apteki naprzeciwko.', 'Dej si pozor na pana Schulzeho. Starý bručoun z lékárny naproti.'],
@@ -47,7 +47,7 @@ export const DAYS = [
   },
   {
     title: 'Večer 4 · Influencerka', menu: ['churros', 'apfelkrapfen', 'kakao', 'poffertjes'], special: ['influencer', 'jam'],
-    goals: [{ k: 'dad', id: 'd4', n: 1 }, { k: 'special', id: 'influencer', n: 1 }, { k: 'serve', n: 4 }, { k: 'chat', n: 1 }],
+    goals: [{ k: 'dad', id: 'd4', n: 1 }, { k: 'special', id: 'influencer', n: 1 }, { k: 'serve', n: 4 }],
     intro: [
       ['narr', 'cs', 'Předvánoční nával. Na trh se valí davy z Drážďan, Vratislavi i Prahy.', null],
       ['hotak', 'pl', 'Tato! Ta influencerka z TikToka tu dziś przyjdzie! Milion followersów!', 'Tati! Ta influencerka z TikToku sem dneska přijde! Milion followerů!'],
