@@ -462,7 +462,7 @@ function beginPlay(mode, day){
 app.hooks = {
   openOverlay(){ unlockPtr(); if (game && app.view === 'game'){ game.running = false; player.keys.clear(); game.releaseHold?.(); } syncLockHint(); },
   closeOverlay(){ if (game && app.view === 'game' && !$('modal').classList.contains('show') && $('book').classList.contains('hidden') && $('tour').classList.contains('hidden')) game.running = true; syncLockHint(); },
-  openSettings: tab => openSettings(app.view === 'game' ? () => pause() : null, tab),
+  openSettings: tab => { if (game && app.view === 'game'){ game.running = false; player.keys.clear(); game.releaseHold?.(); } openSettings(app.view === 'game' ? () => pause() : null, tab); },
 };
 const helper = app.helper = new Helper(app, { walkTo: t => { if (t.cust){ const c = t.cust; c.state === 'topay' ? game.openPOS(c) : game.walkToCustomer(c); } else if (t.key === 'dawid') game.dadTalk?.open(); else if (t.key) game.walkToStation(t.key); } });
 const tour = app.tour = new Tour(app);
@@ -630,7 +630,7 @@ $('btnIndex').onclick = () => {
 };
 $('indexClose').onclick = $('indexX').onclick = () => $('indexScr').classList.add('hidden');
 $('logClose').onclick = $('logX').onclick = () => $('log').classList.add('hidden');
-$('gpuReload').onclick = () => { readSettings(); location.reload(); };
+$('gpuReload').onclick = () => { readAI(); location.reload(); };
 $('aiDownload').onclick = async () => {
   const a = await chromeCheck();
   if (a === 'available'){ aiStat('AI teď mluví přes: ' + AI_NAMES.chrome); return app.toast('Vestavěná AI Chrome už je připravená ✓', 'good'); }
