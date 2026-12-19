@@ -897,9 +897,8 @@ export class Game {
       const d = document.createElement('div'); d.className = 'order' + (c.special || c.rare ? ' special' : ''); d.dataset.id = c.id;
       d.innerHTML = `<div class="who"><span>${FLAGS[c.lang]} ${esc(c.name)}</span><span>${c.rare ? c.rare.emoji : c.kind === 'rude' ? '😠' : c.special ? '⭐' : ''}</span></div>` +
         c.order.map((o, i) => `<div class="item${c.got[i] ? ' got' : ''}">${MENU[o.type].icon} ${itemLabel(o)}</div>`).join('') +
-        `<div class="pat"><i></i></div>` + (c.state === 'wait' ? '<div class="obtns"><button class="serve">✋ Podat</button></div>' : c.state === 'topay' ? '<div class="obtns"><button class="serve pay">💶 Zaplatit</button><button class="talk">💬</button></div>' : '<div class="ordering">objednává…</div>');
+        `<div class="pat"><i></i></div>` + (c.state === 'wait' ? '<div class="obtns"><button class="serve">✋ Podat</button></div>' : c.state === 'topay' ? '<div class="obtns"><button class="serve pay">💶 Zaplatit</button></div>' : '<div class="ordering">objednává…</div>');
       d.querySelector('.serve')?.addEventListener('click', e => { e.stopPropagation(); c.state === 'topay' ? this.openPOS(c) : this.serve(c); });
-      d.querySelector('.talk')?.addEventListener('click', e => { e.stopPropagation(); this.openChat(c); });
       box.appendChild(d);
     }
     this.updateOrderBars();
