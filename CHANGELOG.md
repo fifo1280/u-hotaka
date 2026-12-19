@@ -2,6 +2,9 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.4.2
+- **Tlačítko „Načíst novou verzi“ v menu**: obejde mezipaměť prohlížeče a načte nejnovější hru. Menu samo zkontroluje, jestli je na internetu novější verze, a když ano, tlačítko se zvýrazní a napíše, kterou verzi máš a která je nová
+
 ## v10.4.1
 - **Opravdové zvuky plateb**: Apple Pay, Google Wallet a pípnutí terminálu jsou teď nahrané zvuky. Terminál pípne při přečtení karty i mobilu, mobil k tomu zahraje svůj zvuk
 - **Víc plateb kartou**: kartou nebo mobilem teď platí asi 6 z 10 zákazníků (dřív zhruba 4)

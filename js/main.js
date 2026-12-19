@@ -615,6 +615,18 @@ $('btnPhoto').onclick = () => {
 };
 $('btnSettings').onclick = () => openSettings();
 $('btnHelp').onclick = () => toggleBook(true, 'now');
+// ---- update button: bypass every cache and load the newest build ----
+const CUR_VER = document.querySelector('.mm-ver b')?.textContent || '';
+const latestVer = async () => { const t = await (await fetch('index.html?nc=' + Date.now(), { cache: 'no-store' })).text(); return t.match(/mm-ver">v<b>([^<]+)</)?.[1] || ''; };
+const checkUpdate = async () => { try { const v = await latestVer(); if (v && v !== CUR_VER){ $('mmUpdInfo').textContent = `K dispozici je v${v} (máš v${CUR_VER})`; $('btnUpdate').classList.add('primary'); } else if (v) $('mmUpdInfo').textContent = `Máš nejnovější verzi v${CUR_VER}`; } catch {} };
+setTimeout(checkUpdate, 2500);
+$('btnUpdate').onclick = async () => {
+  $('mmUpdInfo').textContent = 'Načítám novou verzi…';
+  try { for (const r of await navigator.serviceWorker?.getRegistrations?.() || []) await r.unregister(); } catch {}
+  try { for (const k of await caches?.keys?.() || []) await caches.delete(k); } catch {}
+  let v = ''; try { v = await latestVer(); } catch {}
+  location.replace(location.pathname + '?u=' + encodeURIComponent(v || 'x') + '-' + Date.now() + location.hash);
+};
 $('btnLog').onclick = async () => {
   let md = ''; try { md = await (await fetch('CHANGELOG.md?v=' + Date.now())).text(); } catch { md = '# Changelog\nNepodařilo se načíst.'; }
   const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;'), inl = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
