@@ -54,6 +54,11 @@ Klíč se ukládá jen do localStorage tvého prohlížeče a posílá se přím
   ```
   V Authentication → Settings → Authorized domains přidej `<uživatel>.github.io`.
 
+## Nové postavy (Avaturn)
+Otevři `avatary.html` (na GitHub Pages `https://<uživatel>.github.io/<repo>/avatary.html`). Vlevo vytvoříš postavu v editoru
+[uhotaka.avaturn.dev](https://uhotaka.avaturn.dev), po exportu ji vpravo pojmenuješ a uložíš jako `.glb`. Nakonec stáhni `avatars.json`
+a všechno nahraj do `assets/avatars/`. Hra pak místo lidí z fotek posílá na trh tyhle 3D postavy (parta zůstává z fotek).
+
 ## Struktura
 - `js/world.js` – náměstí (fasády, radniční věž, Neptunova kašna, strom, stánky, řetězy světel, Herrnhutské hvězdy, sníh)
 - `js/stall.js` – stánek podle fotky + stroje (lis na churros, fritéza, pánev na poffertjes, vitrína…)

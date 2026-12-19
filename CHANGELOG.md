@@ -2,6 +2,12 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.0
+- **3D lidé z Avaturnu**: chodci a zákazníci můžou být skutečné 3D postavy vytvořené v editoru uhotaka.avaturn.dev – vypadají dobře zepředu, z boku i zezadu
+- Chodí, dýchají, otáčejí hlavu za tím, s kým mluví, mávají, zlobí se, přemýšlejí, jedí a drží v ruce, co si koupili
+- Nová stránka `avatary.html`: vlevo editor Avaturn, vpravo náhled, jak bude postava ve hře chodit, a uložení `.glb` + `avatars.json` do `assets/avatars/`
+- Dokud ve složce `assets/avatars/` žádné postavy nejsou, hra používá lidi z fotek jako dřív
+
 ## v9.3
 - **Skutečná záda z fotek** u 10 lidí: holka ve fleecu s batohem, kluk v péřovce s kapucí, paní v kabátu s kostkovanou šálou, děda v parce s kožíškem, chlap v hnědé pracovní bundě, holka v červené lyžařské bundě, kluk ve vestě s mikinou, holčička v růžové kombinéze, kluk v modré péřovce a chlap v kožené bundě
 - Ace a Bryce mají záda z fotek taky (kožená bunda / péřovka s kapucí)
