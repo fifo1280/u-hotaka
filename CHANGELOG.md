@@ -2,6 +2,11 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.3
+- **Placení mobilem**: zhruba část zákazníků platí telefonem přes Apple Pay nebo Google Pay. Přiloží mobil k terminálu, odemkne ho Face ID nebo otiskem, telefon ukáže ✓ Hotovo a zazní zvuk peněženky (jiný pro iPhone a jiný pro Android), pak terminál pípne SCHVÁLENO
+- **Různé karty**: každý platí kartou jiné banky v jejích barvách. Češi třeba Air Bank, Česká spořitelna, ČSOB, Komerční banka, Fio, Raiffeisen, Revolut, Němci Sparkasse, Deutsche Bank, Commerzbank, N26, Volksbank, Poláci PKO BP, mBank, Santander, Angličané Monzo, Barclays, HSBC, Starling. Občas má turista kartu z jiné země. Karty jsou VISA, Mastercard, Maestro nebo AMEX
+- Pokladna píše, čím zákazník platí (např. „kartou Air Bank“ nebo „Apple Pay mobilem“). Platí kartou nebo mobilem o něco víc lidí než dřív
+
 ## v10.2.1
 - **Hra už nebliká**: automatické snižování rozlišení měnilo velikost obrazu až po vykreslení, takže se na jeden snímek ukázala prázdná obrazovka. Teď se mění těsně před vykreslením a jen tehdy, když je hra pomalá několik sekund v kuse (žádné přeskakování sem a tam). Stejně se řeší i otočení telefonu a schování lišty prohlížeče
 - **Povídání se zákazníky zrušeno**: žádné okno chatu, tlačítko 💬 u objednávek ani „Vynadat“. Úkoly „popovídej si se zákazníkem“ zmizely z příběhu. Klávesa T a bublina na mobilu teď slouží jen pro rozhovor s tátou

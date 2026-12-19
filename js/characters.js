@@ -730,8 +730,8 @@ function hair(B, L, HC, HR, headDeform){
   // keeps every hair piece off the eyes/brows (face window in front of the head) and under the hat
   const offFace = (x, y, z, r) => !(Math.abs(x) < .085 && z + r > .04 && y - r < 1.718) && !(hatted && y + r > hatLine);
   const clump = (d, r, col, out) => { const x = HC.x + d.x * HR * out * .93, y = HC.y + d.y * HR * out * 1.12, z = HC.z + d.z * HR * out * 1.05; if (!offFace(x, y, z, r)) return; B.add(G.sphLo, col, head, TF(V(x, y, z), [Math.random(), Math.random(), 0], V(r, r * (.8 + Math.random() * .4), r)), { jit: .25 }); };
-  const tufts = () => {};   // v10.2.1: the little bumps looked like dots – strand locks give the texture now
-  // v10.2.1 strand locks: thin flattened strands laid on the hair volume, combed from the crown down (detail + shading)
+  const tufts = () => {};   // v10.3: the little bumps looked like dots – strand locks give the texture now
+  // v10.3 strand locks: thin flattened strands laid on the hair volume, combed from the crown down (detail + shading)
   const _X = new THREE.Vector3(), _Y = new THREE.Vector3(), _Z = new THREE.Vector3(), _M = new THREE.Matrix4();
   const lock = (px, py, pz, tx, ty, tz, nx, ny, nz, len, w, col) => {
     if (!offFace(px, py, pz, .006) || !offFace(px + tx * len, py + ty * len, pz + tz * len, .006)) return;
@@ -782,7 +782,7 @@ function hair(B, L, HC, HR, headDeform){
       for (let i = 0; i < 9; i++){ const x = -.06 + i * .015; B.add(G.sphLo, c, head, TF(V(x, HC.y + .088 - Math.abs(x) * .2 - Math.random() * .008, .088 - Math.abs(x) * .25), [0, 0, 0], V(.014, .016, .013)), { jit: .2 }); }   // fringe sits on the forehead, above the brows
       break;
     }
-    case 'afro': cap(1.05, .0); if (!hatted) B.add(G.sphHi, c, head, TF(V(0, HC.y + .03, -.012), [0, 0, 0], V(.148, .152, .14)), { tile: LOGOS.hair, deform: v => { v.multiplyScalar(1 + Math.sin(v.x * 40) * Math.sin(v.y * 37) * .03); const f = ss(.15, .5, v.z) * (1 - ss(.35, .65, v.y)); v.multiplyScalar(1 - f * .3); } }); break;   // v10.2.1: the front is cut back behind the face
+    case 'afro': cap(1.05, .0); if (!hatted) B.add(G.sphHi, c, head, TF(V(0, HC.y + .03, -.012), [0, 0, 0], V(.148, .152, .14)), { tile: LOGOS.hair, deform: v => { v.multiplyScalar(1 + Math.sin(v.x * 40) * Math.sin(v.y * 37) * .03); const f = ss(.15, .5, v.z) * (1 - ss(.35, .65, v.y)); v.multiplyScalar(1 - f * .3); } }); break;   // v10.3: the front is cut back behind the face
     case 'messy': {   // short faded sides, messy textured top, fringe pushed down onto the forehead
       cap(1.02, .07, .3, .01); sideburns();
       for (let i = 0; i < 46; i++){

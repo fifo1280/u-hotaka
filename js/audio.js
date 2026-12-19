@@ -41,6 +41,10 @@ export const Audio = {
       case 'bell': [2093, 2637, 3136, 2637].forEach((f, i) => this.tone(f, t + i * .09, .9, 'sine', .07)); break;
       case 'beep': this.tone(2700, t, .16, 'square', .05); this.tone(2700, t, .16, 'sine', .08); break;
       case 'approved': [0, .16].forEach(d => { this.tone(2350, t + d, .11, 'square', .045); this.tone(2350, t + d, .11, 'sine', .07); }); this.tone(3135, t + .34, .35, 'sine', .07); break;
+      // phone wallets: a soft bell chime (iOS style) and a bright two-note chirp (Android style), plus the Face ID unlock tick
+      case 'applepay': [[1568, 0, .55, .11], [3136, 0, .3, .025], [2093, .085, .7, .1], [4186, .085, .35, .02]].forEach(([f, d, du, v]) => this.tone(f, t + d, du, 'sine', v)); break;
+      case 'gpay': [[1319, 0, .12, .09], [1976, .09, .35, .1], [3951, .09, .2, .015]].forEach(([f, d, du, v]) => this.tone(f, t + d, du, 'sine', v)); break;
+      case 'faceid': this.tone(1700, t, .05, 'sine', .05); this.tone(2200, t + .05, .07, 'sine', .04); break;
       case 'press': this.tone(140, t, .25, 'square', .05); break;
       case 'snip': [0, .07].forEach(d => { const s = this.ctx.createBufferSource(); s.buffer = this.noise; const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 3800; f.Q.value = 2; const g = this.ctx.createGain(); g.gain.setValueAtTime(.35, t + d); g.gain.exponentialRampToValueAtTime(.001, t + d + .06); s.connect(f); f.connect(g); g.connect(this.sfx); s.start(t + d, Math.random()); s.stop(t + d + .08); }); this.tone(2400, t + .07, .05, 'square', .03); break;
       case 'switch': this.tone(420, t, .03, 'square', .09); this.tone(1200, t + .02, .04, 'triangle', .06); break;

@@ -45,6 +45,26 @@ export function routeAround(p, t){
 const SPOTS = [new THREE.Vector3(-1.5, 0, 2.4), new THREE.Vector3(1.5, 0, 2.4)];
 const SPAWNS = [[-15, 6], [15, 6], [-6, 19], [7, 20], [16, -2], [-16, -2], [0, 20]];
 const spawnPoint = () => pick(SPAWNS);
+// ---- payment wallets & bank cards (bank names only, own colours, no logos) ----
+// [name, gradient a, gradient b, text colour]
+const BANKS = {
+  cs: [['Air Bank', '#7cc242', '#2f8f3a'], ['Česká spořitelna', '#2870ed', '#0b3aa6'], ['ČSOB', '#1c2f6e', '#0a1640'], ['Komerční banka', '#e3262f', '#1a1a1a'], ['Fio banka', '#1d6fb8', '#0f9ad6'], ['Raiffeisenbank', '#ffe600', '#e8c800', '#1a1a1a'], ['MONETA', '#5b2a86', '#e8462a'], ['Revolut', '#1a1d29', '#3d4466'], ['UniCredit', '#e2001a', '#8a0010'], ['mBank', '#1a1a1a', '#e20f18']],
+  de: [['Sparkasse', '#ff0000', '#b30000'], ['Deutsche Bank', '#0018a8', '#000c5a'], ['Commerzbank', '#ffd700', '#00414b', '#00262b'], ['N26', '#36a18b', '#1b5f52'], ['Volksbank', '#0066b3', '#f39200'], ['ING', '#ff6200', '#d94e00'], ['DKB', '#148dea', '#0a4f8a'], ['Revolut', '#1a1d29', '#3d4466']],
+  pl: [['PKO BP', '#003574', '#001d40'], ['mBank', '#1a1a1a', '#e20f18'], ['Santander', '#ec0000', '#9a0000'], ['ING', '#ff6200', '#d94e00'], ['Pekao', '#d4001a', '#600010'], ['Revolut', '#1a1d29', '#3d4466']],
+  en: [['Monzo', '#ff5a4f', '#14233c'], ['Barclays', '#00aeef', '#00395d'], ['HSBC', '#f4f4f4', '#d9d9d9', '#db0011'], ['Lloyds', '#11b67a', '#024731'], ['Starling', '#6935d3', '#3b1d80'], ['Revolut', '#1a1d29', '#3d4466'], ['Wise', '#9fe870', '#163300', '#163300']]
+};
+const NETS = ['VISA', 'VISA', 'Mastercard', 'Mastercard', 'Maestro', 'AMEX'];
+// a customer's way to pay: phone wallet (Apple Pay / Google Pay) or a physical card of a local (sometimes foreign) bank
+function payMethod(c){
+  const r = Math.random(), lang = BANKS[c.lang] ? c.lang : 'cs';
+  const pool = Math.random() < .2 ? pick(Object.values(BANKS)) : BANKS[lang];
+  const [bank, a, b, ink] = pick(pool), net = bank === 'Revolut' || bank === 'Wise' || bank === 'N26' || bank === 'Monzo' ? pick(['VISA', 'Mastercard']) : pick(NETS);
+  const num = String(1000 + Math.floor(Math.random() * 9000));
+  if (r < .42) return { kind: 'phone', os: Math.random() < .55 ? 'ios' : 'android', bank, a, b, ink: ink || '#fff', net, num };
+  return { kind: 'card', bank, a, b, ink: ink || '#fff', net, num };
+}
+const netHTML = n => n === 'Mastercard' ? '<span class="mc"><i></i><i></i></span>' : `<span class="nt nt-${n.toLowerCase()}">${n}</span>`;
+const cardHTML = p => `<span class="pc-bank">${p.bank}</span><span class="pc-chip"></span><span class="pc-nfc">)))</span><span class="pc-num">•••• ${p.num}</span><span class="pc-brand">${netHTML(p.net)}</span>`;
 const INSTA_ASK = {
   de: [['Habt ihr eigentlich Instagram? Ich würde euch gern markieren!', 'Máte vlastně Instagram? Rád/a bych vás označil/a!'], ['Sag mal, hast du Insta? Der Stand ist so cool!', 'Hele, máš Insta? Stánek je skvělý!']],
   pl: [['Macie Instagrama? Chętnie Was oznaczę!', 'Máte Instagram? Rád/a vás označím!'], ['Masz Insta? Fajna budka!', 'Máš Insta? Super stánek!']],
@@ -708,7 +728,7 @@ export class Game {
   startCheckout(c){
     c.state = 'topay'; c.patience = c.patienceMax;
     const price = c.order.reduce((a, o) => a + itemPrice(o), 0) - (c.discount || 0); c.price = Math.max(0, Math.round(price * 100) / 100);
-    c.card = Math.random() < .3 && !c.special;
+    c.card = Math.random() < .38 && !c.special; c.pay = c.card ? payMethod(c) : null;
     const notes = [5, 10, 20, 50]; let t = notes.find(n => n >= c.price) || 100; if (Math.random() < .25 && notes.indexOf(t) < 3 && t < 50) t = notes[notes.indexOf(t) + 1];
     if (Math.random() < .2) t = Math.ceil(c.price);                           // pays almost exact with coins
     c.tendered = c.card ? c.price : t; c.keep = !c.card && c.tendered - c.price > 0 && c.tendered - c.price <= 2.5 && Math.random() < .12;
@@ -730,16 +750,16 @@ export class Game {
   // card payment: type the amount into the terminal → the customer taps the card → approved
   posTerminal(){
     const c = this.posC; if (!c || !c.card || this.cardStage) return;
-    const f = v => v.toFixed(2).replace('.', ',') + ' €';
-    // phases: amt (waiting for the card) → tap (card moves in) → read (LEDs, beep) → proc (spinner) → ok
+    const f = v => v.toFixed(2).replace('.', ',') + ' €', phone = c.pay?.kind === 'phone';
+    // phases: amt (waiting) → tap (card / phone moves in) → read (LEDs; phone: Face ID / unlock) → proc (spinner) → ok
     const step = (ph, ms, fn) => { this._cardT = setTimeout(() => { if (this.posC !== c) return; this.termPh = ph; fn?.(); this.renderPOS(); }, ms); };
     this.cardStage = 1; this.termPh = 'amt'; Audio.play('click'); this.stall.setCard?.(f(c.price)); this.renderPOS();
     clearTimeout(this._cardT);
     step('tap', 700 + Math.random() * 900, () => {
-      step('read', 550, () => {
-        this.stall.setCard?.('read');
-        step('proc', 750, () => { Audio.play('beep'); this.stall.setCard?.('proc');
-          step('ok', 1100 + Math.random() * 900, () => { this.cardStage = 2; Audio.play('approved'); this.stall.setCard?.('ok'); c.char.setEmote('happy', 1); });
+      step('read', phone ? 650 : 550, () => {
+        this.stall.setCard?.('read'); if (phone) Audio.play('faceid');
+        step('proc', phone ? 900 : 750, () => { Audio.play(phone ? (c.pay.os === 'ios' ? 'applepay' : 'gpay') : 'beep'); this.stall.setCard?.('proc');
+          step('ok', (phone ? 700 : 1100) + Math.random() * 800, () => { this.cardStage = 2; Audio.play('approved'); this.stall.setCard?.('ok'); c.char.setEmote('happy', 1); });
         });
       });
     });
@@ -756,12 +776,12 @@ export class Game {
     $('posWho').textContent = `${badge} ${FLAGS[c.lang]} ${c.name}`;
     $('posItems').innerHTML = c.order.map(o => `<div><span>${MENU[o.type].icon} ${itemLabel(o).replace(/<[^>]+>/g, '')}</span><b>${f(itemPrice(o))}</b></div>`).join('') + (c.discount ? `<div><span>Sleva</span><b>−${f(c.discount)}</b></div>` : '');
     $('posTotal').textContent = f(c.price);
-    $('posPaid').innerHTML = c.card ? '💳 Zákazník platí <b>kartou</b>' : `💶 Zákazník ti podal <span class="bill" style="background:${NC[c.tendered] || '#e8c860'}">${f(c.tendered)}</span>` + (c.keep ? '<br><i>„Stimmt so – zbytek si nechte“</i>' : '');
+    $('posPaid').innerHTML = c.card ? (c.pay?.kind === 'phone' ? `📱 Zákazník platí <b>${c.pay.os === 'ios' ? 'Apple Pay' : 'Google Pay'}</b> mobilem` : `💳 Zákazník platí kartou <b>${c.pay?.bank || ''}</b>`) : `💶 Zákazník ti podal <span class="bill" style="background:${NC[c.tendered] || '#e8c860'}">${f(c.tendered)}</span>` + (c.keep ? '<br><i>„Stimmt so – zbytek si nechte“</i>' : '');
     const need = !c.card && !c.keep && due > 0, given = this.trayTotal();
     $('posCash').style.display = c.card ? 'none' : ''; $('posCard').style.display = c.card ? '' : 'none';
     $('posChange').style.display = need ? '' : 'none'; $('posTrayRow').style.display = need ? '' : 'none'; $('posKeys').style.display = need ? '' : 'none';
     // the register always computes the change, like a real one – counting it out of the drawer is the player's job
-    $('posRecv').textContent = c.card ? 'kartou' : f(c.tendered);
+    $('posRecv').textContent = c.card ? (c.pay?.kind === 'phone' ? 'mobilem' : 'kartou') : f(c.tendered);
     $('posDueL').textContent = c.keep ? 'DÝŠKO' : 'VRÁTIT';
     $('posDue').textContent = c.card ? '–' : f(Math.max(0, due));
     $('posGiven').textContent = f(given);
@@ -775,21 +795,32 @@ export class Game {
     // card terminal mirror
     const ph = this.cardStage === 2 ? 'ok' : this.cardStage ? this.termPh : '', ts = $('termScr');
     $('term').className = 'term' + (ph ? ' p-' + ph : '');
+    const pm = c.pay || { kind: 'card', bank: 'Banka', a: '#1b4fd6', b: '#c2399c', ink: '#fff', net: 'VISA', num: '4821' }, isPh = pm.kind === 'phone';
+    if (this._payKey !== c){ this._payKey = c;
+      const cd = $('termCard'); cd.style.background = `linear-gradient(135deg,${pm.a},${pm.b})`; cd.style.color = pm.ink; cd.innerHTML = cardHTML(pm);
+      $('termPhone').className = 'pay-phone ' + (pm.os || 'ios'); }
+    $('termCard').style.display = isPh ? 'none' : ''; $('termPhone').style.display = isPh ? '' : 'none';
+    if (isPh){ const wl = pm.os === 'ios' ? ' Pay' : 'G Pay', mini = `<div class="pp-card" style="background:linear-gradient(135deg,${pm.a},${pm.b});color:${pm.ink}"><span>${pm.bank}</span><em>${netHTML(pm.net)}</em></div>`;
+      const pk = 'ph|' + ph; if (this._phKey !== pk){ this._phKey = pk;
+        $('termPhoneScr').innerHTML = `<div class="pp-isl"></div><div class="pp-wal">${pm.os === 'ios' ? 'Apple Pay' : '<b class="g">G</b> Pay'}</div>${mini}` +
+          (ph === 'read' ? (pm.os === 'ios' ? '<div class="pp-fid"></div><small>Face ID</small>' : '<div class="pp-fp"></div><small>Odemčeno</small>')
+          : ph === 'proc' || ph === 'ok' ? '<div class="pp-done">✓</div><small>Hotovo</small>'
+          : '<div class="pp-hold"></div><small>Podržte u čtečky</small>'); } }
     [...$('termLed').children].forEach((l, i) => l.classList.toggle('on', ph === 'ok' || (ph === 'read' || ph === 'proc') && i < (ph === 'proc' ? 4 : 1)));
     if (ph === 'read') [...$('termLed').children].forEach((l, i) => setTimeout(() => this.termPh === 'read' && l.classList.add('on'), i * 170));
-    const key = ph + '|' + c.price;
+    const key = ph + '|' + c.price + '|' + (isPh ? pm.os : 'c');
     if (this._termKey !== key){ this._termKey = key; ts.className = 'term-scr' + (ph === 'ok' ? ' ok' : '');
       ts.innerHTML = ph === 'ok' ? `<div class="ok-ic">✓</div>SCHVÁLENO<small style="color:#8fe0a8">${f(c.price)}</small>`
-        : ph === 'proc' ? '<div class="spin"></div>Zpracování…<small>Nevyjímejte kartu</small>'
-        : ph === 'read' ? '<b>' + f(c.price) + '</b>Čtení karty…<div class="bar"><i></i></div>'
-        : ph ? `<b>${f(c.price)}</b><div class="nfc-w"><i></i><i></i><i></i></div>Přiložte kartu`
-        : 'Terminál připraven<small>Visa · Mastercard · Apple Pay</small>'; }
+        : ph === 'proc' ? '<div class="spin"></div>Zpracování…<small>' + (isPh ? (pm.os === 'ios' ? 'Apple Pay' : 'Google Pay') + ' · ' + pm.net : 'Nevyjímejte kartu') + '</small>'
+        : ph === 'read' ? '<b>' + f(c.price) + '</b>' + (isPh ? 'Čtení telefonu…' : 'Čtení karty…') + '<div class="bar"><i></i></div>'
+        : ph ? `<b>${f(c.price)}</b><div class="nfc-w"><i></i><i></i><i></i></div>Přiložte kartu<small>nebo mobil</small>`
+        : 'Terminál připraven<small>Visa · Mastercard · Apple Pay · Google Pay</small>'; }
     $('posTerm').style.display = c.card && !this.cardStage ? '' : 'none';
-    $('posCfm').textContent = c.card ? (this.cardStage === 2 ? '✔ Vytisknout účtenku' : '⏳ Čeká se na kartu') : c.keep ? '✔ Nechat si zbytek' : due > 0 ? '✔ Vydat drobné' : '✔ Hotovo';
+    $('posCfm').textContent = c.card ? (this.cardStage === 2 ? '✔ Vytisknout účtenku' : (c.pay?.kind === 'phone' ? '⏳ Čeká se na mobil' : '⏳ Čeká se na kartu')) : c.keep ? '✔ Nechat si zbytek' : due > 0 ? '✔ Vydat drobné' : '✔ Hotovo';
     $('posCfm').disabled = !!c.card && this.cardStage !== 2;
     $('posClear').style.display = need ? '' : 'none';
-    $('posScreen').textContent = f(c.price); $('posScreenL').textContent = c.card ? 'KARTOU' : 'K ZAPLACENÍ';
-    this.stall.setPosText?.(f(c.price), c.card ? 'PLATBA KARTOU' : 'K ZAPLACENÍ');
+    $('posScreen').textContent = f(c.price); $('posScreenL').textContent = c.card ? (c.pay?.kind === 'phone' ? 'MOBILEM' : 'KARTOU') : 'K ZAPLACENÍ';
+    this.stall.setPosText?.(f(c.price), c.card ? (c.pay?.kind === 'phone' ? 'PLATBA MOBILEM' : 'PLATBA KARTOU') : 'K ZAPLACENÍ');
   }
   // Hoťák's pickup line → the customer reacts (crush always likes it, others 50/50, worse each time)
   flirt(c){
@@ -914,7 +945,7 @@ export class Game {
 
   // ---------- chat ----------
   openChat(c){
-    return;   // v10.2.1: chatting with customers removed (their lines still show as subtitles)
+    return;   // v10.3: chatting with customers removed (their lines still show as subtitles)
     if (!c || c.state === 'leaving' || c.state === 'walkin') return;
     this.chatWith = c; c.chatted = true; this.app.uiOpen?.(); $('chat').classList.remove('hidden'); $('chatWho').textContent = `${FLAGS[c.lang]} ${c.name}`;
     $('chatLog').innerHTML = ''; this.chatLog(`Objednávka: ${c.order.map(itemLabel).join(' + ')}`, null, false, true);
