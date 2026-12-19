@@ -57,7 +57,9 @@ Klíč se ukládá jen do localStorage tvého prohlížeče a posílá se přím
 ## Nové postavy (Avaturn)
 Otevři `avatary.html` (na GitHub Pages `https://<uživatel>.github.io/<repo>/avatary.html`). Vlevo vytvoříš postavu v editoru
 [uhotaka.avaturn.dev](https://uhotaka.avaturn.dev), po exportu ji vpravo pojmenuješ a uložíš jako `.glb`. Nakonec stáhni `avatars.json`
-a všechno nahraj do `assets/avatars/`. Hra pak místo lidí z fotek posílá na trh tyhle 3D postavy (parta zůstává z fotek).
+a všechno nahraj do `assets/avatars/`.
+Náhodné lidi zdarma: obrázek vymyšleného člověka v T-póze (Gemini) → [TRELLIS.2](https://huggingface.co/spaces/microsoft/TRELLIS.2) → `.glb` nahraj v `avatary.html`
+do pole „Model z TRELLIS“, kostru mu hra udělá sama. Hra pak místo lidí z fotek posílá na trh tyhle 3D postavy (parta zůstává z fotek).
 
 ## Struktura
 - `js/world.js` – náměstí (fasády, radniční věž, Neptunova kašna, strom, stánky, řetězy světel, Herrnhutské hvězdy, sníh)

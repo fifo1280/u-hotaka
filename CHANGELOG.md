@@ -6,6 +6,7 @@ Kompletní historie hry. Nejnovější verze nahoře.
 - **3D lidé z Avaturnu**: chodci a zákazníci můžou být skutečné 3D postavy vytvořené v editoru uhotaka.avaturn.dev – vypadají dobře zepředu, z boku i zezadu
 - Chodí, dýchají, otáčejí hlavu za tím, s kým mluví, mávají, zlobí se, přemýšlejí, jedí a drží v ruce, co si koupili
 - Nová stránka `avatary.html`: vlevo editor Avaturn, vpravo náhled, jak bude postava ve hře chodit, a uložení `.glb` + `avatars.json` do `assets/avatars/`
+- **Automatická kostra**: model bez kostry v T-póze (např. z TRELLIS) se ve hře sám nakostí – kostra se změří podle těla a každá část se napojí na nejbližší kost. V `avatary.html` jde takový `.glb` nahrát, prohlédnout a otočit
 - Dokud ve složce `assets/avatars/` žádné postavy nejsou, hra používá lidi z fotek jako dřív
 
 ## v9.3

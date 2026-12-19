@@ -971,7 +971,8 @@ export async function loadAvatars(){
     const ld = new GLTFLoader();
     const res = await Promise.all(list.map(p => ld.loadAsync(`assets/avatars/${p.k}.glb`).then(g => g.scene, e => { console.warn('avatar missing', p.k, e); return null; })));
     const data = [], tpl = [];
-    res.forEach((sc, i) => { if (!sc) return; prepAvatar(sc); data.push(list[i]); tpl.push(sc); });
+    res.forEach((sc, i) => { if (!sc) return; const p = list[i]; let hasRig = false; sc.traverse(o => { if (o.isBone && /Hips$/.test(o.name)) hasRig = true; });
+      const s2 = (p.rig === 'auto' || !hasRig) ? autoRig(sc, p) : sc; if (!s2) return; prepAvatar(s2); data.push(p); tpl.push(s2); });
     if (!data.length) return;
     AV.data = data; AV.tpl = tpl; AV.used = data.map(() => 0);
   } catch (e){ console.warn('avatars unavailable', e); AV.data = null; }
@@ -985,6 +986,80 @@ function prepAvatar(sc){
       const m = o.material; if (m){ m.envMapIntensity = .5; if (m.metalness != null) m.metalness = Math.min(m.metalness, .1); }
     }
   });
+}
+// ---------- auto-rig (v10.1): a static model in a T-pose (TRELLIS, Meshy, any 3D scan) gets a Mixamo-named skeleton ----------
+// The model is normalised (feet on the ground, centred, `p.h` metres tall, turned by `p.rot` degrees so it faces +Z),
+// the joints are placed from the body's measured proportions and every vertex is weighted to the nearest bones.
+export function autoRig(src, p = {}){
+  src.updateMatrixWorld(true);
+  const meshes = []; src.traverse(o => { if (o.isMesh && o.geometry?.attributes.position) meshes.push(o); });
+  if (!meshes.length) return null;
+  // geometry in one frame: baked world transform, turned to face +Z
+  const rot = new THREE.Matrix4().makeRotationY(THREE.MathUtils.degToRad(p.rot || 0));
+  const geos = meshes.map(m => { const g = (m.isSkinnedMesh ? m.geometry.clone() : m.geometry.clone()); g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); g.applyMatrix4(m.matrixWorld); g.applyMatrix4(rot); return g; });
+  let box = new THREE.Box3(); for (const g of geos){ g.computeBoundingBox(); box.union(g.boundingBox); }
+  // a T-pose is wider than deep: if the arms point along Z, the model was turned sideways – turn it by 90°
+  if (box.max.z - box.min.z > (box.max.x - box.min.x) * 1.15){ const r90 = new THREE.Matrix4().makeRotationY(Math.PI / 2); box = new THREE.Box3(); for (const g of geos){ g.applyMatrix4(r90); g.computeBoundingBox(); box.union(g.boundingBox); } }
+  const k = (p.h || 1.75) / (box.max.y - box.min.y), cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
+  for (const g of geos){ g.translate(-cx, -box.min.y, -cz); g.scale(k, k, k); }
+  const H = p.h || 1.75;
+  // measure: torso half-width at the belly, arm height + span, leg spread
+  let tw = 0, span = 0, armY = 0, armN = 0, legX = 0, legN = 0;
+  for (const g of geos){ const a = g.attributes.position; for (let i = 0; i < a.count; i++){ const x = Math.abs(a.getX(i)), y = a.getY(i);
+    if (y > .55 * H && y < .62 * H) tw = Math.max(tw, x);
+    if (y > .55 * H) span = Math.max(span, x);
+    if (y < .25 * H){ legX += x; legN++; } } }
+  tw = Math.min(tw || .17 * H, .16 * H);
+  for (const g of geos){ const a = g.attributes.position; for (let i = 0; i < a.count; i++){ const x = Math.abs(a.getX(i)); if (x > tw + (span - tw) * .5){ armY += a.getY(i); armN++; } } }
+  armY = armN ? armY / armN : .8 * H; legX = legN ? Math.max(.05 * H, Math.min(.08 * H, legX / legN)) : .06 * H;
+  const tPose = span > tw * 2.2;   // arms really stretched out sideways
+  // joints (world == local rest frame: every bone starts unrotated)
+  const J = { Hips: [0, .53 * H, 0], Spine: [0, .6 * H, 0], Spine1: [0, .66 * H, 0], Spine2: [0, .72 * H, 0], Neck: [0, .83 * H, 0], Head: [0, .88 * H, 0], HeadTop: [0, H, 0] };
+  for (const [s, sg] of [['Left', 1], ['Right', -1]]){
+    const sy = tPose ? armY : .8 * H, len = span - tw;
+    J[s + 'Shoulder'] = [sg * .03 * H, sy, 0];
+    J[s + 'Arm'] = [sg * Math.max(tw * .85, .1 * H), sy, 0];
+    J[s + 'ForeArm'] = tPose ? [sg * (tw + len * .42), sy, 0] : [sg * tw * 1.1, .62 * H, 0];
+    J[s + 'Hand'] = tPose ? [sg * (tw + len * .82), sy, 0] : [sg * tw * 1.1, .47 * H, 0];
+    J[s + 'HandEnd'] = tPose ? [sg * span, sy, 0] : [sg * tw * 1.1, .4 * H, 0];
+    J[s + 'UpLeg'] = [sg * legX, .5 * H, 0]; J[s + 'Leg'] = [sg * legX, .28 * H, 0];
+    J[s + 'Foot'] = [sg * legX, .055 * H, 0]; J[s + 'Toe'] = [sg * legX, .01 * H, .12 * H];
+  }
+  const PARENT = { Spine: 'Hips', Spine1: 'Spine', Spine2: 'Spine1', Neck: 'Spine2', Head: 'Neck',
+    LeftShoulder: 'Spine2', RightShoulder: 'Spine2', LeftArm: 'LeftShoulder', RightArm: 'RightShoulder', LeftForeArm: 'LeftArm', RightForeArm: 'RightArm', LeftHand: 'LeftForeArm', RightHand: 'RightForeArm',
+    LeftUpLeg: 'Hips', RightUpLeg: 'Hips', LeftLeg: 'LeftUpLeg', RightLeg: 'RightUpLeg', LeftFoot: 'LeftLeg', RightFoot: 'RightLeg' };
+  const END = { Hips: 'Spine', Spine: 'Spine1', Spine1: 'Spine2', Spine2: 'Neck', Neck: 'Head', Head: 'HeadTop' };
+  for (const s of ['Left', 'Right']) Object.assign(END, { [s + 'Shoulder']: s + 'Arm', [s + 'Arm']: s + 'ForeArm', [s + 'ForeArm']: s + 'Hand', [s + 'Hand']: s + 'HandEnd', [s + 'UpLeg']: s + 'Leg', [s + 'Leg']: s + 'Foot', [s + 'Foot']: s + 'Toe' });
+  const names = Object.keys(END), bones = names.map(n => { const b = new THREE.Bone(); b.name = n; return b; }), B = Object.fromEntries(names.map((n, i) => [n, bones[i]]));
+  for (const n of names){ const pa = PARENT[n], v = J[n]; if (pa){ const q = J[pa]; B[n].position.set(v[0] - q[0], v[1] - q[1], v[2] - q[2]); B[pa].add(B[n]); } else B[n].position.set(...v); }
+  const seg = names.map(n => [new THREE.Vector3(...J[n]), new THREE.Vector3(...J[END[n]])]), idx = Object.fromEntries(names.map((n, i) => [n, i]));
+  const torso = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftShoulder', 'RightShoulder'].map(n => idx[n]);
+  const side = s => ({ arm: ['Arm', 'ForeArm', 'Hand'].map(n => idx[s + n]).concat([idx[s + 'Shoulder'], idx.Spine2]), leg: ['UpLeg', 'Leg', 'Foot'].map(n => idx[s + n]).concat([idx.Hips]) });
+  const SL = side('Left'), SR = side('Right'), crotch = .47 * H;
+  const P = new THREE.Vector3(), tmp = new THREE.Vector3(), line = new THREE.Line3();
+  const dist = (i) => { line.set(seg[i][0], seg[i][1]); line.closestPointToPoint(P, true, tmp); return tmp.distanceTo(P); };
+  const root = new THREE.Group(); root.name = 'AutoRig'; root.add(B.Hips);
+  const skeleton = new THREE.Skeleton(bones);
+  geos.forEach((g, gi) => {
+    const a = g.attributes.position, n = a.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++){
+      P.fromBufferAttribute(a, i); const ax = Math.abs(P.x), S = P.x >= 0 ? SL : SR;
+      let cand;
+      if (tPose && ax > tw * 1.05 && P.y > .62 * H) cand = S.arm;
+      else if (P.y < crotch && ax > .012 * H) cand = S.leg;
+      else if (P.y < crotch) cand = [idx.Hips, SL.leg[0], SR.leg[0]];
+      else cand = !tPose && ax > tw * .95 && P.y < .8 * H ? S.arm : torso;
+      const w = cand.map(c => [c, 1 / Math.pow(dist(c) + .01, 4)]).sort((x, y) => y[1] - x[1]).slice(0, 3);
+      const t = w.reduce((s, e) => s + e[1], 0);
+      for (let j = 0; j < 4; j++){ si[i * 4 + j] = w[j] ? w[j][0] : 0; sw[i * 4 + j] = w[j] ? w[j][1] / t : 0; }
+    }
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+    g.computeBoundingSphere();
+    const sm = new THREE.SkinnedMesh(g, meshes[gi].material); sm.name = meshes[gi].name; root.add(sm);
+  });
+  root.updateMatrixWorld(true); skeleton.calculateInverses();   // the rest pose is the bind pose
+  root.traverse(o => { if (o.isSkinnedMesh) o.bind(skeleton, new THREE.Matrix4()); });
+  return root;
 }
 // pick an avatar that fits the wanted age / sex; the least used ones first so duplicates stay rare
 export function pickAvatar(o = {}){

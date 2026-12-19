@@ -35,12 +35,17 @@
   <div class="box">
     <h2>Jak na to</h2>
     <ol class="dim">
-      <li>Vlevo si v Avaturnu vytvoř člověka (selfie nebo ruční nastavení), oblékni ho do zimního.</li>
+      <li>Vlevo si v Avaturnu vytvoř člověka ze selfie, nebo níže nahraj model z TRELLIS.</li>
       <li>Klikni v editoru na <b>Next / Export</b>.</li>
       <li>Vpravo se ukáže náhled, jak bude ve hře chodit. Vyplň jméno souboru, pohlaví a věk a dej <b>Uložit postavu</b>, stáhne se <code>.glb</code>.</li>
       <li>Po poslední postavě stáhni <b>avatars.json</b>.</li>
       <li>Všechny soubory dej do složky <code>assets/avatars/</code> ve hře (nebo je pošli Claudovi do chatu).</li>
     </ol>
+  </div>
+  <div class="box">
+    <h2>Model z TRELLIS (nebo jiný bez kostry)</h2>
+    <p class="dim" style="margin:0 0 6px">Postava v T-póze jako <code>.glb</code>. Kostru jí hra udělá sama.</p>
+    <input type="file" id="file" accept=".glb,model/gltf-binary">
   </div>
   <div class="box" id="exp" hidden>
     <h2>Nová postava</h2>
@@ -51,6 +56,12 @@
     <select id="sex"><option value="0">muž / kluk</option><option value="1">žena / holka</option></select>
     <label for="age">Věk</label>
     <select id="age"><option value="child">dítě</option><option value="teen">teenager</option><option value="adult" selected>dospělý</option><option value="senior">senior</option></select>
+    <div id="rotBox" hidden>
+      <label>Postava se má v náhledu chvíli dívat přímo na tebe. Když je zády, otoč ji.</label>
+      <button class="alt" data-r="180" style="margin-top:0">🔄 Otočit o 180°</button>
+      <label for="ht">Výška postavy (m)</label>
+      <input id="ht" type="number" min="1" max="2.1" step=".01" value="1.75">
+    </div>
     <button id="save">💾 Uložit postavu</button>
   </div>
   <div class="box">
@@ -64,7 +75,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { AV, Character } from './js/characters.js';
+import { AV, Character, autoRig } from './js/characters.js';
 
 const SUBDOMAIN = 'uhotaka', EDITOR = `https://${SUBDOMAIN}.avaturn.dev`;
 const $ = id => document.getElementById(id), msg = t => $('msg').textContent = t;
@@ -78,7 +89,7 @@ const drawList = () => {
 };
 drawList();
 const download = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
-$('json').onclick = () => download(new Blob([JSON.stringify(list.map(({ k, f, a, s }) => s ? { k, f, a, s } : { k, f, a }), null, 1)], { type: 'application/json' }), 'avatars.json');
+$('json').onclick = () => download(new Blob([JSON.stringify(list.map(({ old, ...e }) => e), null, 1)], { type: 'application/json' }), 'avatars.json');
 
 // ---------- preview: the avatar walking / waving exactly like in the game ----------
 const cv = $('preview'), rd = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); rd.setPixelRatio(devicePixelRatio);
@@ -101,17 +112,34 @@ frame();
 
 // ---------- export from Avaturn ----------
 let cur = null;   // { blob }
+let srcScene = null, rigOpts = null;
+function showModel(sc){
+  sc.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(sc); sc.userData.h = box.max.y - box.min.y;
+  sc.traverse(o => { if (o.isMesh && o.material) o.material.envMapIntensity = .5; });
+  if (ch){ scene.remove(ch.group); }
+  AV.data = [{ k: 'preview', f: 0, a: 'adult' }]; AV.tpl = [sc]; AV.used = [0];
+  ch = new Character({ avatar: 0, female: false, age: 'adult', top: {} }, { noBlob: true }); scene.add(ch.group); phase = 0;
+}
+function rerig(){ const r = autoRig(srcScene, rigOpts); if (r) showModel(r); else msg('V souboru není žádný model.'); }
+$('file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    msg('Načítám a kostím model…');
+    const gltf = await new GLTFLoader().loadAsync(URL.createObjectURL(f));
+    srcScene = gltf.scene; rigOpts = { rot: 0, h: +$('ht').value || 1.75 }; rerig();
+    cur = { blob: f, rig: rigOpts }; $('rotBox').hidden = false; $('exp').hidden = false;
+    $('nm').value = f.name.replace(/\.glb$/i, ''); msg(`Model načten (${(f.size / 1048576).toFixed(1)} MB). Otoč ho, ať se dívá dopředu, a ulož.`);
+  } catch (err){ console.error(err); msg('Model se nepodařilo načíst: ' + err.message); }
+};
+for (const b of document.querySelectorAll('[data-r]')) b.onclick = () => { if (!rigOpts) return; rigOpts.rot = ((rigOpts.rot + +b.dataset.r) % 360 + 360) % 360; rerig(); };
+$('ht').onchange = () => { if (!rigOpts) return; rigOpts.h = Math.min(2.1, Math.max(1, +$('ht').value || 1.75)); rerig(); };
 async function onExport(data){
   try {
     msg('Načítám postavu…');
     const blob = await (await fetch(data.url)).blob();
     const gltf = await new GLTFLoader().loadAsync(URL.createObjectURL(blob));
-    const sc = gltf.scene; sc.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(sc); sc.userData.h = box.max.y - box.min.y;
-    sc.traverse(o => { if (o.isMesh && o.material) o.material.envMapIntensity = .5; });
-    if (ch){ scene.remove(ch.group); }
-    AV.data = [{ k: 'preview', f: 0, a: 'adult' }]; AV.tpl = [sc]; AV.used = [0];
-    ch = new Character({ avatar: 0, female: false, age: 'adult', top: {} }, { noBlob: true }); scene.add(ch.group); phase = 0;
+    showModel(gltf.scene); $('rotBox').hidden = true;
     cur = { blob };
     if (data.gender) $('sex').value = /female|woman/i.test(data.gender) ? '1' : '0';
     $('nm').value = ''; $('exp').hidden = false; $('nm').focus();
@@ -123,7 +151,7 @@ $('save').onclick = () => {
   const k = ($('nm').value || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
   if (!k){ msg('Doplň název souboru.'); $('nm').focus(); return; }
   if (list.some(p => p.k === k) && !confirmReplace(k)) return;
-  list = list.filter(p => p.k !== k); list.push({ k, f: +$('sex').value, a: $('age').value });
+  list = list.filter(p => p.k !== k); const e = { k, f: +$('sex').value, a: $('age').value }; if (cur.rig){ e.rig = 'auto'; e.rot = cur.rig.rot; e.h = cur.rig.h; } list.push(e);
   download(cur.blob, k + '.glb'); drawList();
   msg(`Uloženo jako ${k}.glb. Můžeš vytvořit další postavu vlevo.`);
 };
