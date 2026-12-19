@@ -2,6 +2,14 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.2 – 200+ kusů oblečení, bez teček a prolínání
+- **Pryč s náhodnými tečkami**: postavy s fotkou obličeje už nemají pod fotkou vymodelovaný nos, oči a pusu, které skrz ni prosvítaly jako tečky. Zmizel i barevný šum na oblečení, vlasech a vousech a kudrny mají jednu barvu
+- **Nic se neprolíná**: šála se obtáčí kolem krku přesně podle límce nebo bundy pod ní a cípy visí před bundou (i před prošívanou). Sluchátka se schovají pod šálu, vlasy nelezou skrz čepice, pánev kalhot nevyčuhuje pod bundou
+- **Sukně, nohavice a rukávy** byly „naruby“ (sukně byla průhledná, nohy svítily zevnitř) – opraveno
+- **203 druhů oblečení**: 30 střihů svršků (nově džínová, kožená, manšestrová, flanelová, kožíšková a varsity bunda, svetr, kardigan, rolák, mikina, mikina na zip, fleece, fleecová vesta, větrovka, anorak, pláštěnka, trenčkot, kabát peacoat a duffle, sako, prošívaná bunda) × vzory, 8 druhů kalhot a sukní (nově cargo, chino, legíny), 9 druhů čepic, šály a rukavice
+- **15 vzorů**: proužky, námořnické proužky, proužek na sako, tartan, kostička, velká kostka, norský vzor, cik-cak, dvoubarevné díly, maskáč, argyle, kohoutí stopa, okenní kostka, šikmé pruhy, jinobarevné rukávy
+- Detailnější vlasy (jemnější prameny)
+
 ## v10.1 – nové tváře a látky
 - **85 nových obličejů** pro náhodné zákazníky a chodce (dospělí, senioři i teenageři, různé barvy pleti a vlasů, někteří v kulichu) – dohromady teď hra míchá 183 různých tváří s náhodným oblečením
 - **Nové textury oblečení**: 16 ručně generovaných látek – džínovina, manšestr, fleece, vlněné sukno, rybí kost, prošívaný nylon, pletenina, žebrování, bavlna, satén, kůže, kožešina, plátno, oblekovka, guma a vlasy
