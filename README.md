@@ -59,7 +59,7 @@ Klíč se ukládá jen do localStorage tvého prohlížeče a posílá se přím
 - `js/stall.js` – stánek podle fotky + stroje (lis na churros, fritéza, pánev na poffertjes, vitrína…)
 - `js/characters.js` – procedurální postavy (16 účesů, 10 čepic, 7 typů zimních bund, emoce)
 - `js/game.js` – vaření, zákazníci, objednávky, chat, nadávky
-- `js/story.js` – příběh (5 dní), `js/dialogue.js` – fráze ve 4 jazycích, `js/ai.js` – Claude, `js/tts.js` – hlasy
+- `js/story.js` – příběh (5 večerů s úkoly), `js/dad.js` – povídání s tátou, `js/dialogue.js` – fráze ve 4 jazycích, `js/ai.js` – Claude, `js/tts.js` – hlasy
 - `lib/` – Three.js r170 (lokálně, funguje i offline)
 
 Pozn.: Náměstí je stylizovaná rekonstrukce Untermarktu, ne přesný 1:1 sken.

@@ -23,6 +23,7 @@ const SCHEMA = {
 };
 
 function systemPrompt(c){
+  if (c.system) return c.system;   // non-customer characters (dad) bring their own prompt
   return `You are role-playing a customer at a Christmas-market stall in Görlitz (Untermarkt, Saxony, Germany) in a cosy video game.
 The stall is called "U Hoťáka" and sells churros (with sugar, dips: chocolate, white chocolate, Nutella, Oreo, caramel), poffertjes (mini pancakes), Apfelkrapfen (apple fritters) and hot chocolate.
 It is run by two Poles: young Hoťák (the player, behind the counter) and his father Dawid Kazimierski.

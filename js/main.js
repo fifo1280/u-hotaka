@@ -9,7 +9,7 @@ import { Tables } from './tables.js';
 import { Character, loadFaces, randomLook, makeHotak, makeDawid, makeFPArms, HOTAK_LOOK, LOD_CAM, LOD_CFG } from './characters.js';
 import { Game, RECIPES } from './game.js';
 import { Player } from './player.js';
-import { DAYS } from './story.js';
+import { DAYS, epilogue } from './story.js';
 import { FLAGS, MENU } from './dialogue.js';
 import { TTS } from './tts.js';
 import { loadPhotos as T_loadPhotos, setTexScale as T_setTexScale, setPersistCanvases as T_setPersist } from './textures.js';
@@ -367,14 +367,16 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyX' || e.code === 'KeyQ') game.trash();
   if (e.code === 'KeyR') toggleBook(true);
   if (e.code === 'KeyV') toggleCam();
-  if (e.code === 'KeyT' || e.code === 'KeyC'){ const c = nearestCustomer(); if (c) game.openChat(c); }
+  if (e.code === 'KeyT' || e.code === 'KeyC') talk();
   if (e.key === 'Escape'){ if (game.chatWith) game.closeChat(); else pause(); }
 });
 addEventListener('keyup', e => { player?.keys.delete(e.code); if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter' || e.code.startsWith('Digit')) game?.releaseHold(); });
 addEventListener('blur', () => { player?.keys.clear(); game?.releaseHold(); });
 $('mUse').addEventListener('pointerdown', e => { e.preventDefault(); Audio.resume(); game.usePrimary(); });
 for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('mUse').addEventListener(ev, () => game.releaseHold());
-$('mTalk').onclick = () => { const c = nearestCustomer(); if (c) game.openChat(c); else app.toast('Žádný zákazník nečeká'); };
+// T / 💬: talk to dad when looking at him (or when nobody is waiting), otherwise to the nearest customer
+function talk(){ const c = game.target?.kind === 'dawid' ? null : nearestCustomer(); if (c) game.openChat(c); else game.dadTalk.open(); }
+$('mTalk').onclick = talk;
 
 // ---------- HUD helpers ----------
 app.toast = (t, cls = '', long = 0) => { const d = document.createElement('div'); d.className = 'toast ' + cls + (long ? ' long' : ''); d.textContent = t; if (long) d.style.animationDuration = long + 's'; $('toast').appendChild(d); for (const c of [...$('toast').children]){ if ($('toast').children.length <= 3) break; if (!c.classList.contains('long') || c === d) c.remove(); } setTimeout(() => d.remove(), long ? long * 1000 + 200 : 1900); };   // long: an important alert that stays on screen
@@ -407,7 +409,7 @@ function enterMenu(){
   hotak.group.visible = true; hotak.group.position.set(-1.2, .18, .4); hotak.group.rotation.y = 0; hotak.walk = 0; dawid.group.position.set(2.85, .18, .35); dawid.group.rotation.y = 0;
   { const nm = String(Auth.user?.name || 'Host').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     $('menuUser').innerHTML = `${ic('user')}<span><b>${nm}</b><small>${cloudLine()}</small></span>`; $('btnLogout').querySelector('span').textContent = Auth.user?.uid === 'guest' ? 'Přihlásit' : 'Odhlásit';
-    const d = app.save?.story?.day; $('mmStoryInfo').textContent = d ? `Pokračovat · večer ${Math.min(5, d + 1)} z 5` : 'Pět večerů u stánku s tátou'; }
+    const S = app.save?.story, d = S?.day; $('mmStoryInfo').textContent = S?.done && !d ? 'Příběh dokončen ✓ · hrát znovu' : d ? `Pokračovat · večer ${Math.min(DAYS.length, d + 1)} z ${DAYS.length}` : `${DAYS.length} večerů u stánku s tátou`; }
 }
 app.persist = (now = false) => { if (!app.save) app.save = {}; app.save.money = game.money; app.save.rep = game.rep; Auth.save(app.save, now); };
 // send a pending cloud save right away when the app is closed or sent to the background (phones!)
@@ -425,6 +427,7 @@ Auth.onStatus = st => { const el = document.querySelector('#menuUser small'); if
 async function startStory(){
   const s = app.save.story || (app.save.story = { day: 0 });
   if (s.day >= DAYS.length) s.day = 0;
+  if (s.day === 0){ s.bond = 0; s.takeOver = null; }   // new playthrough
   const day = DAYS[s.day];
   await cutscene(day.intro);
   beginPlay('story', day);
@@ -504,8 +507,9 @@ app.endDay = () => {
   const day = game.day, story = game.mode === 'story', st = game.stats;
   const ratio = st.served ? st.perfect / st.served : 0, stars = !story ? 0 : ratio > .7 ? 3 : ratio > .4 ? 2 : 1;
   game.stop(); unlockPtr(); app.persist();
+  const goals = story ? game.goals.map(g => `<div>${g.done ? '✅' : '⏭'} ${game.goalText(g).replace(/[&<>]/g, '')}</div>`).join('') : '';
   $('modalBody').innerHTML = `<h2>${story ? day.title : 'Konec směny'}</h2>${story ? `<div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>` : ''}
-    <p class="hint" style="text-align:center">${story ? 'Další klidný večer na Untermarktu je za námi. 🎄' : ''}</p>
+    <p class="hint" style="text-align:center">${story ? `Večer ${app.save.story.day + 1} z ${DAYS.length} je za námi. 🎄` : ''}</p>${goals ? `<div class="hint" style="margin:6px 0 10px">${goals}</div>` : ''}
     <div class="stats"><span>Obslouženo</span><b>${st.served}</b><span>Popovídáno s lidmi</span><b>${st.chats}</b><span>Perfektních porcí</span><b>${st.perfect}</b><span>Dýška</span><b>€ ${st.tips.toFixed(2)}</b><span>Nových followerů 📸</span><b>${st.followers || 0}</b></div>
     <button class="btn primary" id="mNext">${story ? 'Pokračovat ▸' : 'Do menu'}</button><button class="btn ghost" id="mMenu">Menu</button>`;
   show('modal');
@@ -513,14 +517,14 @@ app.endDay = () => {
   $('mNext').onclick = async () => {
     if (!story) return enterMenu();
     app.save.story.day++; Auth.save(app.save, true); await cutscene(day.outro);
-    if (app.save.story.day >= DAYS.length){ app.save.story.done = true; Auth.save(app.save, true); return enterMenu(); }
+    if (app.save.story.day >= DAYS.length){ const S = app.save.story; await cutscene(epilogue(S.bond || 0, S.takeOver)); S.done = true; S.day = 0; Auth.save(app.save, true); return enterMenu(); }
     startStory();
   };
 };
 function pause(){
   if (app.view !== 'game') return;
   game.running = false; player.keys.clear(); game.releaseHold(); game.endCrank(); unlockPtr();
-  $('modalBody').innerHTML = `<h2>Pauza</h2><button class="btn primary" id="pRes">${ic('play')}Pokračovat</button><button class="btn" id="pBook">${ic('book')}Recepty a ovládání</button>${game.mode === 'sandbox' ? `<label class="hint" style="display:block;margin:8px 0">Nával zákazníků <input type="range" id="pRate" min=".3" max="3" step=".1" value="${app.sandboxRate || 1}" style="width:100%"></label><button class="btn" id="pEnd">${ic('flag')}Ukončit směnu</button>` : ''}<button class="btn" id="pSet">${ic('sliders')}Nastavení</button><button class="btn ghost" id="pMenu">${ic('exit')}Odejít do menu</button>`;
+  $('modalBody').innerHTML = `<h2>Pauza</h2><button class="btn primary" id="pRes">${ic('play')}Pokračovat</button><button class="btn" id="pBook">${ic('book')}Recepty a ovládání</button>${game.mode === 'sandbox' ? `<label class="hint" style="display:block;margin:8px 0">Nával zákazníků <input type="range" id="pRate" min=".3" max="3" step=".1" value="${app.sandboxRate || 1}" style="width:100%"></label><button class="btn" id="pEnd">${ic('flag')}Ukončit směnu</button>` : `<button class="btn" id="pEnd">${ic('flag')}Přeskočit večer</button>`}<button class="btn" id="pSet">${ic('sliders')}Nastavení</button><button class="btn ghost" id="pMenu">${ic('exit')}Odejít do menu</button>`;
   show('modal');
   $('pRes').onclick = () => { show(null); game.running = true; if (!isTouch) lockPtr(); };
   $('pBook').onclick = () => { show(null); toggleBook(true); };
