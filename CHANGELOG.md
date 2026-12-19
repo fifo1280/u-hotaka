@@ -7,7 +7,7 @@ Kompletní historie hry. Nejnovější verze nahoře.
 - Chodí, dýchají, otáčejí hlavu za tím, s kým mluví, mávají, zlobí se, přemýšlejí, jedí a drží v ruce, co si koupili
 - Nová stránka `avatary.html`: vlevo editor Avaturn, vpravo náhled, jak bude postava ve hře chodit, a uložení `.glb` + `avatars.json` do `assets/avatars/`
 - **Automatická kostra**: model bez kostry v T-póze (např. z TRELLIS) se ve hře sám nakostí – kostra se změří podle těla a každá část se napojí na nejbližší kost. V `avatary.html` jde takový `.glb` nahrát, prohlédnout a otočit
-- Dokud ve složce `assets/avatars/` žádné postavy nejsou, hra používá lidi z fotek jako dřív
+- Noví 3D lidé se mísí s lidmi z fotek podle počtu (1 nová postava = 1 z 21 lidí), takže se jedna postava nenaklonuje přes celý trh
 
 ## v9.3
 - **Skutečná záda z fotek** u 10 lidí: holka ve fleecu s batohem, kluk v péřovce s kapucí, paní v kabátu s kostkovanou šálou, děda v parce s kožíškem, chlap v hnědé pracovní bundě, holka v červené lyžařské bundě, kluk ve vestě s mikinou, holčička v růžové kombinéze, kluk v modré péřovce a chlap v kožené bundě

@@ -183,7 +183,9 @@ const BRANDS = ['tick', 'tick', 'peak', 'peak', 'arktis', 'drip', 'snow', 'gorli
 export const HAIR_STYLES = ['short', 'fade', 'curly', 'curtains', 'quiff', 'sidepart', 'buzz', 'long', 'wavy', 'ponytail', 'bun', 'bob', 'afro', 'braids', 'mullet', 'bald'];
 
 export function randomLook(o = {}){
-  const L = applyPhoto(randomLook0(o)), a = pickAvatar(o);
+  // Avaturn / TRELLIS people mix with the photo people in proportion, so a few new 3D people don't clone themselves across the whole crowd
+  const nA = AV.data ? AV.data.length : 0, nP = PEOPLE.data ? PEOPLE.data.filter(p => !p.crew).length : 0;
+  const L = applyPhoto(randomLook0(o)), a = nA && Math.random() < nA / (nA + nP) ? pickAvatar(o) : null;
   if (a != null){ const p = AV.data[a]; L.avatar = a; L.female = !!p.f; L.age = p.a; return L; }   // v10: Avaturn 3D people come first
   const i = pickPerson(o);
   if (i != null){ const p = PEOPLE.data[i]; L.decal = i; L.female = !!p.f; L.age = p.a; L.mirror = !NO_MIRROR.has(p.k) && chance(.5); }
