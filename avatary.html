@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>U Hoťáka – tvorba postav (Avaturn)</title>
+<style>
+  :root { color-scheme: dark; --bg: #14121c; --panel: #1e1b29; --line: #34304a; --gold: #e8b04a; --txt: #eee8f5; --dim: #a59fb8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: var(--bg); color: var(--txt); display: grid; grid-template-columns: 1fr 380px; height: 100vh; }
+  #editor { position: relative; border-right: 1px solid var(--line); }
+  #editor iframe, #editor > div { width: 100%; height: 100%; border: 0; }
+  aside { padding: 18px; overflow: auto; display: flex; flex-direction: column; gap: 14px; }
+  h1 { font-size: 20px; margin: 0; } h2 { font-size: 15px; margin: 0 0 6px; color: var(--gold); }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .dim { color: var(--dim); font-size: 13px; }
+  label { display: block; font-size: 13px; color: var(--dim); margin: 8px 0 3px; }
+  input, select { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: #110f18; color: var(--txt); font: inherit; }
+  button { padding: 10px 12px; border-radius: 10px; border: 0; background: var(--gold); color: #1a1408; font-weight: 700; cursor: pointer; width: 100%; margin-top: 10px; font: inherit; font-weight: 700; }
+  button.alt { background: #2c2840; color: var(--txt); }
+  button:disabled { opacity: .45; cursor: default; }
+  #preview { width: 100%; aspect-ratio: 1; border-radius: 10px; background: #0d0b13; display: block; }
+  ol { margin: 0; padding-left: 20px; } li { margin: 3px 0; }
+  #list { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+  #list div { display: flex; justify-content: space-between; padding: 6px 8px; background: #110f18; border-radius: 6px; }
+  #msg { font-size: 13px; min-height: 1em; }
+  @media (max-width: 900px){ body { grid-template-columns: 1fr; grid-template-rows: 70vh auto; height: auto; } }
+</style>
+<script type="importmap">{ "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/addons/" } }</script>
+</head>
+<body>
+<div id="editor"></div>
+<aside>
+  <h1>🧑‍🎄 Nové postavy pro trh</h1>
+  <div class="box">
+    <h2>Jak na to</h2>
+    <ol class="dim">
+      <li>Vlevo si v Avaturnu vytvoř člověka ze selfie, nebo níže nahraj model z TRELLIS.</li>
+      <li>Klikni v editoru na <b>Next / Export</b>.</li>
+      <li>Vpravo se ukáže náhled, jak bude ve hře chodit. Vyplň jméno souboru, pohlaví a věk a dej <b>Uložit postavu</b>, stáhne se <code>.glb</code>.</li>
+      <li>Po poslední postavě stáhni <b>avatars.json</b>.</li>
+      <li>Všechny soubory dej do složky <code>assets/avatars/</code> ve hře (nebo je pošli Claudovi do chatu).</li>
+    </ol>
+  </div>
+  <div class="box">
+    <h2>Model z TRELLIS (nebo jiný bez kostry)</h2>
+    <p class="dim" style="margin:0 0 6px">Postava v T-póze jako <code>.glb</code>. Kostru jí hra udělá sama.</p>
+    <input type="file" id="file" accept=".glb,model/gltf-binary">
+  </div>
+  <div class="box" id="exp" hidden>
+    <h2>Nová postava</h2>
+    <canvas id="preview"></canvas>
+    <label for="nm">Název souboru (bez mezer)</label>
+    <input id="nm" placeholder="napr. muz_parka">
+    <label for="sex">Pohlaví</label>
+    <select id="sex"><option value="0">muž / kluk</option><option value="1">žena / holka</option></select>
+    <label for="age">Věk</label>
+    <select id="age"><option value="child">dítě</option><option value="teen">teenager</option><option value="adult" selected>dospělý</option><option value="senior">senior</option></select>
+    <div id="rotBox" hidden>
+      <label>Postava se má v náhledu chvíli dívat přímo na tebe. Když je zády, otoč ji.</label>
+      <button class="alt" data-r="180" style="margin-top:0">🔄 Otočit o 180°</button>
+      <label for="ht">Výška postavy (m)</label>
+      <input id="ht" type="number" min="1" max="2.1" step=".01" value="1.75">
+    </div>
+    <button id="save">💾 Uložit postavu</button>
+  </div>
+  <div class="box">
+    <h2>Postavy pro hru</h2>
+    <div id="list" class="dim">Zatím žádné.</div>
+    <button id="json" class="alt">⬇️ Stáhnout avatars.json</button>
+    <p class="dim" style="margin:8px 0 0">Seznam obsahuje i postavy, které už ve hře jsou.</p>
+  </div>
+  <div id="msg" class="dim"></div>
+</aside>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { AV, Character, autoRig } from './js/characters.js';
+
+const SUBDOMAIN = 'uhotaka', EDITOR = `https://${SUBDOMAIN}.avaturn.dev`;
+const $ = id => document.getElementById(id), msg = t => $('msg').textContent = t;
+
+// ---------- list (what's already in the game + what's made now) ----------
+let list = [];
+try { const r = await fetch('assets/avatars/avatars.json', { cache: 'no-store' }); if (r.ok) list = (await r.json()).map(p => ({ ...p, old: true })); } catch {}
+const drawList = () => {
+  $('list').innerHTML = list.length ? '' : 'Zatím žádné.';
+  for (const p of list){ const d = document.createElement('div'); d.innerHTML = `<span>${p.k}</span><span>${p.f ? '♀' : '♂'} · ${{ child: 'dítě', teen: 'teen', adult: 'dospělý', senior: 'senior' }[p.a]}${p.old ? ' · ve hře' : ' · nová'}</span>`; $('list').append(d); }
+};
+drawList();
+const download = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+$('json').onclick = () => download(new Blob([JSON.stringify(list.map(({ old, ...e }) => e), null, 1)], { type: 'application/json' }), 'avatars.json');
+
+// ---------- preview: the avatar walking / waving exactly like in the game ----------
+const cv = $('preview'), rd = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); rd.setPixelRatio(devicePixelRatio);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#0d0b13');
+scene.add(new THREE.HemisphereLight('#fff6ea', '#30283a', 2.2)); const dl = new THREE.DirectionalLight('#ffe6c0', 2.4); dl.position.set(2, 4, 4); scene.add(dl);
+const cam = new THREE.PerspectiveCamera(30, 1, .1, 30); cam.position.set(0, 1.1, 5.2); cam.lookAt(0, .9, 0);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(1.2, 40), new THREE.MeshStandardMaterial({ color: '#2a2535' })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+let ch = null, clock = new THREE.Clock(), phase = 0;
+function frame(){
+  requestAnimationFrame(frame);
+  const w = cv.clientWidth; if (rd.domElement.width !== Math.round(w * devicePixelRatio)) rd.setSize(w, w, false);
+  const dt = Math.min(.05, clock.getDelta());
+  if (ch){ phase += dt; const k = phase % 9;
+    ch.walk = k < 4 ? 1 : 0; ch.group.rotation.y = k < 4 ? Math.PI / 2 : k < 4.5 ? Math.PI / 2 * (1 - (k - 4) * 2) : 0;
+    if (k > 5 && k < 5.05) ch.setEmote('wave', 1.8); if (k > 7 && k < 7.05) ch.setEmote('happy', 1.5);
+    ch.group.updateMatrixWorld(); ch.update(dt); }
+  rd.render(scene, cam);
+}
+frame();
+
+// ---------- export from Avaturn ----------
+let cur = null;   // { blob }
+let srcScene = null, rigOpts = null;
+function showModel(sc){
+  sc.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(sc); sc.userData.h = box.max.y - box.min.y;
+  sc.traverse(o => { if (o.isMesh && o.material) o.material.envMapIntensity = .5; });
+  if (ch){ scene.remove(ch.group); }
+  AV.data = [{ k: 'preview', f: 0, a: 'adult' }]; AV.tpl = [sc]; AV.used = [0];
+  ch = new Character({ avatar: 0, female: false, age: 'adult', top: {} }, { noBlob: true }); scene.add(ch.group); phase = 0;
+}
+function rerig(){ const r = autoRig(srcScene, rigOpts); if (r) showModel(r); else msg('V souboru není žádný model.'); }
+$('file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    msg('Načítám a kostím model…');
+    const gltf = await new GLTFLoader().loadAsync(URL.createObjectURL(f));
+    srcScene = gltf.scene; rigOpts = { rot: 0, h: +$('ht').value || 1.75 }; rerig();
+    cur = { blob: f, rig: rigOpts }; $('rotBox').hidden = false; $('exp').hidden = false;
+    $('nm').value = f.name.replace(/\.glb$/i, ''); msg(`Model načten (${(f.size / 1048576).toFixed(1)} MB). Otoč ho, ať se dívá dopředu, a ulož.`);
+  } catch (err){ console.error(err); msg('Model se nepodařilo načíst: ' + err.message); }
+};
+for (const b of document.querySelectorAll('[data-r]')) b.onclick = () => { if (!rigOpts) return; rigOpts.rot = ((rigOpts.rot + +b.dataset.r) % 360 + 360) % 360; rerig(); };
+$('ht').onchange = () => { if (!rigOpts) return; rigOpts.h = Math.min(2.1, Math.max(1, +$('ht').value || 1.75)); rerig(); };
+async function onExport(data){
+  try {
+    msg('Načítám postavu…');
+    const blob = await (await fetch(data.url)).blob();
+    const gltf = await new GLTFLoader().loadAsync(URL.createObjectURL(blob));
+    showModel(gltf.scene); $('rotBox').hidden = true;
+    cur = { blob };
+    if (data.gender) $('sex').value = /female|woman/i.test(data.gender) ? '1' : '0';
+    $('nm').value = ''; $('exp').hidden = false; $('nm').focus();
+    msg(`Postava je připravená (${(blob.size / 1048576).toFixed(1)} MB). Pojmenuj ji a ulož.`);
+  } catch (e){ console.error(e); msg('Postavu se nepodařilo načíst: ' + e.message); }
+}
+$('save').onclick = () => {
+  if (!cur) return;
+  const k = ($('nm').value || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
+  if (!k){ msg('Doplň název souboru.'); $('nm').focus(); return; }
+  if (list.some(p => p.k === k) && !confirmReplace(k)) return;
+  list = list.filter(p => p.k !== k); const e = { k, f: +$('sex').value, a: $('age').value }; if (cur.rig){ e.rig = 'auto'; e.rot = cur.rig.rot; e.h = cur.rig.h; } list.push(e);
+  download(cur.blob, k + '.glb'); drawList();
+  msg(`Uloženo jako ${k}.glb. Můžeš vytvořit další postavu vlevo.`);
+};
+function confirmReplace(k){ msg(`Název ${k} už v seznamu je – změň ho, nebo klikni znovu pro přepsání.`); if (confirmReplace.last === k) return true; confirmReplace.last = k; return false; }
+
+// the official SDK first; if it can't load, the editor in a plain iframe (same export message)
+try {
+  const { AvaturnSDK } = await import('https://cdn.jsdelivr.net/npm/@avaturn/sdk/dist/index.js');
+  const sdk = new AvaturnSDK(); await sdk.init($('editor'), { url: EDITOR }); sdk.on('export', onExport);
+} catch (e){
+  console.warn('Avaturn SDK unavailable, plain iframe', e);
+  const f = document.createElement('iframe'); f.src = EDITOR; f.allow = 'camera *; clipboard-write'; $('editor').append(f);
+  addEventListener('message', ev => {
+    let d = ev.data; if (typeof d === 'string'){ try { d = JSON.parse(d); } catch { return; } }
+    if (d?.source === 'avaturn' && d.data?.url) onExport(d.data);
+  });
+}
+</script>
+</body>
+</html>
