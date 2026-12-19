@@ -58,19 +58,29 @@ export function createGfx({ renderer, scene, camera, fpScene, fpCamera, bloomRes
   const output = new OutputPass();
   const grade = new ShaderPass(GradeShader);
   let gtao = null, ssr = null, smaa = null, loading = null;
-  const state = { opts: null, needsComposer: false, reflect: [] };
+  const state = { opts: null, needsComposer: false, reflect: [], pr: 1 };
   // AO / reflection G-buffers must only see solid geometry: glow sprites, snow, light halos and other
   // see-through things would otherwise turn into black squares
   const hidden = [];
   const isFx = o => o.isSprite || o.isPoints || o.isLine || (o.material && !Array.isArray(o.material) && (o.material.transparent || o.material.depthWrite === false || o.material.blending === THREE.AdditiveBlending));
   const solidOnly = (pass, ...methods) => { for (const m of methods){ const f = pass[m].bind(pass); pass[m] = (...a) => { scene.traverse(o => { if (o.visible && isFx(o)){ o.visible = false; hidden.push(o); } }); try { return f(...a); } finally { for (const o of hidden) o.visible = true; hidden.length = 0; } }; } };
 
+  // v10 perf: with supersampling (pixel ratio ≥ 1.5) the ambient occlusion is computed at half the render resolution –
+  // that is still about the screen's own resolution, AO is soft anyway, and it saves ~3/4 of its (big) cost
+  const aoHalf = pass => { const set = pass.setSize.bind(pass); pass.setSize = (w, h) => { const k = state.pr >= 1.5 ? .5 : 1; set(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))); }; };
+  // v10 perf: same for the reflections – the scene itself stays sharp (full-res beauty + depth), only the normal/metalness
+  // helper passes, the ray march (half the steps, 1/4 of the pixels) and its blur run at half resolution; reflections are blurred anyway
+  const ssrHalf = pass => { const set = pass.setSize.bind(pass); pass.setSize = (w, h) => { set(w, h); if (state.pr < 1.5) return;
+    const hw = Math.max(1, Math.round(w / 2)), hh = Math.max(1, Math.round(h / 2));
+    for (const t of [pass.ssrRenderTarget, pass.blurRenderTarget, pass.blurRenderTarget2, pass.normalRenderTarget, pass.metalnessRenderTarget]) t.setSize(hw, hh);
+    pass.ssrMaterial.defines.MAX_STEP = Math.sqrt(hw * hw + hh * hh); pass.ssrMaterial.needsUpdate = true;
+    for (const m of [pass.ssrMaterial, pass.blurMaterial, pass.blurMaterial2]) m.uniforms.resolution.value.set(hw, hh); }; };
   // heavy passes are loaded only when somebody turns them on (keeps the start fast on phones)
   async function ensure(o){
     const jobs = [];
-    if (o.ao && !gtao) jobs.push(import('three/addons/postprocessing/GTAOPass.js').then(m => { gtao = new m.GTAOPass(scene, camera, innerWidth, innerHeight); solidOnly(gtao, 'renderOverride'); gtao.blendIntensity = .85; gtao.updateGtaoMaterial({ radius: .45, distanceExponent: 1.4, thickness: 1.2, scale: 1, samples: 16 }); gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 }); }));
+    if (o.ao && !gtao) jobs.push(import('three/addons/postprocessing/GTAOPass.js').then(m => { gtao = new m.GTAOPass(scene, camera, innerWidth, innerHeight); solidOnly(gtao, 'renderOverride'); aoHalf(gtao); gtao.blendIntensity = .85; gtao.updateGtaoMaterial({ radius: .45, distanceExponent: 1.4, thickness: 1.2, scale: 1, samples: 16 }); gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 }); }));
     if (o.ssr && !ssr) jobs.push(import('three/addons/postprocessing/SSRPass.js').then(m => {
-      ssr = new m.SSRPass({ renderer, scene, camera, width: innerWidth, height: innerHeight, selects: state.reflect, groundReflector: null }); solidOnly(ssr, 'renderOverride', 'renderMetalness');
+      ssr = new m.SSRPass({ renderer, scene, camera, width: innerWidth, height: innerHeight, selects: state.reflect, groundReflector: null }); solidOnly(ssr, 'renderOverride', 'renderMetalness'); ssrHalf(ssr);
       Object.assign(ssr, { thickness: .03, infiniteThick: false, maxDistance: 9, opacity: .55, fresnel: true, distanceAttenuation: true, bouncing: false, blur: true });
     }));
     if (o.aa === 'smaa' && !smaa) jobs.push(import('three/addons/postprocessing/SMAAPass.js').then(m => { smaa = new m.SMAAPass(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio()); }));
@@ -114,7 +124,7 @@ export function createGfx({ renderer, scene, camera, fpScene, fpCamera, bloomRes
       return o;
     },
     setSize(w, h, pr){
-      composer.setPixelRatio(pr); composer.setSize(w, h);
+      state.pr = pr; composer.setPixelRatio(pr); composer.setSize(w, h);
       smaa?.setSize(w * pr, h * pr);
     },
     render(t, fpOn){
