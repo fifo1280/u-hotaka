@@ -380,7 +380,7 @@ addEventListener('blur', () => { player?.keys.clear(); game?.releaseHold(); });
 $('mUse').addEventListener('pointerdown', e => { e.preventDefault(); Audio.resume(); game.usePrimary(); });
 for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('mUse').addEventListener(ev, () => game.releaseHold());
 // T / 💬: talk to dad when looking at him (or when nobody is waiting), otherwise to the nearest customer
-function talk(){ if (game.target?.kind === 'dawid' || !nearestCustomer()) game.dadTalk.open(); }   // v10.2.1: no chatting with customers any more
+function talk(){ game.dadTalk.open(); }   // v10.2.1: T / the bubble only talk to táta now   // v10.2.1: no chatting with customers any more
 $('mTalk').onclick = talk;
 
 // ---------- HUD helpers ----------
