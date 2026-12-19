@@ -1,8 +1,6 @@
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { createGfx, PRESETS, GFX_KEYS } from './gfx.js';
+import { initLayout, initHeldIcon, buildSettings, Helper, Tour, ic as icon } from './ui.js';
 import { buildWorld, makeSnow, Bulbs, mergeStatic } from './world.js';
 import { buildStall } from './stall.js';
 import { Tables } from './tables.js';
@@ -11,7 +9,6 @@ import { Game, RECIPES } from './game.js';
 import { Player } from './player.js';
 import { DAYS } from './story.js';
 import { FLAGS, MENU } from './dialogue.js';
-import { TTS } from './tts.js';
 import { loadPhotos as T_loadPhotos, setTexScale as T_setTexScale, setPersistCanvases as T_setPersist } from './textures.js';
 import { Audio } from './audio.js';
 import { Auth } from './auth.js';
@@ -26,23 +23,23 @@ document.body.classList.toggle('touch', isTouch);
 for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });   // iOS pinch-zoom of the page
 const ic = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
 const isPhone = isTouch && Math.min(screen.width, screen.height) < 520;
-{ const ob = document.getElementById('objective'); if (ob){ const om = localStorage.getItem('uh_objMini'); if (om === '1' || (om == null && isPhone)) ob.classList.add('mini');
-  ob.addEventListener('click', e => { e.stopPropagation(); const m = ob.classList.toggle('mini'); localStorage.setItem('uh_objMini', m ? '1' : '0'); }); } }
 const DEFAULTS = {
-  quality: isTouch ? 'medium' : 'high', res: Math.min(window.devicePixelRatio || 1, 1.5), autoRes: true, shadows: true, bloom: !isTouch, snow: true, crowd: 30, fov: 68, tod: 'night', fps: false,
-  musicVol: .5, sfxVol: .8, voiceVol: 1, tts: 'browser', elKey: '', elModel: 'eleven_multilingual_v2',
+  quality: isTouch ? 'medium' : 'high', ...PRESETS[isTouch ? 'medium' : 'high'], autoRes: true, snow: true, snowAmt: PRESETS[isTouch ? 'medium' : 'high'].snow, fov: 68, tod: 'night', fps: false,
+  musicVol: .5, sfxVol: .8, helpLevel: 'normal',
   aiOn: true, aiProvider: 'auto', localModel: 'fast', aiLocalAuto: false, puterModel: 'gpt-4o-mini', gpuPref: 'high', aiKey: '', aiModel: 'claude-opus-5-5', langs: ['de', 'pl', 'cs', 'en'],
-  difficulty: 'normal', subs: true, hints: true, vibe: true, sens: 1, uiScale: isPhone ? .72 : 1,
+  difficulty: 'normal', subs: true, hints: true, vibe: true, sens: 1, uiScale: 1,
 };
-const applyUi = v => { document.documentElement.style.setProperty('--hz', v); const e = document.getElementById('sUiV'); if (e) e.textContent = Math.round(v * 100) + ' %'; };
 const LS_SET = 'uh_settings2';
 const app = window.app = {
-  settings: (() => { const sv = JSON.parse(localStorage.getItem(LS_SET) || '{}'); if (sv.v !== 13){ if (sv.tts === 'puter' || !sv.tts) sv.tts = 'browser'; delete sv.res; delete sv.crowd; delete sv.bloom; delete sv.quality; if (!sv.aiKey || sv.aiProvider !== 'claude'){ delete sv.aiOn; delete sv.aiProvider; } sv.v = 13; } return { ...DEFAULTS, ...sv }; })(),
+  settings: (() => { const sv = JSON.parse(localStorage.getItem(LS_SET) || '{}'); if (sv.v !== 14){   // v9: new graphics model + UI scale; old voice (TTS) settings are gone
+      for (const k of ['tts', 'elKey', 'elModel', 'voiceVol', 'res', 'crowd', 'bloom', 'quality', 'shadows', 'uiScale', ...GFX_KEYS]) delete sv[k];
+      if (sv.hints === false) sv.helpLevel = 'off';
+      if (sv.v !== 13 && (!sv.aiKey || sv.aiProvider !== 'claude')){ delete sv.aiOn; delete sv.aiProvider; } sv.v = 14; }
+    return { ...DEFAULTS, ...sv }; })(),
   days: DAYS, colliders: [], save: null, view: 'menu', isTouch,
 };
-applyUi(app.settings.uiScale ?? 1);
+initLayout(app);
 
-TTS.settings = app.settings;
 const setLoad = (p, t) => { $('loadbar').style.width = p + '%'; if (t) $('loadtxt').textContent = t; };
 const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 
@@ -69,34 +66,32 @@ const treeLight = { visible: false, intensity: 0 };
 const fpScene = new THREE.Scene(), fpCamera = new THREE.PerspectiveCamera(app.settings.fov, innerWidth / innerHeight, .02, 5);
 const fpHemi = new THREE.HemisphereLight('#c8d4ff', '#4a3a2a', 1.4); fpScene.add(fpHemi);
 const fpSun = new THREE.DirectionalLight('#ffe2b8', 1.6); fpSun.position.set(-.5, 1, .8); fpScene.add(fpSun);
-const rtSamples = renderer.capabilities.isWebGL2 && !isTouch ? 4 : 0;
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: rtSamples }));
-composer.addPass(new RenderPass(scene, camera));
-const fpPass = new RenderPass(fpScene, fpCamera); fpPass.clear = false; fpPass.clearDepth = true; composer.addPass(fpPass);
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .5, .45, .9);
-composer.addPass(bloom); composer.addPass(new OutputPass());
+const gfx = app.gfx = createGfx({ renderer, scene, camera, fpScene, fpCamera });
+const bloom = gfx.bloom;
 
 let snow = null, dynScale = 1;
-const basePR = () => { const s = app.settings, q = s.quality; return Math.min(s.res, q === 'potato' ? .6 : q === 'low' ? .9 : q === 'medium' ? 1.5 : q === 'high' ? 2 : 2.5); };
-function applyPR(){ const pr = Math.max(app.settings.quality === 'potato' ? .4 : .5, basePR() * dynScale); renderer.setPixelRatio(pr); composer.setPixelRatio(pr); resize(); }
-function applyGfx(){
-  const s = app.settings, q = s.quality;
-  renderer.shadowMap.enabled = s.shadows && q !== 'low' && q !== 'potato';
-  const pot = q === 'potato'; Object.assign(LOD_CFG, pot ? { near: 20, out: 16, half: 144 } : { near: 64, out: 49, half: 576 });
+const PR_CAP = { potato: .6, low: .9, medium: 1.5, high: 2, ultra: 2.5, extreme: 3, rt: 3, custom: 3 };
+const basePR = () => { const s = app.settings; return Math.min(s.res, PR_CAP[s.quality] ?? 3); };
+function applyPR(){ const pr = Math.max(app.settings.quality === 'potato' ? .4 : .5, basePR() * dynScale); renderer.setPixelRatio(pr); resize(); }
+let gfxJob = 0;
+async function applyGfx(){
+  const s = app.settings, q = s.quality, job = ++gfxJob;
+  const pot = q === 'potato' || s.res < .7; Object.assign(LOD_CFG, pot ? { near: 20, out: 16, half: 144 } : { near: 64, out: 49, half: 576 });
   camera.far = pot ? 80 : 900; camera.updateProjectionMatrix(); app.updDist = pot ? 400 : 900;
-  renderer.shadowMap.type = q === 'ultra' || q === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;   // v7.3: cheaper filtering below high
-  { const n = rtSamples ? (q === 'ultra' ? 4 : q === 'high' ? 2 : 0) : 0; for (const rt of [composer.renderTarget1, composer.renderTarget2]) if (rt.samples !== n){ rt.samples = n; rt.dispose(); } }
-  const sm = q === 'ultra' ? 4096 : q === 'high' ? 2048 : 1024; moon.shadow.mapSize.set(sm, sm); moon.shadow.map?.dispose(); moon.shadow.map = null;
-  renderer.shadowMap.needsUpdate = true;
-  scene.traverse(o => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; });
-  bloom.enabled = s.bloom && (q === 'high' || q === 'ultra');
+  const o = { res: s.res, shadows: s.shadows, ao: s.ao, ssr: s.ssr, bloom: s.bloom, aa: s.aa, grade: s.grade, lampShadows: s.lampShadows, aniso: s.aniso };
+  await gfx.apply(o, { moon, stallLight: ctx.stallLight });
+  if (job !== gfxJob) return;
+  bloom.strength = (TOD[s.tod] || TOD.night).bloom;
   if (snow){ scene.remove(snow); snow.geometry.dispose(); snow = null; }
-  if (s.snow) snow = makeSnow(scene, { potato: 200, low: 500, medium: 1200, high: 2500, ultra: 4500 }[q]);
+  if (s.snow) snow = makeSnow(scene, Math.round(s.snowAmt || 1000));
   $('fps').classList.toggle('hidden', !s.fps);
   dynScale = 1; applyPR();
 }
+// a preset copies a whole set of values; "custom" means the player changed something in Pokročilé
+function setPreset(q){ const s = app.settings, p = PRESETS[q]; if (!p) return; Object.assign(s, p); s.quality = q; s.snowAmt = p.snow; s.snow = true; s.autoRes = !['extreme', 'rt'].includes(q); saveSettings(); applyGfx(); }
+const recommend = () => gfx.recommend(isTouch, app.gpu);
 function resize(){
-  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setSize(w, h);
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); gfx.setSize(w, h, renderer.getPixelRatio());
   camera.aspect = w / h; camera.fov = Math.min(100, app.settings.fov * (w / h < 1 ? 1.35 : 1)); camera.updateProjectionMatrix();
   fpCamera.aspect = camera.aspect; fpCamera.fov = camera.fov; fpCamera.updateProjectionMatrix();
 }
@@ -113,12 +108,13 @@ async function build(){
   bulbs = ctx.bulbs = new Bulbs(scene, 6000);
   await Promise.all([T_loadPhotos(), loadFaces()]);
   T_setTexScale(app.settings.quality === 'potato' ? .4 : isTouch ? .6 : app.settings.quality === 'low' ? .6 : 1); T_setPersist(isTouch);
-  buildWorld(scene, ctx);
+  const W = buildWorld(scene, ctx);
   setLoad(45, 'Stavíme stánek U Hoťáka…'); await frame();
   stall = app.stall = buildStall(scene, ctx);
   app.tables = new Tables(scene, ctx);
   setLoad(58, 'Optimalizujeme scénu…'); await frame();
   const m = mergeStatic(scene, new Set([...ctx.glow.map(g => g.m), ctx.skyline].filter(Boolean))); console.info('merged', m);
+  { const gm = W?.ground?.material?.map, refl = []; scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && gm && o.material?.map === gm) refl.push(o); }); if (W?.ground?.parent) refl.push(W.ground); gfx.setReflective([...new Set(refl)]); }
   setLoad(65, 'Hoťák a Dawid se oblékají…'); await frame();
   hotak = makeHotak(); hotak.group.position.set(-1.2, .18, .4); scene.add(hotak.group);
   dawid = makeDawid(); dawid.group.position.set(2.85, .18, .35); scene.add(dawid.group);
@@ -356,7 +352,8 @@ addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT'){ if (e.key === 'Escape'){ e.target.blur(); game?.closeChat(); } return; }
   if (app.view === 'photo' && e.key === 'Escape') return exitPhoto?.();
   if (app.view !== 'game') return;
-  if (!$('book').classList.contains('hidden')){ if (e.key === 'Escape' || e.code === 'KeyR') toggleBook(false); return; }
+  if (!$('tour').classList.contains('hidden')){ if (e.key === 'Escape') tour.end(); else if (e.code === 'Enter' || e.code === 'Space'){ e.preventDefault(); tour.step(1); } return; }
+  if (!$('book').classList.contains('hidden')){ if (e.key === 'Escape' || e.code === 'KeyR' || e.code === 'KeyH' || e.key === 'F1'){ e.preventDefault(); toggleBook(false); } return; }
   if (game.posC){ if (e.key === 'Escape') game.closePOS(); return; }
   if (!game.running) return;
   player.keys.add(e.code);
@@ -366,6 +363,8 @@ addEventListener('keydown', e => {
   const n = +e.key; if (n >= 1 && n <= 7) game.useOption(n - 1);
   if (e.code === 'KeyX' || e.code === 'KeyQ') game.trash();
   if (e.code === 'KeyR') toggleBook(true);
+  if (e.code === 'KeyH' || e.key === 'F1'){ e.preventDefault(); toggleBook(true, 'now'); }
+  if (e.code === 'KeyG') helper.go();
   if (e.code === 'KeyV') toggleCam();
   if (e.code === 'KeyT' || e.code === 'KeyC'){ const c = nearestCustomer(); if (c) game.openChat(c); }
   if (e.key === 'Escape'){ if (game.chatWith) game.closeChat(); else pause(); }
@@ -387,15 +386,10 @@ app.sub = (name, lang, text, tr, cls = '') => {
   setTimeout(() => { d.style.transition = 'opacity .5s'; d.style.opacity = 0; setTimeout(() => d.remove(), 500); }, 4500 + text.length * 45);
 };
 
-// recipe book
-function renderBook(){
-  const menu = game?.menu || ['churros', 'apfelkrapfen', 'kakao', 'poffertjes'];
-  $('bookBody').innerHTML = Object.entries(RECIPES).map(([k, r]) => `<div class="recipe${menu.includes(k) ? '' : ' off'}"><h3>${r.icon} ${r.name} <small>${MENU[k].price.toFixed(2).replace('.', ',')} €${menu.includes(k) ? '' : ' · zatím ne v menu'}</small></h3><ol>${r.steps.map(s => `<li>${s}</li>`).join('')}</ol></div>`).join('') +
-    `<div class="recipe ctrl"><h3>🎮 Ovládání</h3>${isTouch ? '<p>Levý palec = joystick (chůze), pravá strana = rozhlížení. Zaměř křížek na věc a stiskni velké tlačítko ✋. U lisu toč pákou prstem v kroužku, nalévání = podrž tlačítko. Klepnutí na stanici = dojdeš k ní.</p>' : '<p><kbd>W A S D</kbd> chůze · <kbd>Shift</kbd> běh · myš = rozhlížení (klikni do scény = zamknout myš)<br><kbd>E</kbd> / levé tlačítko = použít (nalévání: <b>drž</b>) · <kbd>1–7</kbd> volby · <kbd>X</kbd> vyhodit · <kbd>T</kbd> popovídat · <kbd>V</kbd> 1./3. osoba · <kbd>R</kbd> recepty · <kbd>Esc</kbd> pauza</p><p>U lisu: klikni a <b>toč myší dokola</b> (jako klikou), pak ✂️ odřízni.</p>'}</div>`;
-}
-function toggleBook(on){ if (on){ unlockPtr(); renderBook(); $('book').classList.remove('hidden'); if (game){ game.running = false; player.keys.clear(); } } else { $('book').classList.add('hidden'); if (game && app.view === 'game' && !$('modal').classList.contains('show')) game.running = true; } syncLockHint(); }
-$('hudBook').onclick = () => toggleBook(true); $('bookClose').onclick = () => toggleBook(false);
-function toggleCam(){ player.mode = player.mode === 'tp' ? 'fp' : 'tp'; game?.renderHeld(); app.toast(player.mode === 'fp' ? '👁 Pohled 1. osoby' : '🎥 Pohled 3. osoby'); }
+// help center (recipes, controls, FAQ, live advice) – js/ui.js
+function toggleBook(on, tab = 'recipes'){ if (on) helper.openCenter(tab); else helper.closeCenter(); }
+$('hudBook').onclick = () => toggleBook(true);
+function toggleCam(){ player.mode = player.mode === 'tp' ? 'fp' : 'tp'; game?.renderHeld(); app.toast(player.mode === 'fp' ? 'Pohled 1. osoby' : 'Pohled 3. osoby'); }
 $('hudCam').onclick = toggleCam;
 
 // ---------- screens ----------
@@ -462,20 +456,26 @@ function beginPlay(mode, day){
   Audio.play('bell');
   if (!localStorage.getItem('uh_ctrl_seen')) showControls();
 }
+app.hooks = {
+  openOverlay(){ unlockPtr(); if (game && app.view === 'game'){ game.running = false; player.keys.clear(); game.releaseHold?.(); } syncLockHint(); },
+  closeOverlay(){ if (game && app.view === 'game' && !$('modal').classList.contains('show') && $('book').classList.contains('hidden') && $('tour').classList.contains('hidden')) game.running = true; syncLockHint(); },
+  openSettings: tab => openSettings(app.view === 'game' ? () => pause() : null, tab),
+};
+const helper = app.helper = new Helper(app, { walkTo: t => { if (t.cust){ const c = t.cust; c.state === 'topay' ? game.openPOS(c) : game.walkToCustomer(c); } else if (t.key) game.walkToStation(t.key); } });
+const tour = app.tour = new Tour(app);
+initHeldIcon();
 function showControls(){
   game.running = false;
-  $('modalBody').innerHTML = `<h2>Jak se hraje</h2>
-    <div class="ctrl-grid">${isTouch ? `
-      <div><b>🕹 Levý palec</b><span>chůze (joystick)</span></div><div><b>👆 Pravá strana</b><span>rozhlížení</span></div>
-      <div><b>🎯 Křížek</b><span>zaměř stánek / člověka</span></div><div><b>✋ Velké tlačítko</b><span>použít (nalévání = podrž)</span></div>` : `
-      <div><b>W A S D</b><span>chůze (Shift = běh)</span></div><div><b>Myš</b><span>rozhlížení (klikni = zamknout)</span></div>
-      <div><b>E / levé tlačítko</b><span>použít (nalévání = drž)</span></div><div><b>Lis</b><span>toč myší dokola jako klikou</span></div>
-      <div><b>T</b><span>popovídat si s člověkem</span></div><div><b>X · R · V</b><span>vyhodit · recepty · pohled</span></div>`}
-    </div>
-    <p class="hint">Není to hra na čas – nikam nespěchej. Popovídej si s lidmi, dělej churros a užij si Görlitz. Zákazníci chodí po náměstí a sami si k tobě přijdou. Dveře do stánku otevřeš zaměřením a <b>E</b>.</p>
-    <button class="btn primary" id="ctrlOk">Rozumím, jdeme na to!</button>`;
+  const t = isTouch, row = (i, b, sp) => `<div>${icon(i)}<span><b>${b}</b><span>${sp}</span></span></div>`;
+  $('modalBody').innerHTML = `<h2>${icon('help')}Vítej u stánku!</h2>
+    <p class="hint">Neboj, nic nespěchá. Hra ti vždycky ukáže, co dělat dál.</p>
+    <div class="ctrl-grid">${t ? row('touch', 'Levý palec', 'chůze') + row('view', 'Pravá strana', 'rozhlížení') + row('target', 'Ťukni na stroj', 'Hoťák k němu dojde') + row('hand', 'Žluté tlačítko', 'použít (nalévání = drž)')
+      : row('key', 'W A S D', 'chůze (Shift = běh)') + row('mouse', 'Myš', 'rozhlížení – klikni do scény') + row('hand', 'E nebo klik', 'použít (nalévání = drž)') + row('help', 'H', 'nápověda kdykoli')}</div>
+    <p class="hint">Vlevo nahoře je panel <b>Teď udělej</b> – vždy ti řekne další krok. Když nevíš kudy kam, zmáčkni <b>Doveď mě</b>.</p>
+    <button class="btn primary" id="ctrlTour">${icon('play')}Ukaž mi, co je na obrazovce</button><button class="btn" id="ctrlOk">Rozumím, jdeme na to</button>`;
   show('modal');
   $('ctrlOk').onclick = () => { localStorage.setItem('uh_ctrl_seen', '1'); show(null); game.running = true; };
+  $('ctrlTour').onclick = () => { localStorage.setItem('uh_ctrl_seen', '1'); show(null); game.running = true; setTimeout(() => tour.start(), 250); };
 }
 let skip = false;
 async function cutscene(lines){
@@ -488,13 +488,12 @@ async function cutscene(lines){
     else { cam.storyPos = VIEWS.front.pos.clone().add(new THREE.Vector3(0, 1, 3)); cam.storyLook = new THREE.Vector3(-1, 3.5, -4); }
     $('stName').textContent = name; $('stText').textContent = text; $('stTr').textContent = tr ? '🇨🇿 ' + tr : '';
     $('stName').style.display = name ? '' : 'none';
-    if (who !== 'narr') TTS.speak(text, lang, who === 'dawid' ? { female: false, seed: 1, pitch: .8, rate: .95 } : { female: false, seed: 2, pitch: 1.05 });
     await new Promise(res => {
       const done = () => { $('story').removeEventListener('click', done); removeEventListener('keydown', key); res(); };
       const key = e => { if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE') done(); if (e.key === 'Escape'){ skip = true; done(); } };
       setTimeout(() => { $('story').addEventListener('click', done); addEventListener('keydown', key); }, 250);
     });
-    TTS.stop(); Audio.play('click');
+    Audio.play('click');
     if (skip){ skip = false; break; }
   }
   $('story').classList.add('hidden'); hotak.group.rotation.y = 0; dawid.group.rotation.y = 0;
@@ -520,10 +519,10 @@ app.endDay = () => {
 function pause(){
   if (app.view !== 'game') return;
   game.running = false; player.keys.clear(); game.releaseHold(); game.endCrank(); unlockPtr();
-  $('modalBody').innerHTML = `<h2>Pauza</h2><button class="btn primary" id="pRes">${ic('play')}Pokračovat</button><button class="btn" id="pBook">${ic('book')}Recepty a ovládání</button>${game.mode === 'sandbox' ? `<label class="hint" style="display:block;margin:8px 0">Nával zákazníků <input type="range" id="pRate" min=".3" max="3" step=".1" value="${app.sandboxRate || 1}" style="width:100%"></label><button class="btn" id="pEnd">${ic('flag')}Ukončit směnu</button>` : ''}<button class="btn" id="pSet">${ic('sliders')}Nastavení</button><button class="btn ghost" id="pMenu">${ic('exit')}Odejít do menu</button>`;
+  $('modalBody').innerHTML = `<h2>Pauza</h2><button class="btn primary" id="pRes">${ic('play')}Pokračovat</button><button class="btn" id="pBook">${ic('help')}Nápověda a recepty</button>${game.mode === 'sandbox' ? `<label class="hint" style="display:block;margin:8px 0">Nával zákazníků <input type="range" id="pRate" min=".3" max="3" step=".1" value="${app.sandboxRate || 1}" style="width:100%"></label><button class="btn" id="pEnd">${ic('flag')}Ukončit směnu</button>` : ''}<button class="btn" id="pSet">${ic('sliders')}Nastavení</button><button class="btn ghost" id="pMenu">${ic('exit')}Odejít do menu</button>`;
   show('modal');
   $('pRes').onclick = () => { show(null); game.running = true; if (!isTouch) lockPtr(); };
-  $('pBook').onclick = () => { show(null); toggleBook(true); };
+  $('pBook').onclick = () => { show(null); toggleBook(true, 'now'); };
   $('pSet').onclick = () => openSettings(() => pause());
   $('pMenu').onclick = () => { app.persist(); enterMenu(); };
   $('pRate')?.addEventListener('input', e => app.sandboxRate = +e.target.value);
@@ -531,48 +530,55 @@ function pause(){
 }
 $('hudMenu').onclick = pause;
 
-// ---------- settings ----------
+// ---------- settings (UI built by js/ui.js) ----------
 let setBack = null;
-function openSettings(back){
-  setBack = back || null; const s = app.settings; show('settings');
-  $('sQuality').value = s.quality; $('sRes').value = s.res; $('sResV').textContent = Number(s.res).toFixed(2) + '×'; $('sAutoRes').checked = s.autoRes; $('sShadows').checked = s.shadows; $('sBloom').checked = s.bloom; $('sSnow').checked = s.snow;
-  $('sCrowd').value = s.crowd; $('sCrowdV').textContent = s.crowd; $('sFov').value = s.fov; $('sFovV').textContent = s.fov + '°'; $('sFps').checked = s.fps; $('sSens').value = s.sens; $('sUi').value = s.uiScale; applyUi(s.uiScale);
-  $('sMusic').value = s.musicVol; $('sSfx').value = s.sfxVol; $('sVoice').value = s.voiceVol; $('sTts').value = s.tts; $('sElKey').value = s.elKey; $('sElModel').value = s.elModel;
+const saveSettings = () => localStorage.setItem(LS_SET, JSON.stringify(app.settings));
+const GFX_SET = new Set([...GFX_KEYS, 'snowAmt']);
+const SET = buildSettings(app, {
+  recommend, preset: q => setPreset(q),
+  changed(k, from){
+    const s = app.settings;
+    if (k === 'helpLevel') s.hints = s.helpLevel !== 'off';
+    if (k === 'tod'){ applyTOD(s.tod); }
+    else if (k === 'uiScale'){ app.applyLayout(); }
+    else if (k === 'musicVol' || k === 'sfxVol'){ Audio.setVolumes(s); }
+    else if (k === 'fov'){ resize(); }
+    else if (k === 'fps'){ $('fps').classList.toggle('hidden', !s.fps); }
+    else if (k === 'autoRes'){ dynScale = 1; applyPR(); }
+    else if (GFX_SET.has(k)){ s.quality = 'custom'; if (k !== 'crowd' && from !== 'input') applyGfx(); SET.refresh(); }
+    saveSettings();
+  },
+});
+function readAI(){
+  const s = app.settings;
+  s.aiProvider = $('sAiProv').value; s.puterModel = $('sPutModel').value; s.localModel = $('sLocalModel').value; s.aiOn = $('sAiOn').checked; s.aiKey = $('sAiKey').value.trim(); s.aiModel = $('sAiModel').value;
+  s.langs = [...document.querySelectorAll('.sLang')].filter(c => c.checked).map(c => c.value); if (!s.langs.length) s.langs = ['de'];
+  const oldGpu = s.gpuPref; s.gpuPref = $('sGpu').value; if (oldGpu !== s.gpuPref) $('gpuReload').style.display = '';
+  saveSettings(); if (app.view === 'game') app.loadAI();
+}
+for (const id of ['sAiProv', 'sPutModel', 'sLocalModel', 'sAiOn', 'sAiKey', 'sAiModel', 'sGpu']) $(id).addEventListener('change', () => { readAI(); $('setSaved').classList.add('on'); setTimeout(() => $('setSaved').classList.remove('on'), 1200); });
+document.querySelectorAll('.sLang').forEach(c => c.addEventListener('change', readAI));
+function openSettings(back, tab){
+  setBack = back || null; const s = app.settings; show('settings'); unlockPtr();
+  SET.refresh();
   $('sAiProv').value = s.aiProvider; $('sAiOn').checked = s.aiOn; $('sAiKey').value = s.aiKey; $('sAiModel').value = s.aiModel;
   document.querySelectorAll('.sLang').forEach(c => c.checked = s.langs.includes(c.value));
-  $('sDiff').value = s.difficulty; if ($('sTod')) $('sTod').value = s.tod; $('sSubs').checked = s.subs; $('sHints').checked = s.hints; $('sVibe').checked = s.vibe;
-  $('accInfo').innerHTML = `<p>Přihlášen: <b>${Auth.user?.name || 'Host'}</b> ${Auth.user?.email ? '(' + Auth.user.email + ')' : ''}</p><p class="hint">${Auth.modeText()}</p>`;
+  { const nm = String(Auth.user?.name || 'Host').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); $('accInfo').innerHTML = `<div class="opt">${icon('user')}<div class="opt-txt"><b>${nm}</b><small>${Auth.modeText()}</small></div></div>`; }
   $('gpuInfo').innerHTML = `Grafika, kterou prohlížeč používá: <b>${app.gpu}</b>` + (app.weakGpu && !isTouch ? `<br>Prohlížeč běží na <b>integrované</b> grafice. Přepni ho na dedikovanou: <b>Windows → Nastavení → Systém → Zobrazení → Grafika</b> → přidej Chrome/Edge → Možnosti → <b>Vysoký výkon</b> (u NVIDIA/AMD stejně v jejich ovládacím panelu), pak prohlížeč úplně restartuj. Ověříš na <code>chrome://gpu</code>.` : '');
-  $('sGpu').value = s.gpuPref || 'high'; $('sPutModel').value = s.puterModel; $('sLocalModel').value = s.localModel || 'fast'; aiStat('AI teď mluví přes: ' + AI_NAMES[autoEngine()]); if (s.aiProvider === 'puter') puterSignedIn().then(ok => { setPuterOK(ok); $('puterState').textContent = ok ? '✓ přihlášen' : 'nepřihlášen'; }).catch(() => {});
+  $('sGpu').value = s.gpuPref || 'high'; $('sPutModel').value = s.puterModel; $('sLocalModel').value = s.localModel || 'fast'; aiStat('AI teď mluví přes: ' + AI_NAMES[autoEngine()]); if (s.aiProvider === 'puter') puterSignedIn().then(ok => { setPuterOK(ok); $('puterState').textContent = ok ? 'přihlášen' : 'nepřihlášen'; }).catch(() => {});
+  if (tab) document.querySelector(`#setTabs [data-st="${tab}"]`)?.click();
   gpuDiag();
-  elToggle();
 }
 async function gpuDiag(){
   if (!navigator.gpu) return;
   try { const out = []; for (const pp of ['high-performance', 'low-power']){ const a = await navigator.gpu.requestAdapter({ powerPreference: pp }); const i = a?.info || (await a?.requestAdapterInfo?.()) || {}; out.push(`${pp === 'high-performance' ? 'výkonná' : 'úsporná'}: ${[i.vendor, i.architecture, i.description].filter(Boolean).join(' ') || '?'}`); } $('gpuInfo').innerHTML += `<br><small>Dostupné GPU (WebGPU): ${out.join(' · ')}</small>`; } catch {}
 }
-function elToggle(){ document.querySelectorAll('.el-only').forEach(e => e.style.display = $('sTts').value === 'elevenlabs' ? '' : 'none'); }
-function readSettings(){
-  const s = app.settings;
-  s.quality = $('sQuality').value; s.res = +$('sRes').value; s.autoRes = $('sAutoRes').checked; s.shadows = $('sShadows').checked; s.bloom = $('sBloom').checked; s.snow = $('sSnow').checked; s.crowd = +$('sCrowd').value; s.fov = +$('sFov').value; s.fps = $('sFps').checked; s.sens = +$('sSens').value; s.uiScale = +$('sUi').value; applyUi(s.uiScale);
-  s.musicVol = +$('sMusic').value; s.sfxVol = +$('sSfx').value; s.voiceVol = +$('sVoice').value; s.tts = $('sTts').value; s.elKey = $('sElKey').value.trim(); s.elModel = $('sElModel').value;
-  s.aiProvider = $('sAiProv').value; s.puterModel = $('sPutModel').value; s.localModel = $('sLocalModel').value; const oldGpu = s.gpuPref; s.gpuPref = $('sGpu').value; if (oldGpu !== s.gpuPref) $('gpuReload').style.display = ''; s.aiOn = $('sAiOn').checked; s.aiKey = $('sAiKey').value.trim(); s.aiModel = $('sAiModel').value;
-  s.langs = [...document.querySelectorAll('.sLang')].filter(c => c.checked).map(c => c.value); if (!s.langs.length) s.langs = ['de'];
-  s.difficulty = $('sDiff').value; if ($('sTod') && $('sTod').value !== s.tod) applyTOD($('sTod').value); s.subs = $('sSubs').checked; s.hints = $('sHints').checked; s.vibe = $('sVibe').checked;
-  localStorage.setItem(LS_SET, JSON.stringify(s)); Audio.setVolumes(s); if (app.view === 'game') app.loadAI();
-  $('sResV').textContent = Number(s.res).toFixed(2) + '×'; $('sCrowdV').textContent = s.crowd; $('sFovV').textContent = s.fov + '°';
-}
-document.querySelectorAll('#settings input, #settings select').forEach(el => el.addEventListener('change', () => { readSettings(); elToggle(); if (el.closest('[data-sp="gfx"]') && el.id !== 'sSens' && el.id !== 'sUi') applyGfx(); }));
-$('sUi').addEventListener('input', () => applyUi(+$('sUi').value));
-$('sQuality').addEventListener('change', () => { const q = $('sQuality').value; const p = { potato: [false, false, true, .6, 6], low: [false, false, true, .9, 2], medium: [true, false, true, 1.5, 5], high: [true, true, true, 1.5, 9], ultra: [true, true, true, 2, 14] }[q];
-  $('sShadows').checked = p[0]; $('sBloom').checked = p[1]; $('sSnow').checked = p[2]; $('sRes').value = Math.min(p[3], devicePixelRatio || 1); $('sCrowd').value = p[4]; readSettings(); applyGfx(); });
-document.querySelectorAll('#setTabs button').forEach(b => b.onclick = () => { document.querySelectorAll('#setTabs button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.set-page').forEach(p => p.classList.toggle('on', p.dataset.sp === b.dataset.st)); });
-$('setClose').onclick = () => { readSettings(); if (setBack) setBack(); else enterMenu(); };
-$('testVoice').onclick = async () => { readSettings(); Audio.init(); for (const [t, l, f] of [['Guten Abend! Einmal Churros mit Nutella, bitte.', 'de', true], ['Dzień dobry! Poproszę churrosy z czekoladą.', 'pl', false], ['Dobrý večer, dal bych si lívanečky.', 'cs', false], ['Hi! Can I get a hot chocolate, please?', 'en', true]]) await TTS.speak(t, l, { female: f, seed: 1 }); };
-$('exportSave').onclick = async () => { const code = Auth.exportCode(app.save || {}); try { await navigator.clipboard.writeText(code); app.toast('Kód zkopírován 📋', 'good'); } catch { prompt('Zkopíruj si kód:', code); } };
-$('importSave').onclick = () => { const code = prompt('Vlož kód uložení:'); if (!code) return; try { app.save = Auth.importCode(code); Auth.save(app.save); app.toast('Načteno ✓', 'good'); } catch { app.toast('Neplatný kód', 'bad'); } };
+$('setClose').onclick = $('setBack').onclick = () => { readAI(); if (setBack) setBack(); else enterMenu(); };
+$('exportSave').onclick = async () => { const code = Auth.exportCode(app.save || {}); try { await navigator.clipboard.writeText(code); app.toast('Kód zkopírován', 'good'); } catch { prompt('Zkopíruj si kód:', code); } };
+$('importSave').onclick = () => { const code = prompt('Vlož kód uložení:'); if (!code) return; try { app.save = Auth.importCode(code); Auth.save(app.save); app.toast('Načteno', 'good'); } catch { app.toast('Neplatný kód', 'bad'); } };
 $('resetSave').onclick = () => { if (confirm('Opravdu smazat celý postup?')){ app.save = { story: { day: 0 }, money: 0, rep: 50 }; Auth.save(app.save); app.toast('Smazáno', 'bad'); } };
-$('resetCtrl').onclick = () => { localStorage.removeItem('uh_ctrl_seen'); app.toast('Návod se znovu ukáže', 'good'); };
+$('resetCtrl').onclick = () => { localStorage.removeItem('uh_ctrl_seen'); localStorage.removeItem('uh_tips'); helper.tips.clear(); app.toast('Návod se znovu ukáže', 'good'); };
+$('tourBtn').onclick = () => { if (app.view !== 'game') return app.toast('Prohlídka funguje ve hře – spusť Příběh nebo Volnou hru'); $('setClose').click(); setTimeout(() => tour.start(), 300); };
 
 // ---------- auth ----------
 let authMode = 'login';
@@ -598,6 +604,7 @@ $('btnPhoto').onclick = () => {
   for (const ev of ['pointerdown', 'touchstart']) back.addEventListener(ev, e => e.stopPropagation(), { passive: true });
 };
 $('btnSettings').onclick = () => openSettings();
+$('btnHelp').onclick = () => toggleBook(true, 'now');
 $('btnLog').onclick = async () => {
   let md = ''; try { md = await (await fetch('CHANGELOG.md?v=' + Date.now())).text(); } catch { md = '# Changelog\nNepodařilo se načíst.'; }
   const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;'), inl = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
@@ -617,8 +624,8 @@ $('btnIndex').onclick = () => {
   $('indexSum').textContent = `Sesbíráno ${got} / ${RARES.length}. Vzácní zákazníci chodí náhodně – obsluž je a zapíšou se sem (ukládá se do účtu).`;
   $('indexBody').innerHTML = html; $('indexScr').classList.remove('hidden');
 };
-$('indexClose').onclick = () => $('indexScr').classList.add('hidden');
-$('logClose').onclick = () => $('log').classList.add('hidden');
+$('indexClose').onclick = $('indexX').onclick = () => $('indexScr').classList.add('hidden');
+$('logClose').onclick = $('logX').onclick = () => $('log').classList.add('hidden');
 $('gpuReload').onclick = () => { readSettings(); location.reload(); };
 $('aiDownload').onclick = async () => {
   const a = await chromeCheck();
@@ -647,10 +654,8 @@ function loop(){
   if (player?.fp){ const on = app.view === 'game' && player.mode === 'fp'; player.fp.group.visible = on; if (on) player.animateArms(dt, !!game.held); }
   if (renderer.shadowMap.enabled && (frameN++ % 3) === 0) renderer.shadowMap.needsUpdate = true;
   if ((frameN & 7) === 0){ document.body.classList.toggle('in-game', app.view === 'game'); syncLockHint(); }
-  const fpOn = player?.fp?.group.visible;
-  if (bloom.enabled) composer.render();
-  else if (fpOn){ renderer.autoClear = false; renderer.clear(); renderer.render(scene, camera); renderer.clearDepth(); renderer.render(fpScene, fpCamera); renderer.autoClear = true; }
-  else renderer.render(scene, camera);
+  helper.update(dt, camera);
+  gfx.render(t, !!player?.fp?.group.visible);
   fpsN++; fpsT += raw; if (fpsT > .5){ $('fps').textContent = Math.round(fpsN / fpsT) + ' fps · ' + renderer.getPixelRatio().toFixed(2) + '×'; fpsN = 0; fpsT = 0; }
   // dynamic resolution: keep the game smooth on weaker devices
   if (app.settings.autoRes && !document.hidden){

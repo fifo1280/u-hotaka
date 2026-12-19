@@ -2,6 +2,20 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v9.0 – velký UI rework
+- Úplně nové rozhraní s vlastními ikonkami (žádné emoji v ovládání). Přizpůsobí se samo PC, tabletu, mobilu na výšku i na šířku.
+- Interaktivní nápověda, která opravdu radí:
+  - panel **Teď udělej** vlevo nahoře s tlačítky **Doveď mě** (Hoťák sám dojde, kam má) a **Jak na to?** (přesně co zmáčknout, podle zařízení);
+  - šipka na kraji obrazovky ukazuje, kde je cíl, když ho nevidíš;
+  - když se zasekneš, hra ti sama poradí; první zákazník, první placení a hotové jídlo mají vlastní tip;
+  - centrum nápovědy (otazník nahoře nebo `H`): Co teď, Recepty, Ovládání a vyhledávání v častých otázkách;
+  - prohlídka obrazovky krok za krokem.
+- Nová grafika: předvolby Úsporná, Nízká, Vyvážená, Vysoká, Ultra, **Extrémní** a **Extrémní + odrazy**.
+  - Extrémní: stíny 8K, stíny od lampy ve stánku, ambientní okluze (GTAO), SMAA, ostrost až 3×, filmový vzhled.
+  - Extrémní + odrazy: odrazy na mokré dlažbě a ledu počítané paprsky v obraze (screen-space ray tracing).
+- Srozumitelné nastavení: velké karty s popisem „pro koho to je“, tlačítko **Vybrat za mě** a technické věci schované v „Pokročilé“. Každá volba má vysvětlení obyčejnými slovy.
+- Předčítání hlasem (TTS) je pryč.
+
 ## v8.3.5
 - Tabule s menu už nelevitují. Každá stojí na dřevěném stojanu (dvě nohy, patky a příčka).
 
