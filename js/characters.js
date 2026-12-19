@@ -37,7 +37,33 @@ function makeAtlas(){
   return t;
 }
 let ATLAS = null;
-export const FAB = { suiting: 110, fleece: 102, rib: 112, knitRib: 112, ripstop: 104, satin: 111, herring: 114 };
+// v10.2 patterns (drawn in the shader from metric fabric UVs): id → name
+export const PATS = ['none', 'stripes', 'breton', 'pinstripe', 'tartan', 'gingham', 'buffalo', 'nordic', 'chevron', 'colorblock', 'camo', 'argyle', 'houndstooth', 'windowpane', 'diagonal', 'raglan'];
+// every upper-garment kind: the base shape it is built from, its fabric and which patterns make sense on it
+const TOPS = {
+  puffer: ['puffer', 18, 'none colorblock camo chevron raglan stripes'], ski: ['ski', 18, 'none colorblock stripes nordic chevron raglan'],
+  parka: ['parka', 18, 'none camo colorblock chevron raglan'], coat: ['coat', 20, 'none tartan houndstooth windowpane pinstripe'],
+  wool: ['wool', 20, 'none tartan gingham houndstooth'], hoodie: ['hoodie', 21, 'none stripes breton colorblock camo raglan diagonal tartan'],
+  track: ['track', 22, 'none colorblock raglan chevron stripes'], vest: ['vest', 104, 'none camo colorblock chevron'],
+  bomber: ['bomber', 111, 'none camo colorblock raglan chevron'], denimjacket: ['bomber', 17, 'none'], leather: ['bomber', 15, 'none'],
+  cordjacket: ['bomber', 23, 'none'], flannel: ['bomber', 20, 'buffalo tartan gingham windowpane houndstooth'],
+  sweater: ['hoodie', 16, 'none nordic stripes breton argyle chevron colorblock diagonal raglan'], cardigan: ['hoodie', 16, 'none stripes argyle nordic breton colorblock'],
+  turtleneck: ['hoodie', 112, 'none stripes breton nordic argyle chevron'], sweatshirt: ['hoodie', 21, 'none stripes colorblock raglan breton diagonal argyle'],
+  ziphoodie: ['hoodie', 21, 'none stripes colorblock camo raglan'], fleece: ['track', 22, 'none colorblock buffalo raglan chevron'],
+  fleecevest: ['vest', 22, 'none colorblock'], windbreaker: ['track', 104, 'none colorblock chevron raglan'],
+  anorak: ['parka', 104, 'none colorblock camo raglan chevron'], raincoat: ['parka', 111, 'none colorblock raglan'],
+  trench: ['coat', 14, 'none houndstooth'], peacoat: ['wool', 20, 'none pinstripe'], duffle: ['coat', 20, 'none tartan'],
+  blazer: ['wool', 110, 'none houndstooth pinstripe windowpane tartan'], varsity: ['bomber', 20, 'raglan colorblock'],
+  shearling: ['bomber', 15, 'none'], quilted: ['puffer', 104, 'none colorblock chevron camo'],
+};
+const BOTTOMS = { jeans: 'none', cord: 'none', trousers: 'none pinstripe tartan houndstooth windowpane', joggers: 'none camo colorblock', cargo: 'none camo', chinos: 'none', leggings: 'none camo', skirt: 'none tartan gingham houndstooth pinstripe' };
+const HATS = { beanie: 'none stripes breton nordic chevron argyle diagonal houndstooth gingham', pompom: 'none stripes breton nordic chevron argyle diagonal houndstooth gingham', cap: 'none camo colorblock', bucket: 'none camo tartan', flatcap: 'none tartan houndstooth herringbone', ushanka: 'none', santa: 'none', earmuffs: 'none', headband: 'none nordic' };
+const SCARVES = 'none stripes breton tartan gingham nordic chevron argyle buffalo diagonal houndstooth windowpane';
+const GLOVES = 'none stripes nordic argyle chevron breton';
+export const GARMENT_COUNT = Object.values(TOPS).reduce((n, t) => n + t[2].split(' ').length, 0) + Object.values(BOTTOMS).reduce((n, t) => n + t.split(' ').length, 0)
+  + Object.values(HATS).reduce((n, t) => n + t.split(' ').length, 0) + SCARVES.split(' ').length + GLOVES.split(' ').length * 2;
+const pat = (list, c2) => { const n = pick(list.split(' ')); return n === 'none' || n === 'herringbone' ? null : [PATS.indexOf(n), c2]; };
+export const FAB = { suiting: 110, fleece: 102, rib: 112, knitRib: 112, ripstop: 104, satin: 111, herring: 114, jersey: 106, canvas: 109 };
 export const LOGOS = { wool: 20, cotton: 21, fleece: 22, cord: 23, rubber: 24, denim: 17, nylon: 18, fur: 19, knit: 16, hair: 13, linen: 14, leather: 15, white: 0, tick: 1, tickB: 2, peak: 3, arktis: 4, drip: 5, gorlitz: 6, hotak: 7, polska: 8, snow: 9, snowB: 10, bars: 11, barsB: 12 };
 const tileUV = i => { const c = i % TILE, r = Math.floor(i / TILE); return [c / TILE, 1 - (r + 1) / TILE, (c + 1) / TILE, 1 - r / TILE]; };
 const WHITE_UV = (() => { const [u0, v0, u1, v1] = tileUV(0); return [(u0 + u1) / 2, (v0 + v1) / 2]; })();
@@ -54,12 +80,12 @@ export const FACE = { data: null, tex: null, mat: null };
 // every clothing piece gets its own metric UVs (repeats around the body instead of one stretched 128px tile)
 export const FABRIC = { tex: { value: null } };
 // id: denim, cord, fleece, melton, ripstop, knit, jersey, leather, fur, canvas, suiting, satin, rib, rubber, herringbone, hair
-const FAB_T = [.2, .25, .3, .3, .07, .12, .15, .15, .22, .15, .2, .4, .1, .1, .2, .12];   // metres covered by one tile
+const FAB_T = [.2, .25, .3, .3, .07, .12, .15, .15, .22, .15, .2, .4, .1, .1, .2, .07];   // metres covered by one tile
 const FAB_K = [.6, .55, .45, .5, .4, .65, .35, .4, .7, .45, .35, .25, .6, .25, .6, .55];    // how strongly the weave shows
 const TILE_FAB = { 13: 15, 14: 9, 15: 7, 16: 5, 17: 0, 18: 4, 19: 8, 20: 3, 21: 6, 22: 2, 23: 1, 24: 13 };
 async function loadFabrics(){
   try {
-    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = 'assets/tex/fabrics.webp?v=1'; });
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = 'assets/tex/fabrics.webp?v=2'; });
     const S = img.width, n = Math.round(img.height / S), c = document.createElement('canvas'); c.width = S; c.height = S * n;
     const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
     const t = new THREE.DataArrayTexture(new Uint8Array(g.getImageData(0, 0, S, S * n).data.buffer), S, S, n);
@@ -113,17 +139,46 @@ export function charMaterial(){
     const arr = a => `float[16](${a.map(v => v.toFixed(3)).join(',')})`;
     SHARED_MAT.onBeforeCompile = sh => {
       sh.uniforms.fabTex = FABRIC.tex;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 fabUV;\nvarying vec3 vFab;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvFab = fabUV;');
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 fabUV; attribute vec4 fabP;\nvarying vec3 vFab; varying vec4 vPat;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvFab = fabUV; vPat = fabP;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform highp sampler2DArray fabTex; varying vec3 vFab; vec2 fabDH = vec2(0.);
-const float FAB_K[16] = ${arr(FAB_K)};`).replace('#include <map_fragment>', `#include <map_fragment>
+uniform highp sampler2DArray fabTex; varying vec3 vFab; varying vec4 vPat; vec2 fabDH = vec2(0.); float fabW = 1.;
+const float FAB_K[16] = ${arr(FAB_K)}; const float FAB_TS[16] = ${arr(FAB_T)};
+float pOn(float x, float duty){ float t = abs(fract(x) - .5) * 2.; float w = fwidth(t) * .9 + 1e-4; return 1. - smoothstep(duty - w, duty + w, t); }
+float pAA(float x, float e){ float w = fwidth(x) * .9 + 1e-4; return smoothstep(e - w, e + w, x); }
+float patMask(int id, vec2 p, float y){
+  if (id == 1) return pOn(p.y / .07, .45);
+  if (id == 2) return pOn(p.y / .024, .38);
+  if (id == 3) return pOn(p.x / .022, .09);
+  if (id == 4){ float a = pOn(p.x / .09, .32), b = pOn(p.y / .09, .32); float l = max(pOn(p.x / .09 + .5, .05), pOn(p.y / .09 + .5, .05)); return max(max(a, b) * .5 + a * b * .45, l * .85); }
+  if (id == 5 || id == 6){ float s = id == 5 ? .02 : .07; float a = pOn(p.x / s, .5), b = pOn(p.y / s, .5); return (a + b) * .5; }
+  if (id == 7){ float band = pAA(y, 1.215) * (1. - pAA(y, 1.365)); float z = abs(fract(p.x / .035) - .5) * .035; float zz = pOn((y - 1.29 + z) / .03, .35);
+    float edge = pOn((y - 1.235) / .5, .02) + pOn((y - 1.345) / .5, .02); return clamp(band * zz + edge, 0., 1.); }
+  if (id == 8) return pOn((p.y + abs(fract(p.x / .08) - .5) * .08) / .05, .45);
+  if (id == 9) return pAA(y, 1.28);
+  if (id == 11){ float dx = abs(fract(p.x / .08) - .5), dy = abs(fract(p.y / .12) - .5); float d = dx + dy; float m = 1. - pAA(d, .48);
+    float l = max(pOn((p.x / .08 + p.y / .12) * .5, .04), pOn((p.x / .08 - p.y / .12) * .5, .04)); return max(m * .8, l); }
+  if (id == 12){ float a = pOn(p.x / .014, .5), b = pOn(p.y / .014, .5), d = pOn((p.x + p.y) / .014, .5); return a * b + (a + b - 2. * a * b) * d; }
+  if (id == 13) return max(pOn(p.x / .1, .05), pOn(p.y / .1, .05));
+  if (id == 14) return pOn((p.x + p.y) / .06, .4);
+  return 0.;
+}`).replace('#include <map_fragment>', `#include <map_fragment>
 if (vFab.z > .5){
   float fid = vFab.z - 1.; int ii = int(fid + .5); vec2 fu = vFab.xy;
   vec4 ft = texture(fabTex, vec3(fu, fid)); float k = FAB_K[ii];
-  diffuseColor.rgb *= clamp(1. + (ft.r - .5) * 2. * k, 0., 2.);
+  fabW = clamp(1. + (ft.r - .5) * 2. * k, 0., 2.);
   vec2 ddx = dFdx(fu), ddy = dFdy(fu);
   float fall = 1. - smoothstep(.15, .5, max(length(ddx), length(ddy)) * 16.);   // fade the bump out where the weave is sub-pixel
   fabDH = vec2(texture(fabTex, vec3(fu + ddx, fid)).g - ft.g, texture(fabTex, vec3(fu + ddy, fid)).g - ft.g) * k * 2.2 * fall;
+}`).replace('#include <color_fragment>', `#include <color_fragment>
+if (vFab.z > .5){
+  int pid = int(vPat.w + .5);
+  if (pid > 0){
+    float T = FAB_TS[int(vFab.z - .5)]; vec2 pm = vFab.xy * T; float y = vFab.y * T;
+    if (pid == 10){ float n1 = texture(fabTex, vec3(pm * 1.6, 0.)).b, n2 = texture(fabTex, vec3(pm * 1.6 + .37, 0.)).b;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vPat.rgb, pAA(n1, .52)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .45, pAA(n2, .6)); }
+    else diffuseColor.rgb = mix(diffuseColor.rgb, vPat.rgb, patMask(pid, pm, y));
+  }
+  diffuseColor.rgb *= fabW;
 }`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 if (vFab.z > .5){
   vec3 vSigmaX = normalize(dFdx(-vViewPosition)), vSigmaY = normalize(dFdy(-vViewPosition)), vN = normal;
@@ -132,7 +187,7 @@ if (vFab.z > .5){
   normal = normalize(abs(fDet) * vN - vGrad);
 }`);
     };
-    SHARED_MAT.customProgramCacheKey = () => 'fab1';
+    SHARED_MAT.customProgramCacheKey = () => 'fab2';
   }
   return SHARED_MAT;
 }
@@ -194,17 +249,18 @@ class Builder {
     const uv = g.attributes.uv;
     let tile = o.tile ?? this.defTile;
     const fab = tile == null ? -1 : tile >= 100 ? tile - 100 : TILE_FAB[tile] ?? -1;
-    const fa = new Float32Array(n * 3), uv0 = fab >= 0 ? uv.array.slice() : null;
+    const fa = new Float32Array(n * 3), uv0 = fab >= 0 ? uv.array.slice() : null, pa = new Float32Array(n * 4), pt = o.pat !== undefined ? o.pat : this.defPat;
+    if (fab >= 0 && pt){ const pc = new THREE.Color(pt[1]); for (let i = 0; i < n; i++){ pa[i * 4] = pc.r; pa[i * 4 + 1] = pc.g; pa[i * 4 + 2] = pc.b; pa[i * 4 + 3] = pt[0]; } }
     if (fab >= 0) tile = null;
     if (tile != null){ const [u0, v0, u1, v1] = tileUV(tile); for (let i = 0; i < n; i++) uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0)); }
     else for (let i = 0; i < n; i++) uv.setXY(i, WHITE_UV[0], WHITE_UV[1]);
     if (o.deform){ const p = g.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < n; i++){ v.fromBufferAttribute(p, i); o.deform(v, i); p.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); }
     if (m) g.applyMatrix4(m);
     if (fab >= 0) fabUVs(g, uv0, fab, fa);
-    g.setAttribute('fabUV', new THREE.BufferAttribute(fa, 3));
+    g.setAttribute('fabUV', new THREE.BufferAttribute(fa, 3)); g.setAttribute('fabP', new THREE.BufferAttribute(pa, 4));
     const col = new THREE.Color(color), ca = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), p = g.attributes.position;
     for (let i = 0; i < n; i++){
-      const j = o.jit ? 1 + (Math.random() - .5) * o.jit : 1;
+      const j = 1;   // v10.2: no per-vertex colour noise – it showed up as random dots; fabric textures give the variation now
       ca[i * 3] = col.r * j; ca[i * 3 + 1] = col.g * j; ca[i * 3 + 2] = col.b * j;
       if (typeof bone === 'number'){ si[i * 4] = bone; sw[i * 4] = 1; }
       else {
@@ -221,7 +277,9 @@ class Builder {
   merge(){ return mergeGeometries(this.list); }
 }
 // lathe from [[r, y], ...], elliptical cross-section
-function lathe(pts, sx = 1, sz = 1, seg = 18){ const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(Math.max(r, .0001), y)), seg); g.scale(sx, 1, sz);
+function lathe(pts, sx = 1, sz = 1, seg = 18){
+  if (pts[0][1] > pts[pts.length - 1][1]) pts = pts.slice().reverse();   // v10.2: a profile drawn top→down made inside-out faces (skirts were see-through, legs/arms lit from inside)
+  const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(Math.max(r, .0001), y)), seg); g.scale(sx, 1, sz);
   const L = g.userData.lathe = [pts, sx, sz, seg, 0, 0, 0];   // remembered (incl. later .translate) for the far-LOD rebuild
   g.translate = (x, y, z) => { L[4] += x; L[5] += y; L[6] += z; return THREE.BufferGeometry.prototype.translate.call(g, x, y, z); };
   return g; }
@@ -256,8 +314,19 @@ function randomLook0(o = {}){
   if (!female && ['bun', 'ponytail', 'braids', 'long', 'bob', 'wavy'].includes(style) && chance(.85)) style = pick(['short', 'fade', 'curly', 'curtains', 'quiff', 'sidepart', 'buzz']);
   if (female && ['bald', 'buzz', 'fade', 'mullet'].includes(style)) style = pick(['long', 'bob', 'ponytail', 'bun', 'wavy', 'curly', 'braids']);
   if (age === 'senior' && !female && chance(.45)) style = pick(['bald', 'short', 'sidepart']);
-  const top = pick(age === 'senior' ? ['coat', 'coat', 'parka', 'puffer', 'wool'] : age === 'child' ? ['puffer', 'puffer', 'ski', 'parka'] : ['puffer', 'puffer', 'parka', 'coat', 'hoodie', 'track', 'ski', 'vest', 'wool', 'bomber']);
-  const c1 = pick(JACKET), c2 = chance(.5) ? pick(JACKET) : shade(c1, .7);
+  const top = pick(age === 'senior' ? ['coat', 'coat', 'parka', 'puffer', 'wool', 'peacoat', 'duffle', 'cardigan', 'trench', 'blazer', 'quilted', 'shearling', 'turtleneck']
+    : age === 'child' ? ['puffer', 'puffer', 'ski', 'parka', 'anorak', 'raincoat', 'fleece', 'sweater', 'ziphoodie', 'quilted']
+    : ['puffer', 'puffer', 'parka', 'coat', 'hoodie', 'track', 'ski', 'vest', 'wool', 'bomber', 'denimjacket', 'leather', 'cordjacket', 'flannel', 'sweater', 'cardigan', 'turtleneck', 'sweatshirt',
+       'ziphoodie', 'fleece', 'fleecevest', 'windbreaker', 'anorak', 'raincoat', 'trench', 'peacoat', 'duffle', 'blazer', 'varsity', 'shearling', 'quilted']);
+  let c1 = pick(JACKET), c2 = chance(.5) ? pick(JACKET) : shade(c1, .7);
+  if (top === 'leather' || top === 'shearling') c1 = pick(['#1a1414', '#2a1c16', '#3a2418', '#5a3a24', '#6a4a30']);
+  if (top === 'denimjacket') c1 = pick(['#3a5a82', '#2a4466', '#5a7aa0', '#1e2c40', '#8aa4c0']);
+  if (top === 'cordjacket') c1 = pick(['#6a4a2a', '#5a5a3a', '#8a5a30', '#3a3a2a', '#a87a4a']);
+  if (top === 'trench') c1 = pick(['#c2b08a', '#b8a078', '#5a4a3a', '#2a2a2a']);
+  if (top === 'peacoat') c1 = pick(['#1c2433', '#1a1a1e', '#3a2a2a']);
+  if (top === 'raincoat') c1 = pick(['#e8c020', '#d83030', '#2a7ac0', '#1e8a5a', '#f08030']);
+  if (top === 'varsity'){ c1 = pick(['#6a1f26', '#1f2a40', '#2f3b2c', '#18181b']); c2 = '#efe9dc'; }
+  const topPat = pat(TOPS[top][2], chance(.6) ? pick(JACKET.concat(KNIT)) : shade(c1, .55));
   const brand = top === 'coat' || top === 'wool' ? null : pick(BRANDS);
   const hatT = pick(age === 'child' ? ['pompom', 'pompom', 'beanie', 'none'] : ['none', 'none', 'none', 'beanie', 'beanie', 'pompom', 'cap', 'earmuffs', 'ushanka', 'santa', 'flatcap', 'bucket', 'headband']);
   return {
@@ -266,10 +335,11 @@ function randomLook0(o = {}){
     girth: (age === 'senior' ? 1.06 : 1) * (.92 + Math.random() * .22),
     hair: { style, color: age === 'senior' ? pick(['#d8d4cc', '#a8a4a0', '#7a7470', '#eeeae4']) : pick(HAIRC) },
     eyes: pick(['#4a78a8', '#5a3a1e', '#4a7a3a', '#2a1a10', '#6a8aa8', '#7a6a3a']),
-    top: { type: top, color: c1, color2: c2, brand, hood: chance(.5), fur: chance(.35) },
-    pants: { type: female && chance(.2) && age !== 'child' ? 'skirt' : pick(['jeans', 'jeans', 'joggers', 'trousers']), color: pick(PANTS), stripe: chance(.25), cord: chance(.35) },
+    top: { type: top, color: c1, color2: c2, brand: ['coat', 'wool', 'denimjacket', 'leather', 'cordjacket', 'flannel', 'cardigan', 'trench', 'peacoat', 'duffle', 'blazer', 'shearling', 'turtleneck'].includes(top) ? null : brand, hood: chance(.5), fur: chance(.35), pat: topPat },
+    pants: (() => { const t = female && chance(.2) && age !== 'child' ? 'skirt' : female && chance(.12) ? 'leggings' : pick(['jeans', 'jeans', 'joggers', 'trousers', 'trousers', 'cargo', 'chinos']); const cord = t === 'trousers' && chance(.35);
+      return { type: t, color: t === 'chinos' ? pick(['#c2b08a', '#8a7a5a', '#4a4a3a', '#2a3040']) : t === 'cargo' ? pick(['#4a4a3a', '#2a2a2a', '#5a5040', '#3a4030']) : pick(PANTS), stripe: t === 'joggers' && chance(.4), cord, pat: cord ? null : pat(BOTTOMS[t], pick(PANTS.concat(['#c8c0b0', '#6a1f26', '#2f5a3c']))) }; })(),
     shoes: { type: pick(age === 'senior' ? ['boots', 'boots', 'sneakers'] : ['sneakers', 'sneakers', 'sneakers', 'boots', 'winter']), color: pick(['#f2f2f2', '#f2f2f2', '#18181a', '#3a2416', '#6a4a2a', '#8a8a8a', '#c8b89a']), brand: chance(.7) },
-    hat: { type: hatT, color: pick(KNIT), color2: pick(KNIT), brand: chance(.4) ? pick(['tick', 'peak', 'arktis', 'drip']) : null },
+    hat: { type: hatT, color: pick(KNIT), color2: pick(KNIT), brand: chance(.4) ? pick(['tick', 'peak', 'arktis', 'drip']) : null, pat: pat(HATS[hatT] || 'none', pick(KNIT)), herring: chance(.33) },
     scarf: chance(.45) ? pick(KNIT) : null,
     gloves: chance(.35) ? pick(KNIT) : null,
     glasses: chance(age === 'senior' ? .55 : .18) ? pick(['#1a1a1a', '#6a4a2a', '#b8b8c0']) : null,
@@ -280,6 +350,7 @@ function randomLook0(o = {}){
     lipstick: female && age !== 'child' && chance(.45) ? pick(['#b02838', '#c4566a', '#8a2a3a']) : null,
     freckles: chance(.15),
     herring: chance(.4),
+    scarfPat: pat(SCARVES, pick(KNIT)), glovesPat: pat(GLOVES, pick(KNIT)),
   };
 }
 
@@ -294,7 +365,7 @@ const PARENT = { hips: 'root', spine: 'hips', chest: 'spine', neck: 'chest', hea
 function buildPerson(L, o = {}){
   const B = new Builder(); if (!o.noLod) B.lo = [];
   const F = L.female, W = L.girth, child = L.age === 'child';
-  const SH = (F ? .15 : .168) * Math.max(.95, W * .98) + (['puffer', 'ski', 'parka'].includes(L.top.type) ? .02 : 0);
+  const SH = (F ? .15 : .168) * Math.max(.95, W * .98) + (['puffer', 'ski', 'parka'].includes((TOPS[L.top.type] || [L.top.type])[0]) ? .02 : 0);
   const HX = .088 * (F ? 1.05 : 1);
   const HR = .104;               // head radius
   const HC = V(0, 1.655, .005);  // head centre
@@ -305,8 +376,8 @@ function buildPerson(L, o = {}){
     armR: V(-SH, 1.42, 0), foreR: V(-SH - .012, 1.145, -.005), handR: V(-SH - .018, .885, .005),
     thighL: V(HX, .93, 0), shinL: V(HX, .52, .005), footL: V(HX, .085, -.01), thighR: V(-HX, .93, 0), shinR: V(-HX, .52, .005), footR: V(-HX, .085, -.01),
   };
-  const top = L.top, tc = top.color, tc2 = top.color2, puffy = ['puffer', 'ski'].includes(top.type), skin = L.skin;
-  const hem = { coat: .5, wool: .66, parka: .76, puffer: .9, ski: .9, hoodie: .9, track: .92, vest: .9, bomber: .95 }[top.type] ?? .9;
+  const top = { ...L.top, kind: L.top.type, type: (TOPS[L.top.type] || [L.top.type])[0] }, kind = top.kind, tc = top.color, tc2 = top.color2, puffy = ['puffer', 'ski'].includes(top.type), skin = L.skin;
+  const hem = { blazer: .86, peacoat: .78, trench: .45, raincoat: .66, anorak: .84, sweater: .88, turtleneck: .88, cardigan: .84, sweatshirt: .9, quilted: .82 }[kind] ?? { coat: .5, wool: .66, parka: .76, puffer: .9, ski: .9, hoodie: .9, track: .92, vest: .9, bomber: .95 }[top.type] ?? .9;
   const darkTop = lum(tc) < .45;
   const logo = (name, dark) => name == null ? null : (name === 'tick' ? (dark ? LOGOS.tick : LOGOS.tickB) : name === 'snow' ? (dark ? LOGOS.snow : LOGOS.snowB) : name === 'bars' ? (dark ? LOGOS.bars : LOGOS.barsB) : LOGOS[name]);
 
@@ -316,20 +387,24 @@ function buildPerson(L, o = {}){
     const s = ss(.57, .47, y), h = ss(.86, .97, y) * .45;
     return [[th, (1 - s) * (1 - h)], [sh, s * (1 - h)], [BI.hips, h]];
   };
-  const pc = L.pants.color, skirt = L.pants.type === 'skirt';
+  const pc = L.pants.color, skirt = L.pants.type === 'skirt', ptp = L.pants.type;
+  const PANT_TILE = ptp === 'jeans' ? LOGOS.denim : ptp === 'trousers' ? (L.pants.cord ? LOGOS.cord : FAB.suiting) : ptp === 'joggers' ? FAB.fleece : ptp === 'leggings' ? FAB.jersey : ptp === 'cargo' ? FAB.ripstop : ptp === 'chinos' ? FAB.canvas : FAB.suiting;
   for (const [side, sx] of [['L', 1], ['R', -1]]){
     const x = sx * HX;
     const legCol = skirt ? (L.pants.legs || '#1c1c22') : pc;
-    const jog = L.pants.type === 'joggers';
-    const prof = [[.0, 1.0], [.092, .985], [.088, .9], [.076, .7], [.062, .54], [.06, .48], [.062, .38], [jog ? .046 : .054, .16], [jog ? .05 : .056, .1], [jog ? .05 : .056, .08], [.0, .079]];
+    const pt = L.pants.type, jog = pt === 'joggers' || pt === 'leggings', lg = pt === 'leggings';
+    const lk = lg ? .9 : pt === 'cargo' ? 1.06 : 1;
+    const prof = [[.0, 1.0], [.092, .985], [.088 * lk, .9], [.076 * lk, .7], [.062 * lk, .54], [.06 * lk, .48], [.062 * lk, .38], [jog ? .046 : .054, .16], [jog ? .05 : .056, .1], [jog ? .05 : .056, .08], [.0, .079]];
     const g = lathe(prof.map(([r, y]) => [r * Math.min(1.15, W), y]), 1, 1, 16); g.translate(x, 0, 0);
-    B.add(g, legCol, legW(side), null, { jit: .04, tile: L.pants.type === 'jeans' ? LOGOS.denim : L.pants.type === 'trousers' ? (L.pants.cord ? LOGOS.cord : FAB.suiting) : L.pants.type === 'joggers' ? FAB.fleece : skirt ? FAB.rib : undefined });
+    const legTile = pt === 'jeans' ? LOGOS.denim : pt === 'trousers' ? (L.pants.cord ? LOGOS.cord : FAB.suiting) : pt === 'joggers' ? FAB.fleece : pt === 'leggings' ? FAB.jersey : pt === 'cargo' ? FAB.ripstop : pt === 'chinos' ? FAB.canvas : skirt ? FAB.rib : undefined;
+    B.add(g, legCol, legW(side), null, { tile: legTile, pat: skirt ? null : L.pants.pat });
+    if (pt === 'cargo') B.add(G.box, shade(pc, .85), legW(side), TF(V(x + sx * .068 * Math.min(1.15, W) * lk, .66, .005), [0, 0, 0], V(.016, .1, .07)), { tile: FAB.ripstop, pat: L.pants.pat });   // side pockets
     if (L.femboy && skirt){ const sw = Math.min(1.15, W); B.add(lathe([[.0, .565], [.067 * sw, .565], [.071 * sw, .62], [.0, .62]], 1, 1, 14).translate(x, 0, 0), skin, legW(side)); for (const y of [.53, .55]) B.add(G.tor, L.femboy.stripe || '#f28ab0', legW(side), TF(V(x, y, 0), [Math.PI / 2, 0, 0], V(.066 * sw, .066 * sw, .03))); }
     if (L.pants.stripe && !skirt) B.add(G.box, '#f2f2f2', legW(side), TF(V(x + sx * .07 * Math.min(1.15, W), .55, 0), [0, 0, 0], V(.006, .8, .02)));
   }
   // pelvis
-  B.add(lathe([[.0, .8], [.12, .84], [.155, .9], [.16, 1.0], [.155, 1.04], [.0, 1.05]], 1.02 * W * (F ? 1.06 : 1), .72 * W), pc, (x, y) => [[BI.hips, 1 - ss(1.0, 1.08, y) * .4], [BI.spine, ss(1.0, 1.08, y) * .4]], null, { tile: L.pants.type === 'jeans' ? LOGOS.denim : undefined });
-  if (skirt) B.add(lathe([[.0, 1.0], [.17, .98], [.2, .82], [.22, .62], [.0, .615]], W, .8 * W), pc, BI.hips, null, { jit: .05 });
+  B.add(lathe([[.0, .8], [.12, .84], [.155, .9], [.158, .97], [.15, .995], [.0, 1.0]], .98 * W, .64 * W), pc, (x, y) => [[BI.hips, 1 - ss(1.0, 1.08, y) * .4], [BI.spine, ss(1.0, 1.08, y) * .4]], null, { pat: skirt ? null : L.pants.pat, tile: PANT_TILE });
+  if (skirt) B.add(lathe([[.0, 1.0], [.17, .98], [.2, .82], [.22, .62], [.0, .615]], W, .8 * W), pc, BI.hips, null, { tile: FAB.suiting, pat: L.pants.pat });
 
   // ----- shoes -----
   for (const [side, sx] of [['L', 1], ['R', -1]]){
@@ -359,41 +434,54 @@ function buildPerson(L, o = {}){
     const h = ss(1.1, 1.0, y), c = ss(1.18, 1.32, y), n = ss(1.45, 1.52, y);
     return [[BI.hips, h], [BI.spine, Math.max(0, 1 - h - c)], [BI.chest, c * (1 - n)], [BI.neck, c * n]];
   };
-  const clothTile = top.type === 'coat' && L.herring ? FAB.herring : top.type === 'vest' ? FAB.ripstop : top.type === 'bomber' && top.color !== '#1c2638' ? FAB.satin : puffy || top.type === 'parka' || top.type === 'ski' ? LOGOS.nylon : top.type === 'bomber' && top.color === '#1c2638' ? LOGOS.denim : top.type === 'coat' || top.type === 'wool' ? LOGOS.wool : top.type === 'hoodie' ? LOGOS.cotton : top.type === 'track' ? LOGOS.fleece : undefined;
+  const kt = TOPS[kind] ? TOPS[kind][1] : null, tp = top.pat || null, raglan = tp && tp[0] === 15;
+  const clothTile = kind === 'coat' && L.herring ? FAB.herring : kind === 'bomber' && top.color === '#1c2638' ? LOGOS.denim : kt ?? LOGOS.nylon;
+  const bodyPat = raglan ? null : tp, sleeveCol = raglan ? tp[1] : (kind === 'varsity' ? top.color2 : null);
   const bulk = puffy ? .028 : top.type === 'parka' || top.type === 'coat' || top.type === 'wool' ? .012 : 0;
   const waist = F ? .138 : .152, chest = F ? .168 : .18;
   const prof = [[0, hem - .005], [.168 + bulk + (hem < .9 ? .02 : 0), hem]];
   if (hem < .9) prof.push([.172 + bulk + (hem < .7 ? .015 : 0), .9]);
   prof.push([.16 + bulk, 1.0], [waist + bulk, 1.1], [chest - .005 + bulk, 1.22], [chest + bulk, 1.32], [chest - .004 + bulk, 1.39], [.165 + bulk * .5, 1.43], [.12, 1.47], [.07, 1.5], [.055, 1.51], [0, 1.512]);
-  B.add(lathe(puffy ? quilt(prof, .014, .1) : prof, 1.0 * W, .66 * W, 28), tc, tw, null, { jit: .03, tile: clothTile });
+  B.add(lathe(puffy ? quilt(prof, kind === 'quilted' ? .007 : .014, kind === 'quilted' ? .06 : .1) : prof, 1.0 * W, .66 * W, 28), tc, tw, null, { tile: clothTile, pat: bodyPat });
+  const qa0 = puffy ? .015 : 0;
   const fz = y => { // approx. front surface z of the torso at height y
     let r = .16; for (let i = 1; i < prof.length; i++){ const [r0, y0] = prof[i - 1], [r1, y1] = prof[i]; if ((y - y0) * (y - y1) <= 0 && y0 !== y1){ r = r0 + (r1 - r0) * (y - y0) / (y1 - y0); break; } } return r * .66 * W;
   };
   if (top.type === 'ski') B.add(lathe([[0, 1.24], [chest + bulk + .002, 1.24], [chest + bulk + .002, 1.34], [0, 1.34]], 1.0 * W, .665 * W, 24), tc2, tw);
-  if (['puffer', 'ski', 'parka', 'track', 'vest', 'bomber'].includes(top.type)) B.add(G.box, shade(tc, .55), tw, TF(V(0, (hem + 1.46) / 2, fz(1.2) + .004), [0, 0, 0], V(.008, 1.46 - hem, .006)));
+  if (['puffer', 'ski', 'parka', 'track', 'vest', 'bomber'].includes(top.type) && !['denimjacket', 'flannel', 'cardigan'].includes(kind)) B.add(G.box, shade(tc, .55), tw, TF(V(0, (hem + 1.46) / 2, fz(1.2) + .004), [0, 0, 0], V(.008, 1.46 - hem, .006)));
   if (top.type === 'coat' || top.type === 'wool'){
     for (let i = 0; i < 4; i++) for (const x of [-.045, .045]) B.add(G.sph, '#1a1410', tw, TF(V(x, 1.02 + i * .1, fz(1.02 + i * .1) + .004), [0, 0, 0], V(.012, .012, .006)));
     for (const s of [-1, 1]) B.add(G.box, shade(tc, .82), tw, TF(V(s * .06, 1.38, fz(1.38) + .006), [0, 0, s * .45], V(.05, .16, .01)));
     if (top.type === 'coat') B.add(lathe([[0, 1.06], [waist + bulk + .006, 1.06], [waist + bulk + .006, 1.1], [0, 1.1]], 1.0 * W, .665 * W, 20), shade(tc, .7), tw);
   }
-  if (top.type === 'bomber') B.add(lathe([[0, hem], [.168, hem], [.168, hem + .05], [0, hem + .05]], 1.0 * W, .665 * W, 20), '#1a1a1a', tw);
+  if (top.type === 'bomber') B.add(lathe([[0, hem], [.168 + qa0, hem], [.168 + qa0, hem + .05], [0, hem + .05]], 1.0 * W, .665 * W, 20), kind === 'bomber' ? '#1a1a1a' : kind === 'varsity' ? top.color2 : shade(tc, .8), tw, null, { tile: kind === 'denimjacket' ? LOGOS.denim : FAB.rib });
   if (['puffer', 'ski', 'parka', 'track', 'vest'].includes(top.type)) B.add(lathe([[.0, 1.44], [.085, 1.445], [.09, 1.53], [.0, 1.53]], 1.1, 1.0, 18), shade(tc, .92), () => [[BI.chest, .5], [BI.neck, .5]]);
-  const hooded = top.type === 'hoodie' || (top.hood && ['puffer', 'parka', 'vest'].includes(top.type));
+  const hooded = ['hoodie', 'ziphoodie'].includes(kind) || ['raincoat', 'anorak', 'duffle'].includes(kind) || (top.hood && ['puffer', 'parka', 'vest'].includes(kind));
   if (hooded){
-    B.add(G.sph, shade(top.type === 'vest' ? tc2 : tc, .9), () => [[BI.chest, .6], [BI.neck, .4]], TF(V(0, 1.47, -.1), [.3, 0, 0], V(.15, .1, .09)), { jit: .05 });
+    B.add(G.sph, shade(top.type === 'vest' ? tc2 : tc, .9), () => [[BI.chest, .6], [BI.neck, .4]], TF(V(0, 1.47, -.1 - qa0), [.3, 0, 0], V(.15, .1, .09)), { tile: clothTile, pat: bodyPat });
     if (top.type === 'parka' && top.fur) B.add(G.tor, '#d8ccb4', () => [[BI.chest, .5], [BI.neck, .5]], TF(V(0, 1.5, -.05), [1.3, 0, 0], V(.12, .1, .2)), { jit: .25 });
   }
-  if (top.type === 'hoodie'){
+  if (kind === 'hoodie' || kind === 'ziphoodie'){
     B.add(G.box, shade(tc, .9), tw, TF(V(0, 1.06, fz(1.06) + .006), [0, 0, 0], V(.2, .1, .012)));
     for (const s of [-1, 1]) B.add(G.cyl, '#f0f0f0', tw, TF(V(s * .035, 1.36, fz(1.36) + .01), [0, 0, 0], V(.004, .12, .004)));
   }
+  // v10.2 details of the new kinds
+  const zipK = ['ziphoodie', 'fleece', 'windbreaker', 'anorak', 'raincoat', 'denimjacket', 'leather', 'cordjacket', 'varsity', 'shearling', 'fleecevest', 'quilted'];
+  if (zipK.includes(kind) && !['puffer', 'ski', 'parka', 'track', 'vest', 'bomber'].includes(top.type)) B.add(G.box, shade(tc, .55), tw, TF(V(0, (hem + 1.46) / 2, fz(1.2) + .004), [0, 0, 0], V(.008, 1.46 - hem, .006)));
+  if (kind === 'cardigan' || kind === 'denimjacket' || kind === 'flannel') for (let i = 0; i < 5; i++){ const y = hem + .06 + i * (1.38 - hem - .06) / 4; B.add(G.cyl, kind === 'denimjacket' ? '#b88a3a' : '#e8e0d0', tw, TF(V(.006, y, fz(y) + .005), [Math.PI / 2, 0, 0], V(.007, .004, .007))); }
+  if (kind === 'turtleneck') B.add(lathe([[0, 1.45], [.062, 1.45], [.066, 1.5], [.062, 1.575], [0, 1.575]], 1, 1, 20), tc, (x, y) => [[BI.chest, 1 - ss(1.46, 1.54, y)], [BI.neck, ss(1.46, 1.54, y)]], null, { tile: clothTile, pat: bodyPat });
+  if (kind === 'shearling'){ B.add(G.tor, '#e8dcc4', () => [[BI.chest, .6], [BI.neck, .4]], TF(V(0, 1.46, 0), [Math.PI / 2 - .15, 0, 0], V(.12, .1, .22)), { tile: LOGOS.fur }); }
+  if (kind === 'varsity' || kind === 'sweatshirt' || kind === 'sweater' || kind === 'fleece') B.add(lathe([[0, hem], [fz(hem + .02) / (.66 * W) + .004, hem], [fz(hem + .04) / (.66 * W) + .004, hem + .04], [0, hem + .04]], 1.0 * W, .665 * W, 24), kind === 'varsity' ? top.color2 : shade(tc, .85), tw, null, { tile: FAB.rib });
+  if (kind === 'trench' || kind === 'duffle' || kind === 'peacoat'){ for (let i = 0; i < 3; i++) for (const x of [-.05, .05]) B.add(kind === 'duffle' ? G.cap : G.sph, kind === 'duffle' ? '#d8c8a0' : '#2a2018', tw, TF(V(x, 1.12 + i * .1, fz(1.12 + i * .1) + .005), [0, 0, kind === 'duffle' ? Math.PI / 2 : 0], V(.008, kind === 'duffle' ? .014 : .009, .006))); }
+  if (kind === 'trench') B.add(lathe([[0, 1.04], [waist + bulk + .008, 1.04], [waist + bulk + .008, 1.08], [0, 1.08]], 1.0 * W, .665 * W, 20), shade(tc, .85), tw, null, { tile: FAB.canvas });
+  if (kind === 'blazer' || kind === 'peacoat') for (const s of [-1, 1]) B.add(G.box, shade(tc, .8), tw, TF(V(s * .06, 1.36, fz(1.36) + .006), [0, 0, s * .45], V(.05, .16, .01)), { tile: clothTile });
   // stitched quilting, zipper pull, pockets, drawstring tips
   const ringAt = (y, col, h = .005) => { const r = fz(y) / (.66 * W) + .003; B.add(lathe([[0, y], [r, y], [r, y + h], [0, y + h]], 1.0 * W, .665 * W, 24), col, tw); };
   if (top.type === 'puffer' || top.type === 'ski') for (const y of [1.05, 1.15, 1.25, 1.35]) if (y > hem + .03) ringAt(y, shade(tc, .74));
   if (['puffer', 'ski', 'parka', 'track', 'vest', 'bomber'].includes(top.type)) B.add(G.box, '#c8ccd2', tw, TF(V(.006, 1.42, fz(1.42) + .01), [0, 0, 0], V(.008, .022, .004)));
   if (['puffer', 'parka', 'coat', 'bomber', 'ski', 'wool'].includes(top.type)) for (const sd of [-1, 1]){ const y = Math.max(hem + .07, 1.1); B.add(G.box, shade(tc, .8), tw, TF(V(sd * .085, y, fz(y) + .006), [0, sd * .35, 0], V(.07, .008, .012))); B.add(G.box, shade(tc, .62), tw, TF(V(sd * .085, y - .035, fz(y - .035) + .004), [0, sd * .35, 0], V(.004, .06, .006))); }
-  if (top.type === 'hoodie') for (const sd of [-1, 1]) B.add(G.cyl, '#d8d8d8', tw, TF(V(sd * .035, 1.297, fz(1.3) + .012), [0, 0, 0], V(.006, .014, .006)));
-  if (top.type === 'track') for (const s of [-1, 1]) B.add(G.box, tc2, tw, TF(V(s * .1, 1.2, fz(1.2) + .003), [0, 0, 0], V(.012, .5, .006)));
+  if (kind === 'hoodie' || kind === 'ziphoodie') for (const sd of [-1, 1]) B.add(G.cyl, '#d8d8d8', tw, TF(V(sd * .035, 1.297, fz(1.3) + .012), [0, 0, 0], V(.006, .014, .006)));
+  if (kind === 'track') for (const s of [-1, 1]) B.add(G.box, tc2, tw, TF(V(s * .1, 1.2, fz(1.2) + .003), [0, 0, 0], V(.012, .5, .006)));
   if (o.apron){
     B.defTile = LOGOS.linen;
     B.add(G.box, o.apron, tw, TF(V(0, .98, fz(1.05) + .012), [-.02, 0, 0], V(.3 * W, .48, .008)));
@@ -402,20 +490,32 @@ function buildPerson(L, o = {}){
     for (const s of [-1, 1]) B.add(G.box, o.apron, tw, TF(V(s * .085, 1.42, fz(1.4) - .01), [0, 0, 0], V(.018, .1, .01)));
   }
   if (top.brand && !o.apron){
-    const big = top.type === 'hoodie' || (top.type === 'track' && chance(.5));
+    const big = ['hoodie', 'sweatshirt'].includes(kind) || (kind === 'track' && chance(.5));
     const y = big ? 1.3 : 1.36, x = big ? 0 : .075;
     B.add(G.plane, '#ffffff', tw, TF(V(x, y, fz(y) + .012), [0, x ? .25 : 0, 0], V(big ? .13 : .065, big ? .13 : .065, 1)), { tile: logo(top.brand, darkTop) });
   }
   if (o.chestLogo != null) B.add(G.plane, '#ffffff', tw, TF(V(.075, 1.37, fz(1.37) + .014), [0, .25, 0], V(.07, .07, 1)), { tile: o.chestLogo });
   if (o.sleeveLogo != null) B.add(G.plane, '#ffffff', tw, TF(V(-.075, 1.37, fz(1.37) + .014), [0, -.25, 0], V(.06, .06, 1)), { tile: o.sleeveLogo });
+  // v10.2: everything worn around the neck is fitted to what is under it, so nothing pokes through
+  const qa = puffy ? .015 : 0, hasCollar = ['puffer', 'ski', 'parka', 'track', 'vest'].includes(top.type);
+  const torsoR = y => { let r = 0; for (let i = 1; i < prof.length; i++){ const [r0, y0] = prof[i - 1], [r1, y1] = prof[i]; if ((y - y0) * (y - y1) <= 0 && y0 !== y1){ r = r0 + (r1 - r0) * (y - y0) / (y1 - y0); break; } } return [r * W + qa, r * .66 * W + qa]; };
+  const neckNeed = y => { const [tx, tz] = torsoR(y); let nx = Math.max(tx, .05), nz = Math.max(tz, .05);
+    if (hasCollar && y > 1.44 && y < 1.535){ nx = Math.max(nx, .09 * 1.1 + .004); nz = Math.max(nz, .09 + .004); }
+    if (top.kind === 'turtleneck' && y < 1.57){ nx = Math.max(nx, .066); nz = Math.max(nz, .066); }
+    return [nx, nz]; };
+  let neckOuter = .07;
   if (L.scarf){
-    B.defTile = LOGOS.knit;
-    B.add(G.tor, L.scarf, () => [[BI.chest, .5], [BI.neck, .5]], TF(V(0, 1.48, .0), [Math.PI / 2 - .1, 0, 0], V(.085, .075, .22)), { jit: .12 });
-    B.add(G.box, L.scarf, BI.chest, TF(V(.05, 1.32, fz(1.32) + .02), [.05, 0, .1], V(.06, .24, .022)), { jit: .12 });
-    B.add(G.box, shade(L.scarf, .75), BI.chest, TF(V(.062, 1.2, fz(1.2) + .025), [.05, 0, .1], V(.062, .02, .024)));
-    B.defTile = null;
+    B.defTile = LOGOS.knit; B.defPat = L.scarfPat;
+    const ys = [], t = .013; for (let y = 1.462; y <= 1.562; y += .0125) ys.push(y);
+    const need = ys.map(neckNeed); const sz = Math.max(...need.map(([nx, nz]) => (nz + t) / (nx + t)));
+    const pr = [[0, ys[0] - .004]]; ys.forEach((y, i) => { const k = Math.sin(i / (ys.length - 1) * Math.PI); pr.push([Math.max(need[i][0] + t, (need[i][1] + t) / sz) + k * .007, y]); }); pr.push([0, ys.at(-1) + .004]);
+    neckOuter = Math.max(...pr.map(q => q[0]));
+    B.add(lathe(pr, 1, sz, 24), L.scarf, (x, y) => [[BI.chest, 1 - ss(1.42, 1.53, y) * .6], [BI.neck, ss(1.42, 1.53, y) * .6]]);
+    const tail = (x, y, w, h, d, col) => B.add(G.box, col, BI.chest, TF(V(x, y, fz(y) + qa + d / 2 + .006), [.05, 0, .1], V(w, h, d)));
+    tail(.05, 1.3, .06, .2, .02, L.scarf); tail(.062, 1.19, .062, .022, .022, shade(L.scarf, .75));
+    B.defTile = null; B.defPat = null;
   }
-  if (L.headphones) B.add(G.tor, '#1a1a1a', BI.chest, TF(V(0, 1.47, .03), [Math.PI / 2 - .3, 0, 0], V(.09, .08, .1)));
+  if (L.headphones && !L.scarf){ const k = hasCollar ? (.099 + .02) / .09 : 1; B.add(G.tor, '#1a1a1a', BI.chest, TF(V(0, 1.47, .03), [Math.PI / 2 - .3, 0, 0], V(.09 * k, .08 * k, .1))); }
   if (L.bag === 'backpack'){ B.add(G.cap, tc2 === tc ? '#2a2a2a' : tc2, BI.chest, TF(V(0, 1.22, -fz(1.22) - .07), [0, 0, 0], V(.12, .08, .06)), { jit: .05 }); for (const s of [-1, 1]) B.add(G.box, '#1a1a1a', BI.chest, TF(V(s * .09, 1.3, 0), [0, 0, 0], V(.025, .02, fz(1.3) * 2 + .02))); }
   if (L.bag === 'cross'){ B.add(G.box, '#1a1a1a', tw, TF(V(0, 1.24, fz(1.24) + .01), [0, 0, .75], V(.02, .48, .006))); B.add(G.box, pick(['#1a1a1a', '#5a3a2a', '#c8c0b0']), BI.hips, TF(V(-.12, 1.02, fz(1.0) + .03), [0, 0, 0], V(.13, .09, .05))); }
 
@@ -423,15 +523,17 @@ function buildPerson(L, o = {}){
   for (const [side, sx] of [['L', 1], ['R', -1]]){
     const a = BI['arm' + side], f = BI['fore' + side], h = BI['hand' + side], x = sx * SH;
     const aw = (px, y) => { const s = ss(1.2, 1.09, y), c = ss(1.37, 1.47, y) * .45; return [[a, (1 - s) * (1 - c)], [f, s * (1 - c)], [BI.chest, c]]; };
-    const sl = top.type === 'vest' ? shade(tc2, .9) : tc;
+    const sl = top.type === 'vest' ? shade(tc2, .9) : sleeveCol || tc;
     const pb = puffy ? .018 : top.type === 'parka' ? .01 : 0;
     const ap = [[0, 1.45], [.04 + pb, 1.448], [.056 + pb, 1.432], [.062 + pb, 1.395], [.056 + pb, 1.3], [.05 + pb, 1.15], [.047 + pb, 1.1], [.043 + pb, .98], [.043 + pb, .935], [.0, .93]];
     const g = lathe(puffy ? quilt(ap, .009, .1) : ap, 1, .95, 14);
-    g.translate(x, 0, 0); B.add(g, sl, aw, null, { jit: .03, tile: top.type === 'vest' ? FAB.knitRib : clothTile });
+    g.translate(x, 0, 0); B.add(g, sl, aw, null, { tile: top.type === 'vest' ? FAB.knitRib : kind === 'varsity' ? LOGOS.leather : clothTile, pat: top.type === 'vest' || raglan ? null : bodyPat });
     if (top.type === 'track' || top.brand === 'bars') B.add(G.box, tc2 === tc ? '#f2f2f2' : tc2, aw, TF(V(x + sx * (.062 + pb), 1.18, 0), [0, 0, sx * -.04], V(.006, .5, .025)));
     B.add(G.cyl, shade(tc, top.type === 'coat' || top.type === 'wool' ? .85 : .7), f, TF(V(x, .94, 0), [0, 0, 0], V(.047 + pb, .03, .045 + pb)));
+
     if (top.type === 'parka' && top.fur) B.add(G.tor, '#d8ccb4', f, TF(V(x, .94, 0), [Math.PI / 2, 0, 0], V(.05, .05, .1)), { jit: .2 });
     const hc = L.gloves || skin, hx = x + sx * .004;
+    if (L.gloves){ B.defTile = LOGOS.knit; B.defPat = L.glovesPat; }
     if (L.gloves && L.mittens){
       B.add(G.sph, hc, h, TF(V(hx, .845, .005), [0, 0, 0], V(.032, .062, .042)), { jit: .08 });
       B.add(G.sph, hc, h, TF(V(hx - sx * .005, .86, .04), [.4, 0, 0], V(.016, .03, .016)));
@@ -440,6 +542,7 @@ function buildPerson(L, o = {}){
       for (let i = 0; i < 4; i++){ const z = -.022 + i * .015, len = [.024, .03, .028, .022][i]; B.add(G.cap, hc, h, TF(V(hx - sx * .004, .81 - len * .3, z + .002), [.15, 0, -sx * .12], V(.0075, len, .0075))); }
       B.add(G.cap, hc, h, TF(V(hx - sx * .01, .845, .04), [.6, 0, sx * .3], V(.009, .022, .009)));
     }
+    B.defTile = null; B.defPat = null;
   }
   if (L.bag === 'paper' || L.bag === 'tote') B.add(G.box, L.bag === 'paper' ? '#c8a070' : pick(KNIT), BI.handL, TF(V(SH + .03, .7, .0), [0, 0, 0], V(.06, .22, .2)), { jit: .06 });
 
@@ -453,6 +556,7 @@ function buildPerson(L, o = {}){
   B.add(G.sphHi, skin, head, TF(HC, [0, 0, 0], V(HR, HR * 1.16, HR * 1.06)), { deform: headDeform });
   for (const s of [-1, 1]){ B.add(G.sph, skin, head, TF(V(s * HR * .9, 1.65, -.005), [0, s * .35, 0], V(.012, .028, .02))); B.add(G.sph, shade(skin, .82), head, TF(V(s * HR * .92, 1.65, .0), [0, s * .35, 0], V(.007, .018, .011))); }
   const nz = HR * 1.1, ns = F ? .88 : L.age === 'senior' ? 1.12 : 1;
+  if (L.photo == null){   // v10.2: a photo face already has eyes, nose and mouth – the modelled ones poked through it as dots
   B.add(G.sph, skin, head, TF(V(0, 1.634, nz - .004), [-.4, 0, 0], V(.009 * ns, .02 * ns, .012 * ns)));
   B.add(G.sph, skin, head, TF(V(0, 1.618, nz + .002), [0, 0, 0], V(.012 * ns, .009 * ns, .01 * ns)));
   for (const s of [-1, 1]) B.add(G.sph, shade(skin, .9), head, TF(V(s * .011 * ns, 1.608, nz + .001), [0, 0, 0], V(.007, .006, .008)));
@@ -491,6 +595,7 @@ function buildPerson(L, o = {}){
   B.add(G.cap, lip, BI.mouth, TF(V(0, P.mouth.y - .005, P.mouth.z + .002), [0, 0, Math.PI / 2], V(.005, .013, .0045)));
   for (const s of [-1, 1]) B.add(G.cap, shade(lip, .62), head, TF(V(s * .0175, P.mouth.y + .0022, P.mouth.z - .001), [0, 0, -s * (Math.PI / 2 - .5)], V(.0016, .0045, .0025)));   // smile corners
   B.add(G.cap, shade(skin, .9), head, TF(V(0, P.mouth.y + .0115, P.mouth.z + .002), [0, 0, 0], V(.003, .0055, .002)));   // philtrum
+  }
   const fh = L.age === 'senior' ? '#cfcac2' : L.hair.color;
   if (L.beard === 'short'){   // trimmed short beard: dark shell over jaw + cheeks, fuller on the chin
     B.add(G.sphHi, mix(skin, fh, .92), head, TF(HC.clone().add(V(0, -.002, .004)), [0, 0, 0], V(HR * 1.02, HR * 1.17, HR * 1.075)), { deform: v => { headDeform(v); if (v.y > -.28 - .32 * Math.max(0, v.z) || v.z < -.25) v.multiplyScalar(.9); } });
@@ -529,7 +634,8 @@ function buildPerson(L, o = {}){
     B.add(G.sph, '#f0d070', BI.chest, TF(V(0, 1.3, .13), [0, 0, 0], V(.018, .022, .008)));
   }
   B.defTile = LOGOS.hair; if (!L.furry) hair(B, L, HC, HR, headDeform); B.defTile = null;
-  B.defTile = ['beanie', 'pompom', 'earmuffs', 'headband'].includes(L.hat.type) ? LOGOS.knit : null; hat(B, L, HC, HR, logo); B.defTile = null;
+  B.defTile = ['beanie', 'pompom', 'earmuffs', 'headband'].includes(L.hat.type) ? LOGOS.knit : L.hat.type === 'flatcap' ? (L.hat.herring ? FAB.herring : LOGOS.wool) : ['cap', 'bucket'].includes(L.hat.type) ? FAB.canvas : null;
+  B.defPat = L.hat.pat || null; hat(B, L, HC, HR, logo); B.defTile = null; B.defPat = null;
 
   // ----- skeleton -----
   const bones = BONES.map(n => { const b = new THREE.Bone(); b.name = n; return b; });
@@ -591,9 +697,11 @@ function hair(B, L, HC, HR, headDeform){
     const n = Math.sin(v.x * 23) * Math.cos(v.z * 19) * Math.sin(v.y * 17); v.multiplyScalar(1 + n * noise);
     headDeform(v); } });
   // keeps every hair piece off the eyes/brows (face window in front of the head)
-  const offFace = (x, y, z, r) => !(Math.abs(x) < .085 && z + r > .04 && y - r < 1.718);
+  const hatted = L.hat && !['none', 'headband', 'earmuffs'].includes(L.hat.type), hatLine = HC.y + .045;
+  // keeps every hair piece off the eyes/brows (face window in front of the head) and under the hat
+  const offFace = (x, y, z, r) => !(Math.abs(x) < .085 && z + r > .04 && y - r < 1.718) && !(hatted && y + r > hatLine);
   const clump = (d, r, col, out) => { const x = HC.x + d.x * HR * out * .93, y = HC.y + d.y * HR * out * 1.12, z = HC.z + d.z * HR * out * 1.05; if (!offFace(x, y, z, r)) return; B.add(G.sphLo, col, head, TF(V(x, y, z), [Math.random(), Math.random(), 0], V(r, r * (.8 + Math.random() * .4), r)), { jit: .25 }); };
-  const tufts = (n, col) => { for (let i = 0; i < n; i++){ const a = Math.random() * Math.PI * 2, y = .35 + Math.random() * .6, r = Math.sqrt(1 - y * y); const d = V(Math.cos(a) * r, y, Math.sin(a) * r); if (d.z > .2 && d.y < .8) d.z = -Math.abs(d.z); clump(d, .012 + Math.random() * .008, chance(.5) ? dk : lt, 1.02); } };
+  const tufts = (n, col) => { for (let i = 0; i < n; i++){ const a = Math.random() * Math.PI * 2, y = .35 + Math.random() * .6, r = Math.sqrt(1 - y * y); const d = V(Math.cos(a) * r, y, Math.sin(a) * r); if (d.z > .2 && d.y < .8) d.z = -Math.abs(d.z); clump(d, .012 + Math.random() * .008, col, 1.02); } };
   const sideburns = () => { if (L.female) return; for (const sd of [-1, 1]) B.add(G.box, dk, head, TF(V(sd * HR * .94, 1.655, .03), [0, sd * .3, 0], V(.008, .04, .016)), { jit: .1 }); };
   switch (s){
     case 'buzz': cap(1.015, .2, .3, .005); break;
@@ -610,20 +718,20 @@ function hair(B, L, HC, HR, headDeform){
         const d = V(Math.cos(a) * r, y, Math.sin(a) * r);
         if (d.y < -.15 && d.z > -.3) continue;
         if (d.y < .62 && d.z > .35) continue;
-        clump(d, .019 + Math.random() * .014, chance(.3) ? lt : chance(.4) ? dk : c, 1.13 + Math.random() * .12);
+        clump(d, .019 + Math.random() * .014, c, 1.13 + Math.random() * .12);
       }
-      for (let i = 0; i < 9; i++){ const x = -.06 + i * .015; B.add(G.sphLo, chance(.5) ? c : lt, head, TF(V(x, HC.y + .088 - Math.abs(x) * .2 - Math.random() * .008, .088 - Math.abs(x) * .25), [0, 0, 0], V(.014, .016, .013)), { jit: .2 }); }   // fringe sits on the forehead, above the brows
+      for (let i = 0; i < 9; i++){ const x = -.06 + i * .015; B.add(G.sphLo, c, head, TF(V(x, HC.y + .088 - Math.abs(x) * .2 - Math.random() * .008, .088 - Math.abs(x) * .25), [0, 0, 0], V(.014, .016, .013)), { jit: .2 }); }   // fringe sits on the forehead, above the brows
       break;
     }
-    case 'afro': cap(1.05, .0); B.add(G.sph, c, head, TF(V(0, HC.y + .035, -.015), [0, 0, 0], V(.165, .16, .16)), { jit: .3, deform: v => v.multiplyScalar(1 + Math.sin(v.x * 40) * Math.sin(v.y * 37) * .04) }); break;
+    case 'afro': cap(1.05, .0); if (!hatted) B.add(G.sph, c, head, TF(V(0, HC.y + .035, -.015), [0, 0, 0], V(.165, .16, .16)), { jit: .3, deform: v => v.multiplyScalar(1 + Math.sin(v.x * 40) * Math.sin(v.y * 37) * .04) }); break;
     case 'messy': {   // short faded sides, messy textured top, fringe pushed down onto the forehead
       cap(1.02, .07, .3, .01); sideburns();
       for (let i = 0; i < 46; i++){
         const y = 1 - (i / 45) * .55, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996; const d = V(Math.cos(a) * r * .9, y, Math.sin(a) * r);
         if (d.y < .62 && d.z > .35) continue;
-        clump(d, .016 + Math.random() * .01, chance(.25) ? lt : chance(.4) ? dk : c, 1.06 + Math.random() * .08);
+        clump(d, .016 + Math.random() * .01, c, 1.06 + Math.random() * .08);
       }
-      for (let i = 0; i < 8; i++){ const x = -.055 + i * .016 + (Math.random() - .5) * .008; B.add(G.cap, chance(.5) ? c : dk, head, TF(V(x, HC.y + .083 - Math.abs(x) * .15, .09 - Math.abs(x) * .28), [-.5 + Math.random() * .3, 0, (Math.random() - .5) * .9], V(.009, .016, .008)), { jit: .2 }); }   // strands on the forehead, above the brows
+      for (let i = 0; i < 8; i++){ const x = -.055 + i * .016 + (Math.random() - .5) * .008; B.add(G.cap, c, head, TF(V(x, HC.y + .083 - Math.abs(x) * .15, .09 - Math.abs(x) * .28), [-.5 + Math.random() * .3, 0, (Math.random() - .5) * .9], V(.009, .016, .008)), { jit: .2 }); }   // strands on the forehead, above the brows
       break;
     }
     case 'curlymullet': {   // faded sides, dense curls on top, curly mullet down the neck
@@ -631,10 +739,10 @@ function hair(B, L, HC, HR, headDeform){
       for (let i = 0; i < 70; i++){
         const y = 1 - (i / 69) * .75, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996; const d = V(Math.cos(a) * r * .85, y, Math.sin(a) * r);
         if (y < .45 && Math.abs(d.x) > .55) continue; if (d.y < .62 && d.z > .35) continue;
-        clump(d, .018 + Math.random() * .013, chance(.3) ? lt : chance(.4) ? dk : c, 1.12 + Math.random() * .12);
+        clump(d, .018 + Math.random() * .013, c, 1.12 + Math.random() * .12);
       }
-      for (let i = 0; i < 22; i++){ const x = (Math.random() - .5) * .14, y = HC.y - .02 - Math.random() * .1; B.add(G.sphLo, chance(.4) ? dk : c, head, TF(V(x, y, -.095 - Math.random() * .02), [Math.random(), Math.random(), 0], V(.019, .02, .017)), { jit: .25 }); }
-      for (let i = 0; i < 7; i++){ const x = -.05 + i * .017; B.add(G.sphLo, chance(.5) ? c : lt, head, TF(V(x, HC.y + .092 - Math.abs(x) * .2, .085 - Math.abs(x) * .25), [0, 0, 0], V(.014, .016, .013)), { jit: .2 }); }
+      for (let i = 0; i < 22; i++){ const x = (Math.random() - .5) * .14, y = HC.y - .02 - Math.random() * .1; B.add(G.sphLo, c, head, TF(V(x, y, -.095 - Math.random() * .02), [Math.random(), Math.random(), 0], V(.019, .02, .017)), { jit: .25 }); }
+      for (let i = 0; i < 7; i++){ const x = -.05 + i * .017; B.add(G.sphLo, c, head, TF(V(x, HC.y + .092 - Math.abs(x) * .2, .085 - Math.abs(x) * .25), [0, 0, 0], V(.014, .016, .013)), { jit: .2 }); }
       break;
     }
     case 'mullet': cap(1.04, .05); B.add(G.cap, c, head, TF(V(0, HC.y - .08, -.075), [.2, 0, 0], V(.06, .06, .035)), { jit: .3 }); break;
