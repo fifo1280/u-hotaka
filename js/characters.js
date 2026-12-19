@@ -4,8 +4,6 @@
 import * as THREE from 'three';
 import { PH } from './textures.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const chance = p => Math.random() < p;
@@ -75,15 +73,12 @@ function faceGeo(k, HC, HR, headDeform){
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); g.computeBoundingSphere(); g.boundingSphere.radius *= 1.5;
   return g;
 }
-// faces that belong to exactly one character and never appear on a random person:
-// 0 = Dawid, 83 = Hoťák, 91 Bryce, 92 Ace, 93 Ben, 94 Calin (faces.json entries may also carry x:1)
-export const RESERVED_FACES = new Set([0, 83, 91, 92, 93, 94]);
 // give a random look the identity (face, skin, hair, jacket colour) of a real photographed person
 export function applyPhoto(L, k = null){
   if (!FACE.data) return L;
   const ageOk = f => L.age === 'child' ? f.a === 'c' : L.age === 'teen' ? f.a === 't' : L.age === 'senior' ? f.a === 's' : f.a === 'a';
   let f = k != null ? FACE.data[k] : null;
-  if (!f){ const free = FACE.data.filter(x => !x.x && !RESERVED_FACES.has(x.k)); let pool = free.filter(x => !!x.f === L.female && ageOk(x)); if (!pool.length) pool = free.filter(x => !!x.f === L.female && (L.age === 'child' ? x.a === 't' : true)); if (!pool.length) pool = free; f = pick(pool); }
+  if (!f){ let pool = FACE.data.filter(x => !!x.f === L.female && ageOk(x)); if (!pool.length) pool = FACE.data.filter(x => !!x.f === L.female && (L.age === 'child' ? x.a === 't' : true)); f = pick(pool); }
   L.photo = f.k; L.skin = f.s; L.beard = null; L.mustache = false; L.glasses = null; L.lipstick = null; L.freckles = false;
   if (f.h) L.hair.color = f.h; else L.hair.color = pick(['#14100d', '#2a1c13', '#3d2818']);
   if (f.t) L.hat = { type: 'beanie', color: f.t, color2: shade(f.t, .85), brand: null }; else if (['beanie', 'pompom', 'cap', 'bucket', 'headband', 'ushanka', 'flatcap', 'earmuffs'].includes(L.hat.type)) L.hat = { type: 'none' };
@@ -98,8 +93,6 @@ export function charMaterial(){
 }
 
 // ---------- geometry ----------
-const _fg = new Map();   // rounded finger segments of exact length (caps stay round), cached by size
-function fingerGeo(r, len){ const k = Math.round(r * 1e4) + ':' + Math.round(len * 1e4); let g = _fg.get(k); if (!g){ g = new THREE.CapsuleGeometry(r, Math.max(.001, len - 2 * r), 2, 7); _fg.set(k, g); } return g; }
 const G = {
   sph: new THREE.SphereGeometry(1, 20, 14), sphHi: new THREE.SphereGeometry(1, 32, 24), sphLo: new THREE.SphereGeometry(1, 9, 7),
   cyl: new THREE.CylinderGeometry(1, 1, 1, 16), cap: new THREE.CapsuleGeometry(1, 1, 4, 10), tor: new THREE.TorusGeometry(1, .3, 8, 24),
@@ -126,7 +119,7 @@ class Builder {
   constructor(){ this.list = []; }
   // bone: index or fn(x,y,z) → [[bone, w], ...]; o: { tile, jit, deform(v) }
   add(geo, color, bone, m, o = {}){
-    if (this.lo && !o.near){ const sc = m ? m.getMaxScaleOnAxis() : 1;   // far-LOD copy: drop sub-5mm details, coarser primitives
+    if (this.lo){ const sc = m ? m.getMaxScaleOnAxis() : 1;   // far-LOD copy: drop sub-5mm details, coarser primitives
       if (!(LOD_SWAP.has(geo) && sc < .0055)) this.lo.push(this._geo(LOD_SWAP.has(geo) ? lodGeo(geo, m, .35) : geo, color, bone, m, o)); }
     this.list.push(this._geo(lodGeo(geo, m), color, bone, m, o)); return this;
   }
@@ -182,15 +175,7 @@ const PANTS = ['#1c2433', '#283548', '#3d4f6a', '#16161a', '#2c2c30', '#4a4038',
 const BRANDS = ['tick', 'tick', 'peak', 'peak', 'arktis', 'drip', 'snow', 'gorlitz', 'bars', null, null];
 export const HAIR_STYLES = ['short', 'fade', 'curly', 'curtains', 'quiff', 'sidepart', 'buzz', 'long', 'wavy', 'ponytail', 'bun', 'bob', 'afro', 'braids', 'mullet', 'bald'];
 
-export function randomLook(o = {}){
-  // Avaturn / TRELLIS people mix with the photo people in proportion, so a few new 3D people don't clone themselves across the whole crowd
-  const nA = AV.data ? AV.data.length : 0, nP = PEOPLE.data ? PEOPLE.data.filter(p => !p.crew).length : 0;
-  const L = applyPhoto(randomLook0(o)), a = nA && Math.random() < nA / (nA + nP) ? pickAvatar(o) : null;
-  if (a != null){ const p = AV.data[a]; L.avatar = a; L.female = !!p.f; L.age = p.a; return L; }   // v10: Avaturn 3D people come first
-  const i = pickPerson(o);
-  if (i != null){ const p = PEOPLE.data[i]; L.decal = i; L.female = !!p.f; L.age = p.a; L.mirror = !NO_MIRROR.has(p.k) && chance(.5); }
-  return L;
-}
+export function randomLook(o = {}){ return applyPhoto(randomLook0(o)); }
 export function baseLook(o = {}){ return randomLook0(o); }
 function randomLook0(o = {}){
   const age = o.age ?? pick(['child', 'teen', 'teen', 'adult', 'adult', 'adult', 'adult', 'senior', 'senior']);
@@ -378,20 +363,9 @@ function buildPerson(L, o = {}){
       B.add(G.sph, hc, h, TF(V(hx, .845, .005), [0, 0, 0], V(.032, .062, .042)), { jit: .08 });
       B.add(G.sph, hc, h, TF(V(hx - sx * .005, .86, .04), [.4, 0, 0], V(.016, .03, .016)));
     } else {
-      const NEAR = { near: true };   // finger detail only on the near LOD
-      // v8.4 anatomical hand: flat palm, knuckles, 4 two-segment fingers curling towards the palm, 2-segment thumb, nails
-      const hs = F ? .92 : L.age === 'child' ? .8 : 1;
-      B.add(G.sph, hc, h, TF(V(hx, .862, .004), [0, 0, sx * .05], V(.016 * hs, .048 * hs, .041 * hs)));                        // palm
-      B.add(G.sph, hc, h, TF(V(hx - sx * .005, .856, .024 * hs), [0, 0, 0], V(.012 * hs, .032 * hs, .015 * hs)), NEAR);       // thenar pad
-      const FL = [[.026, .066], [.009, .074], [-.008, .069], [-.024, .056]];                                                    // [z, length] index→pinky
-      for (const [fz0, fl0] of FL){
-        const z = fz0 * hs, fl = fl0 * hs, r = .0075 * hs, l1 = fl * .55, l2 = fl * .5, top = .826;
-        B.add(fingerGeo(r, l1), hc, h, TF(V(hx - sx * .001, top - l1 / 2, z), [0, 0, sx * .1], V(1, 1, 1)), NEAR);               // proximal
-        const y2 = top - l1 + r - l2 / 2 * Math.cos(.35);
-        B.add(fingerGeo(r * .88, l2), hc, h, TF(V(hx - sx * (.004 + l2 / 2 * Math.sin(.35)), y2, z), [0, 0, sx * .35], V(1, 1, 1)), NEAR);   // middle + tip, gently curled
-      }
-      B.add(fingerGeo(.0085 * hs, .036 * hs), hc, h, TF(V(hx - sx * .008, .838, .036 * hs), [.5, 0, sx * .3], V(1, 1, 1)), NEAR);   // thumb base
-      B.add(fingerGeo(.0076 * hs, .03 * hs), hc, h, TF(V(hx - sx * .016, .812, .046 * hs), [.2, 0, sx * .5], V(1, 1, 1)), NEAR);    // thumb tip
+      B.add(G.sph, hc, h, TF(V(hx, .86, .003), [0, 0, 0], V(.024, .042, .04)));
+      for (let i = 0; i < 4; i++){ const z = -.022 + i * .015, len = [.024, .03, .028, .022][i]; B.add(G.cap, hc, h, TF(V(hx - sx * .004, .81 - len * .3, z + .002), [.15, 0, -sx * .12], V(.0075, len, .0075))); }
+      B.add(G.cap, hc, h, TF(V(hx - sx * .01, .845, .04), [.6, 0, sx * .3], V(.009, .022, .009)));
     }
   }
   if (L.bag === 'paper' || L.bag === 'tote') B.add(G.box, L.bag === 'paper' ? '#c8a070' : pick(KNIT), BI.handL, TF(V(SH + .03, .7, .0), [0, 0, 0], V(.06, .22, .2)), { jit: .06 });
@@ -654,8 +628,6 @@ function hat(B, L, HC, HR, logo){
 const tv = new THREE.Vector3();
 export class Character {
   constructor(L, opts = {}){
-    if (L.avatar != null && AV.data) return new AvatarPerson(L, opts);   // Avaturn 3D people (v10)
-    if (L.decal != null && PEOPLE.data) return new PhotoPerson(L, opts);   // photo people replace the 3D crowd
     this.look = L; this.name = opts.name || '';
     if (L.gloves && L.mittens == null) L.mittens = chance(.5);
     const { mesh, bones, child, lo } = buildPerson(L, opts);
@@ -806,381 +778,4 @@ export function makeFPArms(look){
   const R = mk(-1), L = mk(1);
   const g = new THREE.Group(); g.add(R.pivot); g.add(L.pivot);
   return { group: g, R, L };
-}
-
-// ---------- photo people (v9): cut-out photos of real-looking people, inflated into a body-shaped slab ----------
-// One mesh per person (front + back surface of a "puffed" silhouette, so it has depth from the side), animated in
-// the vertex shader: leg/arm swing when walking, breathing, head nod/tilt, lean and sway. Same API as Character.
-export const PEOPLE = { data: null, tex: [], btex: {}, geo: [], used: [] };
-const NO_MIRROR = new Set(['man_puffer_black', 'man_northface_style', 'woman_ski_jacket', 'woman_senior_coat']);
-export async function loadPeople(){
-  try {
-    const data = await fetch('assets/people/people.json?v=4').then(r => r.json());
-    const ld = new THREE.TextureLoader();
-    PEOPLE.tex = await Promise.all(data.map(p => new Promise(res => ld.load(`assets/people/${p.k}.webp?v=2`, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; res(t); }, undefined, () => res(null)))));
-    if (PEOPLE.tex.some(t => !t)) throw new Error('missing photo');
-    // real back photos (where we have them); the rest get a back made from the front photo
-    const bks = [...new Set(data.filter(p => p.bk).map(p => p.bk))];
-    const bt = await Promise.all(bks.map(k => new Promise(res => ld.load(`assets/people/${k}.webp?v=1`, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; res(t); }, undefined, () => res(null)))));
-    PEOPLE.btex = Object.fromEntries(bks.map((k, i) => [k, bt[i]]).filter(e => e[1]));
-    PEOPLE.data = data; PEOPLE.used = data.map(() => 0);
-  } catch (e){ console.warn('people photos unavailable', e); PEOPLE.data = null; }
-}
-export function crewDecal(id){ const i = PEOPLE.data ? PEOPLE.data.findIndex(p => p.crew === id) : -1; return i < 0 ? null : i; }
-// pick a photo person that fits the wanted age / sex; the least used ones first so duplicates stay rare
-export function pickPerson(o = {}){
-  const D = PEOPLE.data; if (!D) return null;
-  const all = D.map((p, i) => i).filter(i => !D[i].crew);   // the crew's photos belong to them only
-  let c = all.filter(i => (o.female == null || !!D[i].f === !!o.female) && (o.age == null || D[i].a === o.age));
-  if (!c.length) c = all.filter(i => o.female == null || !!D[i].f === !!o.female);
-  if (!c.length) c = all;
-  const m = Math.min(...c.map(i => PEOPLE.used[i])); c = c.filter(i => PEOPLE.used[i] <= m + 1);
-  const i = pick(c); PEOPLE.used[i]++; return i;
-}
-function personGeo(i){
-  if (PEOPLE.geo[i]) return PEOPLE.geo[i];
-  const p = PEOPLE.data[i], { gx, gy, w, h } = p, cell = h / gy, cap = .115 * Math.min(1.1, h / 1.75 + .15);
-  const pos = [], uv = [], back = [], idx = [];
-  for (const side of [1, -1]){
-    const o = pos.length / 3;
-    for (let j = 0; j <= gy; j++) for (let k = 0; k <= gx; k++){
-      const d = p.d[j * (gx + 1) + k], u = k / gx, v = 1 - j / gy;
-      // rounded profile: depth grows with the distance from the outline, capped like a real torso
-      const dd = Math.max(0, d - cell * .75);
-      let z = cap * Math.sin(Math.min(1, dd / cap) * Math.PI / 2);
-      const hy = v; if (hy > .86) z *= .8;                      // the head is a bit flatter than the body
-      pos.push((u - .5) * w, v * h, side * z * (side > 0 ? 1 : .8)); uv.push(u, v); back.push(side < 0 ? 1 : 0);
-    }
-    for (let j = 0; j < gy; j++) for (let k = 0; k < gx; k++){
-      const a = o + j * (gx + 1) + k, b = a + 1, c = a + gx + 1, e = c + 1;
-      if (side > 0) idx.push(a, c, b, b, c, e); else idx.push(a, b, c, b, e, c);
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setAttribute('aBack', new THREE.Float32BufferAttribute(back, 1)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
-  return PEOPLE.geo[i] = g;
-}
-const PERSON_VS = `
-  float hy = position.y / uH, hw = uW * .5;
-  float sx = clamp(position.x / (uW * .16), -1., 1.);                       // left / right leg
-  float st = sin(uPh);
-  transformed.z += uWalk * st * sx * max(0., .5 - hy) * .75;                 // legs swing forward / back
-  transformed.y += uWalk * max(0., -st * sx) * max(0., .16 - hy) * .35;      // the stepping foot lifts a little
-  float arm = smoothstep(.5, .78, abs(position.x) / hw) * clamp((.8 - hy) / .36, 0., 1.) * step(.36, hy);
-  transformed.z -= uWalk * st * sign(position.x) * arm * .09;               // arms swing against the legs
-  float chest = smoothstep(.5, .64, hy) * (1. - smoothstep(.74, .84, hy));
-  transformed.x *= 1. + chest * uBreath * .012; transformed.z *= 1. + chest * uBreath * .05;
-  float head = smoothstep(.79, .87, hy);
-  vec3 pv = vec3(0., .835 * uH, 0.), q = transformed - pv;
-  float cn = cos(uNod), sn = sin(uNod); q.yz = vec2(cn * q.y - sn * q.z, sn * q.y + cn * q.z);
-  float ct = cos(uTilt), stt = sin(uTilt); q.xy = vec2(ct * q.x - stt * q.y, stt * q.x + ct * q.y);
-  transformed = mix(transformed, pv + q, head);
-  transformed.x += uSway * hy * uH; transformed.z += uLean * hy * uH;      // lean / sway with planted feet
-`;
-function personMats(tex, U){
-  const hook = sh => {
-    Object.assign(sh.uniforms, U);
-    sh.vertexShader = 'uniform float uH, uW, uPh, uWalk, uBreath, uNod, uTilt, uSway, uLean;\nattribute float aBack;\nvarying float vBack;\nvarying float vHy;\nvarying float vX;\n' +
-      sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + PERSON_VS + 'vBack = aBack; vHy = hy; vX = position.x;');
-    sh.fragmentShader = 'uniform float uNeck, uLong, uW2, uHasBack;\nuniform sampler2D uBackMap;\nuniform vec3 uHair;\nvarying float vBack;\nvarying float vHy;\nvarying float vX;\n' + sh.fragmentShader.replace('#include <map_fragment>',
-      `vec4 sampledDiffuseColor = texture2D( map, vMapUv );
-      if (vBack > .5){
-        // from behind: the clothes without their front details (zips, logos, hands), the head covered by hair / hat
-        if (uHasBack > .5){ sampledDiffuseColor.rgb = texture2D( uBackMap, vec2(1. - vMapUv.x, vMapUv.y) ).rgb; }
-        else {
-        sampledDiffuseColor.rgb = texture2D( map, vMapUv, 3.2 ).rgb * .8;
-        float hd = smoothstep(uNeck - .012, uNeck + .01, vHy);
-        float lng = uLong > 0. ? smoothstep(uNeck - uLong, uNeck - uLong + .03, vHy) * (1. - smoothstep(.13, .19, abs(vX) / uW2)) : 0.;
-        float n = .9 + .1 * sin(vMapUv.x * 230.) * sin(vMapUv.y * 410. + vMapUv.x * 50.);
-        sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb, uHair * n, max(hd, lng));
-      } }
-      diffuseColor *= sampledDiffuseColor;`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (vBack > .5) totalEmissiveRadiance *= .25;');
-  };
-  const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: .5, roughness: .88, metalness: 0, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: .12 });
-  m.onBeforeCompile = hook; m.customProgramCacheKey = () => 'person';
-  const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: .5 });
-  dm.onBeforeCompile = sh => { Object.assign(sh.uniforms, U); sh.vertexShader = 'uniform float uH, uW, uPh, uWalk, uBreath, uNod, uTilt, uSway, uLean;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + PERSON_VS); };
-  dm.customProgramCacheKey = () => 'person-depth';
-  return [m, dm];
-}
-class PhotoPerson {
-  constructor(L, opts = {}){
-    const p = PEOPLE.data[L.decal];
-    this.look = L; this.name = opts.name || ''; this.photo = true;
-    L.female = !!p.f; L.age = p.a;
-    const sc = L.pscale || (.96 + Math.random() * .08);
-    this.U = { uH: { value: p.h }, uW: { value: p.w }, uPh: { value: 0 }, uWalk: { value: 0 }, uBreath: { value: 0 }, uNod: { value: 0 }, uTilt: { value: 0 }, uSway: { value: 0 }, uLean: { value: 0 }, uNeck: { value: p.nk || .87 }, uLong: { value: p.lh || 0 }, uW2: { value: p.w }, uHair: { value: new THREE.Color(p.hc || '#2a2420') }, uBackMap: { value: PEOPLE.btex[p.bk] || null }, uHasBack: { value: PEOPLE.btex[p.bk] ? 1 : 0 } };
-    const [m, dm] = personMats(PEOPLE.tex[L.decal], this.U);
-    const mesh = this.mesh = new THREE.Mesh(personGeo(L.decal), m); mesh.customDepthMaterial = dm; mesh.frustumCulled = true;
-    if (L.mirror) mesh.scale.x = -1;
-    const g = this.group = new THREE.Group(); const root = this.root = new THREE.Group(); g.add(root);
-    const body = this.body = new THREE.Group(); root.add(body); body.add(mesh); body.scale.setScalar(sc);
-    this.h = p.h; this.w = p.w; this.lo = null; this.far = false;
-    this.t = Math.random() * 10; this.ph = Math.random() * 6; this.walk = 0; this.speaking = 0; this.emote = null; this.emoteT = 0; this.turn = 0;
-    // hands: the item a customer gets is held in front of the belly (the photo's right hand is on the image's left)
-    this.hand = new THREE.Group(); this.hand.position.set(-p.w * .2, p.h * .5, .16); body.add(this.hand);
-    this.handL = new THREE.Group(); this.handL.position.set(p.w * .3, p.h * .44, .1); body.add(this.handL);
-    this.lookTarget = null; this.eatT = 4 + Math.random() * 4;
-    if (!opts.noBlob){ const bl = new THREE.Mesh(G.plane, blobMat()); bl.rotation.x = -Math.PI / 2; bl.position.y = .012; bl.scale.set(Math.max(.5, p.w * .95), .42, 1); bl.renderOrder = 2; bl.userData.blob = true; g.add(bl); this.blob = bl; }
-    g.traverse(o => { o.userData.char = this; });
-  }
-  shadows(on){ this.mesh.castShadow = on; }
-  say(d = 2){ this.speaking = Math.max(this.speaking, d); }
-  setEmote(e, d = 2.5){ this.emote = e; this.emoteT = d; }
-  update(dt){
-    this.t += dt; const t = this.t, w = Math.min(1.3, this.walk), U = this.U, idle = 1 - Math.min(1, w);
-    if (w > .02) this.ph += dt * (2.2 + w * 6.2);
-    let bob = Math.abs(Math.cos(this.ph)) * .028 * w, nod = 0, tilt = Math.sin(t * .6 + this.ph) * .02 * idle, sway = Math.sin(this.ph) * .012 * w + Math.sin(t * .45) * .006 * idle, lean = .03 * w;
-    let hand = null;
-    if (this.speaking > 0){ this.speaking -= dt; nod = Math.sin(t * 4.5) * .07; tilt += Math.sin(t * 2.3) * .04; }
-    if (this.emoteT > 0){
-      this.emoteT -= dt; const e = this.emote;
-      if (e === 'angry'){ sway += Math.sin(t * 22) * .012; lean += .04; nod += -.08; }
-      else if (e === 'happy'){ bob += Math.abs(Math.sin(t * 9)) * .045; tilt += Math.sin(t * 5) * .06; }
-      else if (e === 'wave'){ bob += Math.abs(Math.sin(t * 7)) * .02; tilt += Math.sin(t * 8) * .08; }
-      else if (e === 'think'){ tilt += .14; nod += .06; }
-      else if (e === 'shock'){ lean -= .06; bob += .03 * Math.max(0, this.emoteT - .8); }
-      else if (e === 'eat'){ nod += .16; hand = 'mouth'; }
-      if (this.emoteT <= 0) this.emote = null;
-    }
-    if (this.holding && !this.working && this.isCustomer && this.emote == null){ this.eatT -= dt; if (this.eatT < 0){ this.eatT = 5 + Math.random() * 6; this.setEmote('eat', 1.1); } }
-    if (this.working){ bob += Math.abs(Math.sin(t * 8)) * .01; lean += .05; }
-    const k = Math.min(1, dt * 10);
-    U.uPh.value = this.ph; U.uWalk.value += (w - U.uWalk.value) * k; U.uBreath.value = Math.sin(t * 1.7);
-    U.uNod.value += (nod - U.uNod.value) * k; U.uTilt.value += (tilt - U.uTilt.value) * k; U.uSway.value += (sway - U.uSway.value) * k; U.uLean.value += (lean - U.uLean.value) * k;
-    this.root.position.y += (bob - this.root.position.y) * Math.min(1, dt * 14);
-    const hp = this.hand.position, ty = hand === 'mouth' ? this.h * .84 : this.h * .5, tx = hand === 'mouth' ? -this.w * .05 : -this.w * .2;
-    hp.y += (ty - hp.y) * k; hp.x += (tx - hp.x) * k;
-    // turn the body towards the camera (or whoever it looks at) – a photo looks best from the front
-    const e = this.group.matrixWorld.elements, tgt = this.lookTarget || LOD_CAM;
-    let a = Math.atan2(tgt.x - e[12], tgt.z - e[14]) - this.group.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a));
-    const want = THREE.MathUtils.clamp(a, -1.05, 1.05) * (1 - ss(2.2, 3.0, Math.abs(a)));
-    this.turn += (want - this.turn) * Math.min(1, dt * 5); this.body.rotation.y = this.turn;
-  }
-}
-
-// ---------- Avaturn people (v10): real rigged 3D people made in uhotaka.avaturn.dev ----------
-// assets/avatars/avatars.json lists them ([{ k: 'file name without .glb', f: 1 for women, a: 'child'|'teen'|'adult'|'senior' }]).
-// Each GLB has a Mixamo skeleton in a T-pose facing +Z; we animate the bones in code (walk, idle, talk, emotes),
-// so no animation files are needed. If the list is empty or a file is missing, the photo people are used as before.
-export const AV = { data: null, tpl: [], used: [] };
-const AV_BONES = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot'];
-export async function loadAvatars(){
-  try {
-    const list = await fetch('assets/avatars/avatars.json?v=1').then(r => r.ok ? r.json() : []);
-    if (!Array.isArray(list) || !list.length) return;
-    const ld = new GLTFLoader();
-    const res = await Promise.all(list.map(p => ld.loadAsync(`assets/avatars/${p.k}.glb`).then(g => g.scene, e => { console.warn('avatar missing', p.k, e); return null; })));
-    const data = [], tpl = [];
-    res.forEach((sc, i) => { if (!sc) return; const p = list[i]; let hasRig = false; sc.traverse(o => { if (o.isBone && /Hips$/.test(o.name)) hasRig = true; });
-      const s2 = (p.rig === 'auto' || !hasRig) ? autoRig(sc, p) : sc; if (!s2) return; prepAvatar(s2); data.push(p); tpl.push(s2); });
-    if (!data.length) return;
-    AV.data = data; AV.tpl = tpl; AV.used = data.map(() => 0);
-  } catch (e){ console.warn('avatars unavailable', e); AV.data = null; }
-}
-function prepAvatar(sc){
-  sc.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(sc); sc.userData.h = box.max.y - box.min.y;
-  sc.traverse(o => {
-    if (o.isMesh){
-      o.castShadow = true; o.receiveShadow = false;
-      const m = o.material; if (m){ m.envMapIntensity = .5; if (m.metalness != null) m.metalness = Math.min(m.metalness, .1); }
-    }
-  });
-}
-// ---------- auto-rig (v10.1): a static model in a T-pose (TRELLIS, Meshy, any 3D scan) gets a Mixamo-named skeleton ----------
-// The model is normalised (feet on the ground, centred, `p.h` metres tall, turned by `p.rot` degrees so it faces +Z),
-// the joints are placed from the body's measured proportions and every vertex is weighted to the nearest bones.
-export function autoRig(src, p = {}){
-  src.updateMatrixWorld(true);
-  const meshes = []; src.traverse(o => { if (o.isMesh && o.geometry?.attributes.position) meshes.push(o); });
-  if (!meshes.length) return null;
-  // geometry in one frame: baked world transform, turned to face +Z
-  const rot = new THREE.Matrix4().makeRotationY(THREE.MathUtils.degToRad(p.rot || 0));
-  const geos = meshes.map(m => { const g = (m.isSkinnedMesh ? m.geometry.clone() : m.geometry.clone()); g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); g.applyMatrix4(m.matrixWorld); g.applyMatrix4(rot); return g; });
-  let box = new THREE.Box3(); for (const g of geos){ g.computeBoundingBox(); box.union(g.boundingBox); }
-  // a T-pose is wider than deep: if the arms point along Z, the model was turned sideways – turn it by 90°
-  if (box.max.z - box.min.z > (box.max.x - box.min.x) * 1.15){ const r90 = new THREE.Matrix4().makeRotationY(Math.PI / 2); box = new THREE.Box3(); for (const g of geos){ g.applyMatrix4(r90); g.computeBoundingBox(); box.union(g.boundingBox); } }
-  const k = (p.h || 1.75) / (box.max.y - box.min.y), cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
-  for (const g of geos){ g.translate(-cx, -box.min.y, -cz); g.scale(k, k, k); }
-  const H = p.h || 1.75;
-  // measure: torso half-width at the belly, arm height + span, leg spread
-  let tw = 0, span = 0, armY = 0, armN = 0, legX = 0, legN = 0;
-  for (const g of geos){ const a = g.attributes.position; for (let i = 0; i < a.count; i++){ const x = Math.abs(a.getX(i)), y = a.getY(i);
-    if (y > .55 * H && y < .62 * H) tw = Math.max(tw, x);
-    if (y > .55 * H) span = Math.max(span, x);
-    if (y < .25 * H){ legX += x; legN++; } } }
-  tw = Math.min(tw || .17 * H, .16 * H);
-  for (const g of geos){ const a = g.attributes.position; for (let i = 0; i < a.count; i++){ const x = Math.abs(a.getX(i)); if (x > tw + (span - tw) * .5){ armY += a.getY(i); armN++; } } }
-  armY = armN ? armY / armN : .8 * H; legX = legN ? Math.max(.05 * H, Math.min(.08 * H, legX / legN)) : .06 * H;
-  const tPose = span > tw * 2.2;   // arms really stretched out sideways
-  // joints (world == local rest frame: every bone starts unrotated)
-  const J = { Hips: [0, .53 * H, 0], Spine: [0, .6 * H, 0], Spine1: [0, .66 * H, 0], Spine2: [0, .72 * H, 0], Neck: [0, .83 * H, 0], Head: [0, .88 * H, 0], HeadTop: [0, H, 0] };
-  for (const [s, sg] of [['Left', 1], ['Right', -1]]){
-    const sy = tPose ? armY : .8 * H, len = span - tw;
-    J[s + 'Shoulder'] = [sg * .03 * H, sy, 0];
-    J[s + 'Arm'] = [sg * Math.max(tw * .85, .1 * H), sy, 0];
-    J[s + 'ForeArm'] = tPose ? [sg * (tw + len * .42), sy, 0] : [sg * tw * 1.1, .62 * H, 0];
-    J[s + 'Hand'] = tPose ? [sg * (tw + len * .82), sy, 0] : [sg * tw * 1.1, .47 * H, 0];
-    J[s + 'HandEnd'] = tPose ? [sg * span, sy, 0] : [sg * tw * 1.1, .4 * H, 0];
-    J[s + 'UpLeg'] = [sg * legX, .5 * H, 0]; J[s + 'Leg'] = [sg * legX, .28 * H, 0];
-    J[s + 'Foot'] = [sg * legX, .055 * H, 0]; J[s + 'Toe'] = [sg * legX, .01 * H, .12 * H];
-  }
-  const PARENT = { Spine: 'Hips', Spine1: 'Spine', Spine2: 'Spine1', Neck: 'Spine2', Head: 'Neck',
-    LeftShoulder: 'Spine2', RightShoulder: 'Spine2', LeftArm: 'LeftShoulder', RightArm: 'RightShoulder', LeftForeArm: 'LeftArm', RightForeArm: 'RightArm', LeftHand: 'LeftForeArm', RightHand: 'RightForeArm',
-    LeftUpLeg: 'Hips', RightUpLeg: 'Hips', LeftLeg: 'LeftUpLeg', RightLeg: 'RightUpLeg', LeftFoot: 'LeftLeg', RightFoot: 'RightLeg' };
-  const END = { Hips: 'Spine', Spine: 'Spine1', Spine1: 'Spine2', Spine2: 'Neck', Neck: 'Head', Head: 'HeadTop' };
-  for (const s of ['Left', 'Right']) Object.assign(END, { [s + 'Shoulder']: s + 'Arm', [s + 'Arm']: s + 'ForeArm', [s + 'ForeArm']: s + 'Hand', [s + 'Hand']: s + 'HandEnd', [s + 'UpLeg']: s + 'Leg', [s + 'Leg']: s + 'Foot', [s + 'Foot']: s + 'Toe' });
-  const names = Object.keys(END), bones = names.map(n => { const b = new THREE.Bone(); b.name = n; return b; }), B = Object.fromEntries(names.map((n, i) => [n, bones[i]]));
-  for (const n of names){ const pa = PARENT[n], v = J[n]; if (pa){ const q = J[pa]; B[n].position.set(v[0] - q[0], v[1] - q[1], v[2] - q[2]); B[pa].add(B[n]); } else B[n].position.set(...v); }
-  const seg = names.map(n => [new THREE.Vector3(...J[n]), new THREE.Vector3(...J[END[n]])]), idx = Object.fromEntries(names.map((n, i) => [n, i]));
-  const torso = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftShoulder', 'RightShoulder'].map(n => idx[n]);
-  const side = s => ({ arm: ['Arm', 'ForeArm', 'Hand'].map(n => idx[s + n]).concat([idx[s + 'Shoulder'], idx.Spine2]), leg: ['UpLeg', 'Leg', 'Foot'].map(n => idx[s + n]).concat([idx.Hips]) });
-  const SL = side('Left'), SR = side('Right'), crotch = .47 * H;
-  const P = new THREE.Vector3(), tmp = new THREE.Vector3(), line = new THREE.Line3();
-  const dist = (i) => { line.set(seg[i][0], seg[i][1]); line.closestPointToPoint(P, true, tmp); return tmp.distanceTo(P); };
-  const root = new THREE.Group(); root.name = 'AutoRig'; root.add(B.Hips);
-  const skeleton = new THREE.Skeleton(bones);
-  geos.forEach((g, gi) => {
-    const a = g.attributes.position, n = a.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
-    for (let i = 0; i < n; i++){
-      P.fromBufferAttribute(a, i); const ax = Math.abs(P.x), S = P.x >= 0 ? SL : SR;
-      let cand;
-      if (tPose && ax > tw * 1.05 && P.y > .62 * H) cand = S.arm;
-      else if (P.y < crotch && ax > .012 * H) cand = S.leg;
-      else if (P.y < crotch) cand = [idx.Hips, SL.leg[0], SR.leg[0]];
-      else cand = !tPose && ax > tw * .95 && P.y < .8 * H ? S.arm : torso;
-      const w = cand.map(c => [c, 1 / Math.pow(dist(c) + .01, 4)]).sort((x, y) => y[1] - x[1]).slice(0, 3);
-      const t = w.reduce((s, e) => s + e[1], 0);
-      for (let j = 0; j < 4; j++){ si[i * 4 + j] = w[j] ? w[j][0] : 0; sw[i * 4 + j] = w[j] ? w[j][1] / t : 0; }
-    }
-    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
-    g.computeBoundingSphere();
-    const sm = new THREE.SkinnedMesh(g, meshes[gi].material); sm.name = meshes[gi].name; root.add(sm);
-  });
-  root.updateMatrixWorld(true); skeleton.calculateInverses();   // the rest pose is the bind pose
-  root.traverse(o => { if (o.isSkinnedMesh) o.bind(skeleton, new THREE.Matrix4()); });
-  return root;
-}
-// pick an avatar that fits the wanted age / sex; the least used ones first so duplicates stay rare
-export function pickAvatar(o = {}){
-  const D = AV.data; if (!D) return null;
-  const all = D.map((p, i) => i);
-  let c = all.filter(i => (o.female == null || !!D[i].f === !!o.female) && (o.age == null || D[i].a === o.age));
-  if (!c.length) c = all.filter(i => o.female == null || !!D[i].f === !!o.female);
-  if (!c.length) c = all;
-  const m = Math.min(...c.map(i => AV.used[i])); c = c.filter(i => AV.used[i] <= m + 1);
-  const i = pick(c); AV.used[i]++; return i;
-}
-// bone poses are rotations in the model's rest frame (+Z forward, +X = the person's left), applied parent-first
-const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3();
-const AX = { L: V(1, 0, 0), R: V(-1, 0, 0) };
-class AvatarPerson {
-  constructor(L, opts = {}){
-    const p = AV.data[L.avatar], tpl = AV.tpl[L.avatar];
-    this.look = L; this.name = opts.name || ''; this.avatar = true;
-    L.female = !!p.f; L.age = p.a;
-    const model = this.mesh = cloneSkinned(tpl);
-    const g = this.group = new THREE.Group(); const root = this.root = new THREE.Group(); g.add(root);
-    const body = this.body = new THREE.Group(); root.add(body); body.add(model);
-    const sc = (L.pscale || (.97 + Math.random() * .06)) * (p.s || 1); body.scale.setScalar(sc);
-    this.h = tpl.userData.h * sc; this.w = .5; this.lo = null; this.far = false; this._acc = 0; this._odd = Math.random() < .5;
-    // bones + their rest pose (local quaternion and the parent's rest rotation in model space)
-    model.updateMatrixWorld(true);
-    const inv = _q.copy(model.getWorldQuaternion(new THREE.Quaternion())).invert().clone();
-    this.b = {}; this.rest = {};
-    model.traverse(o => { if (o.isBone && AV_BONES.includes(o.name) && !this.b[o.name]){
-      const P = o.parent.getWorldQuaternion(new THREE.Quaternion()).premultiply(inv);
-      this.b[o.name] = o; this.rest[o.name] = { q: o.quaternion.clone(), P, Pi: P.clone().invert() };
-    } });
-    this.ok = AV_BONES.every(n => this.b[n]);
-    if (!this.ok) console.warn('avatar skeleton incomplete', p.k);
-    // the arms' rest direction (T-pose ≈ ±X, but measured so A-poses work too)
-    this.armDir = {};
-    for (const s of ['Left', 'Right']){
-      const a = this.b[s + 'Arm'], f = this.b[s + 'ForeArm'];
-      if (a && f){ a.getWorldPosition(_v1); f.getWorldPosition(_v2); this.armDir[s] = _v2.sub(_v1).applyQuaternion(inv).normalize().clone(); }
-      else this.armDir[s] = s === 'Left' ? AX.L.clone() : AX.R.clone();
-    }
-    this.t = Math.random() * 10; this.ph = Math.random() * 6; this.walk = 0; this.speaking = 0; this.emote = null; this.emoteT = 0;
-    // the held item sits in front of the belly (the person's right hand is on -X)
-    this.h0 = tpl.userData.h; this.hand = new THREE.Group(); this.hand.position.set(-.12, this.h0 * .56, .2); body.add(this.hand);
-    this.handL = new THREE.Group(); this.handL.position.set(.15, this.h0 * .5, .14); body.add(this.handL);
-    this.pose = {}; this.lookTarget = null; this.eatT = 4 + Math.random() * 4;
-    if (!opts.noBlob){ const bl = new THREE.Mesh(G.plane, blobMat()); bl.rotation.x = -Math.PI / 2; bl.position.y = .012; bl.scale.set(.6, .45, 1); bl.renderOrder = 2; bl.userData.blob = true; g.add(bl); this.blob = bl; }
-    g.traverse(o => { o.userData.char = this; });
-  }
-  shadows(on){ this.mesh.traverse(o => { if (o.isMesh) o.castShadow = on; }); }
-  say(d = 2){ this.speaking = Math.max(this.speaking, d); }
-  setEmote(e, d = 2.5){ this.emote = e; this.emoteT = d; }
-  // set a bone to: rest, then the model-space rotation q (given in the rest frame)
-  _set(n, q, k){
-    const b = this.b[n], r = this.rest[n]; if (!b) return;
-    _q2.copy(r.Pi).multiply(q).multiply(r.P).multiply(r.q);
-    if (k >= 1) b.quaternion.copy(_q2); else b.quaternion.slerp(_q2, k);
-  }
-  _eul(x, y, z){ return new THREE.Quaternion().setFromEuler(_e.set(x, y, z, 'YXZ')); }
-  // arm pointing in model-space direction d, elbow bent by `bend` (forward)
-  _arm(s, d, bend, k){
-    const q = new THREE.Quaternion().setFromUnitVectors(this.armDir[s], _v1.copy(d).normalize());
-    this._set(s + 'Arm', q, k);
-    this._set(s + 'ForeArm', this._eul(0, s === 'Left' ? -bend : bend, 0), k);
-  }
-  update(dt){
-    if (!this.ok) return;
-    // half-rate animation far away (like the other people)
-    const e = this.group.matrixWorld.elements, dx = e[12] - LOD_CAM.x, dz = e[14] - LOD_CAM.z, d2 = dx * dx + dz * dz;
-    if (d2 > LOD_CFG.half){ this._acc += dt; this._odd = !this._odd; if (this._odd) return; dt = this._acc; this._acc = 0; } else this._acc = 0;
-    this.t += dt; const t = this.t, w = Math.min(1.3, this.walk), idle = 1 - Math.min(1, w);
-    if (w > .02) this.ph += dt * (2.2 + w * 6.2);
-    const p = this.ph, s = Math.sin(p), k = Math.min(1, dt * 10);
-    // legs
-    const sw = .45 * w;
-    this._set('LeftUpLeg', this._eul(s * sw, 0, 0), 1); this._set('RightUpLeg', this._eul(-s * sw, 0, 0), 1);
-    const kL = w * (.1 + .8 * Math.max(0, Math.sin(p - .9))), kR = w * (.1 + .8 * Math.max(0, Math.sin(p + Math.PI - .9)));
-    this._set('LeftLeg', this._eul(kL, 0, 0), 1); this._set('RightLeg', this._eul(kR, 0, 0), 1);
-    this._set('LeftFoot', this._eul(-s * sw * .3 - kL * .4, 0, 0), 1); this._set('RightFoot', this._eul(s * sw * .3 - kR * .4, 0, 0), 1);
-    // body
-    const br = Math.sin(t * 1.7) * .015 * idle, sway = Math.sin(t * .5) * .02 * idle;
-    this._set('Hips', this._eul(0, s * .1 * w, sway), 1);
-    this._set('Spine', this._eul(.04 * w, -s * .06 * w, -sway * .6), 1);
-    this._set('Spine1', this._eul(-br, -s * .05 * w, 0), 1);
-    this._set('Spine2', this._eul(-br, 0, -sway * .4), 1);
-    let bob = Math.abs(Math.cos(p)) * .025 * w;
-    // arms: down at the sides, swinging against the legs
-    const down = .2, as = .32 * w;
-    let aL = [V(Math.sin(down), -Math.cos(down), 0).applyAxisAngle(AX.L, -s * as), .15 + .25 * w];
-    let aR = [V(-Math.sin(down), -Math.cos(down), 0).applyAxisAngle(AX.L, s * as), .15 + .25 * w];
-    let nod = 0, tilt = Math.sin(t * .6 + p) * .03 * idle, yaw = 0;
-    if (this.working){ const q = Math.sin(t * 8); aR = [V(-.15, -.9, .3 + q * .08), 1.35]; aL = [V(.15, -.9, .3 - q * .08), 1.35]; nod = .25; }
-    else if (this.holding){ aR = [V(-.12, -.95, .18), 1.45]; }
-    if (this.speaking > 0){ this.speaking -= dt; nod += Math.sin(t * 4.5) * .07; tilt += Math.sin(t * 2.3) * .05; }
-    if (this.emoteT > 0){
-      this.emoteT -= dt; const em = this.emote;
-      if (em === 'angry'){ aR = [V(-.3, -.55 + Math.sin(t * 15) * .2, .55), 2.0]; nod -= .1; }
-      else if (em === 'happy'){ bob += Math.abs(Math.sin(t * 9)) * .04; aL = [V(.75, .45 + Math.abs(Math.sin(t * 8)) * .3, .2), .5]; tilt += Math.sin(t * 5) * .08; }
-      else if (em === 'wave'){ aR = [V(-.45, .9, .1), .6 + Math.sin(t * 11) * .4]; tilt += .08; }
-      else if (em === 'think'){ aR = [V(-.12, -.85, .4), 2.45]; tilt += .15; nod += .08; }
-      else if (em === 'shock'){ aL = [V(.35, -.8, .4), 1.7]; aR = [V(-.35, -.8, .4), 1.7]; nod -= .12; }
-      else if (em === 'eat'){ aR = [V(-.1, -.8, .45), 2.55]; nod += .18; }
-      if (this.emoteT <= 0) this.emote = null;
-    }
-    if (this.holding && !this.working && this.isCustomer && this.emote == null){ this.eatT -= dt; if (this.eatT < 0){ this.eatT = 5 + Math.random() * 6; this.setEmote('eat', 1.1); } }
-    this._arm('Left', aL[0], aL[1], k); this._arm('Right', aR[0], aR[1], k);
-    // head: looks at whoever it talks to
-    if (this.lookTarget){
-      this.b.Head.getWorldPosition(_v1);
-      const a = Math.atan2(this.lookTarget.x - _v1.x, this.lookTarget.z - _v1.z) - this.group.rotation.y;
-      yaw = THREE.MathUtils.clamp(Math.atan2(Math.sin(a), Math.cos(a)), -1, 1);
-      const dy = this.lookTarget.y - _v1.y, dh = Math.hypot(this.lookTarget.x - _v1.x, this.lookTarget.z - _v1.z);
-      nod += THREE.MathUtils.clamp(-Math.atan2(dy, dh), -.4, .4) * .7;
-    }
-    const P = this.pose; for (const [n, v] of [['nod', nod], ['tilt', tilt], ['yaw', yaw]]) P[n] = (P[n] || 0) + (v - (P[n] || 0)) * Math.min(1, dt * 6);
-    this._set('Neck', this._eul(P.nod * .4, P.yaw * .4, P.tilt * .4), 1);
-    this._set('Head', this._eul(P.nod * .6, P.yaw * .6, P.tilt * .6), 1);
-    this.root.position.y += (bob - this.root.position.y) * Math.min(1, dt * 14);
-    const hp = this.hand.position, eat = this.emote === 'eat', ty = eat ? this.h0 * .84 : this.h0 * .56;
-    hp.y += (ty - hp.y) * k; hp.z += ((eat ? .14 : .2) - hp.z) * k;
-  }
 }

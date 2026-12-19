@@ -6,7 +6,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildWorld, makeSnow, Bulbs, mergeStatic } from './world.js';
 import { buildStall } from './stall.js';
 import { Tables } from './tables.js';
-import { Character, loadFaces, loadPeople, loadAvatars, randomLook, makeHotak, makeDawid, makeFPArms, HOTAK_LOOK, LOD_CAM, LOD_CFG } from './characters.js';
+import { Character, loadFaces, randomLook, makeHotak, makeDawid, makeFPArms, HOTAK_LOOK, LOD_CAM, LOD_CFG } from './characters.js';
 import { Game, RECIPES } from './game.js';
 import { Player } from './player.js';
 import { DAYS } from './story.js';
@@ -37,7 +37,7 @@ const DEFAULTS = {
 const applyUi = v => { document.documentElement.style.setProperty('--hz', v); const e = document.getElementById('sUiV'); if (e) e.textContent = Math.round(v * 100) + ' %'; };
 const LS_SET = 'uh_settings2';
 const app = window.app = {
-  settings: (() => { const sv = JSON.parse(localStorage.getItem(LS_SET) || '{}'); if (sv.v !== 13){ if (sv.tts === 'puter' || !sv.tts) sv.tts = 'browser'; delete sv.res; delete sv.crowd; delete sv.bloom; delete sv.quality; if (!sv.aiKey || sv.aiProvider !== 'claude'){ delete sv.aiOn; delete sv.aiProvider; } sv.v = 13; } const st = { ...DEFAULTS, ...sv }; st.crowd = Math.min(34, Math.max(30, +st.crowd || 30)); return st; })(),   // v8.4: at least 30 people on the square
+  settings: (() => { const sv = JSON.parse(localStorage.getItem(LS_SET) || '{}'); if (sv.v !== 13){ if (sv.tts === 'puter' || !sv.tts) sv.tts = 'browser'; delete sv.res; delete sv.crowd; delete sv.bloom; delete sv.quality; if (!sv.aiKey || sv.aiProvider !== 'claude'){ delete sv.aiOn; delete sv.aiProvider; } sv.v = 13; } return { ...DEFAULTS, ...sv }; })(),
   days: DAYS, colliders: [], save: null, view: 'menu', isTouch,
 };
 applyUi(app.settings.uiScale ?? 1);
@@ -111,7 +111,7 @@ const peds = [];
 async function build(){
   setLoad(10, 'Dláždíme Untermarkt…'); await frame();
   bulbs = ctx.bulbs = new Bulbs(scene, 6000);
-  await Promise.all([T_loadPhotos(), loadFaces(), loadPeople(), loadAvatars()]);
+  await Promise.all([T_loadPhotos(), loadFaces()]);
   T_setTexScale(app.settings.quality === 'potato' ? .4 : isTouch ? .6 : app.settings.quality === 'low' ? .6 : 1); T_setPersist(isTouch);
   buildWorld(scene, ctx);
   setLoad(45, 'Stavíme stánek U Hoťáka…'); await frame();
@@ -154,7 +154,7 @@ function pickTarget(p, near){
   return p.t = new THREE.Vector3(0, 0, 10);
 }
 function updatePeds(dt){
-  const n = Math.min(peds.length, Math.max(app.settings.crowd, 30));
+  const n = Math.min(peds.length, Math.max(app.settings.crowd, 0), app.settings.quality === 'potato' ? 12 : 99);
   peds.forEach((p, i) => {
     const on = i < n || p.claimed; p.c.group.visible = on; if (!on) return;
     if (p.claimed) return;                                   // the game moves customers itself
@@ -564,31 +564,9 @@ function readSettings(){
 }
 document.querySelectorAll('#settings input, #settings select').forEach(el => el.addEventListener('change', () => { readSettings(); elToggle(); if (el.closest('[data-sp="gfx"]') && el.id !== 'sSens' && el.id !== 'sUi') applyGfx(); }));
 $('sUi').addEventListener('input', () => applyUi(+$('sUi').value));
-$('sQuality').addEventListener('change', () => { const q = $('sQuality').value; const p = { potato: [false, false, true, .6, 30], low: [false, false, true, .9, 30], medium: [true, false, true, 1.5, 30], high: [true, true, true, 1.5, 32], ultra: [true, true, true, 2, 34] }[q];
+$('sQuality').addEventListener('change', () => { const q = $('sQuality').value; const p = { potato: [false, false, true, .6, 6], low: [false, false, true, .9, 2], medium: [true, false, true, 1.5, 5], high: [true, true, true, 1.5, 9], ultra: [true, true, true, 2, 14] }[q];
   $('sShadows').checked = p[0]; $('sBloom').checked = p[1]; $('sSnow').checked = p[2]; $('sRes').value = Math.min(p[3], devicePixelRatio || 1); $('sCrowd').value = p[4]; readSettings(); applyGfx(); });
-// ---------- older versions (v10.1): every version from the git history, played from its own commit ----------
-const GAME_VERSION = '10.1', REPO = 'fifo1280/u-hotaka';
-async function loadVersions(){
-  const sel = document.getElementById('verSel'), info = document.getElementById('verInfo');
-  document.getElementById('verNow').textContent = 'v' + GAME_VERSION;
-  let list = [];
-  try { list = await fetch('versions.json?v=' + GAME_VERSION).then(r => r.json()); } catch {}
-  try {   // newer versions straight from GitHub (the file above is the fallback)
-    const cm = await fetch(`https://api.github.com/repos/${REPO}/commits?per_page=100`).then(r => r.ok ? r.json() : []);
-    const known = new Set(list.map(x => x.v)), add = [];
-    for (const c of cm){ const msg = c.commit.message.split('\n')[0], m = msg.match(/^v(\d+(?:\.\d+)*)/); if (!m || known.has(m[1])) continue;
-      known.add(m[1]); add.push({ v: m[1], sha: c.sha, date: c.commit.author.date.slice(0, 10), t: msg.replace(/^v[\d.]+\s*:?\s*/, '').replace(/\s*\(#\d+\)$/, '').slice(0, 90) }); }
-    list = [...add, ...list];
-  } catch {}
-  const num = v => v.split('.').map(Number).reduce((a, x, i) => a + x * Math.pow(1000, 3 - i), 0);
-  list.sort((a, b) => num(b.v) - num(a.v));
-  sel.innerHTML = list.map(x => `<option value="${x.sha}">v${x.v}${x.v === GAME_VERSION ? ' (tato)' : ''} · ${x.date}</option>`).join('') || '<option value="">Seznam verzí není dostupný</option>';
-  const show = () => { const x = list.find(y => y.sha === sel.value); info.textContent = x ? x.t : ''; };
-  sel.onchange = show; show();
-}
-document.getElementById('verGo').onclick = () => { const sha = document.getElementById('verSel').value; if (sha) window.open(`https://rawcdn.githack.com/${REPO}/${sha}/index.html`, '_blank'); };
-let _verLoaded = false;
-document.querySelectorAll('#setTabs button').forEach(b => b.onclick = () => { if (b.dataset.st === 'ver' && !_verLoaded){ _verLoaded = true; loadVersions(); } document.querySelectorAll('#setTabs button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.set-page').forEach(p => p.classList.toggle('on', p.dataset.sp === b.dataset.st)); });
+document.querySelectorAll('#setTabs button').forEach(b => b.onclick = () => { document.querySelectorAll('#setTabs button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.set-page').forEach(p => p.classList.toggle('on', p.dataset.sp === b.dataset.st)); });
 $('setClose').onclick = () => { readSettings(); if (setBack) setBack(); else enterMenu(); };
 $('testVoice').onclick = async () => { readSettings(); Audio.init(); for (const [t, l, f] of [['Guten Abend! Einmal Churros mit Nutella, bitte.', 'de', true], ['Dzień dobry! Poproszę churrosy z czekoladą.', 'pl', false], ['Dobrý večer, dal bych si lívanečky.', 'cs', false], ['Hi! Can I get a hot chocolate, please?', 'en', true]]) await TTS.speak(t, l, { female: f, seed: 1 }); };
 $('exportSave').onclick = async () => { const code = Auth.exportCode(app.save || {}); try { await navigator.clipboard.writeText(code); app.toast('Kód zkopírován 📋', 'good'); } catch { prompt('Zkopíruj si kód:', code); } };

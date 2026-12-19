@@ -2,39 +2,6 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
-## v10.1
-- **Starší verze v Nastavení**: nová záložka *Verze* – vyber kteroukoli verzi od v1 po současnou a spustí se v nové záložce tak, jak tehdy vypadala (s vlastním uložením postupu)
-
-## v10.0
-- **3D lidé z Avaturnu**: chodci a zákazníci můžou být skutečné 3D postavy vytvořené v editoru uhotaka.avaturn.dev – vypadají dobře zepředu, z boku i zezadu
-- Chodí, dýchají, otáčejí hlavu za tím, s kým mluví, mávají, zlobí se, přemýšlejí, jedí a drží v ruce, co si koupili
-- Nová stránka `avatary.html`: vlevo editor Avaturn, vpravo náhled, jak bude postava ve hře chodit, a uložení `.glb` + `avatars.json` do `assets/avatars/`
-- **Automatická kostra**: model bez kostry v T-póze (např. z TRELLIS) se ve hře sám nakostí – kostra se změří podle těla a každá část se napojí na nejbližší kost. V `avatary.html` jde takový `.glb` nahrát, prohlédnout a otočit
-- Noví 3D lidé se mísí s lidmi z fotek podle počtu (1 nová postava = 1 z 21 lidí), takže se jedna postava nenaklonuje přes celý trh
-
-## v9.3
-- **Skutečná záda z fotek** u 10 lidí: holka ve fleecu s batohem, kluk v péřovce s kapucí, paní v kabátu s kostkovanou šálou, děda v parce s kožíškem, chlap v hnědé pracovní bundě, holka v červené lyžařské bundě, kluk ve vestě s mikinou, holčička v růžové kombinéze, kluk v modré péřovce a chlap v kožené bundě
-- Ace a Bryce mají záda z fotek taky (kožená bunda / péřovka s kapucí)
-- Ostatní mají zatím záda dopočítaná z přední fotky
-
-## v9.2
-- **Záda místo předku**: když se k tobě někdo otočí zády, už nevidíš jeho obličej – vzadu má hlavu v barvě vlasů / čepice (dlouhé vlasy splývají přes ramena) a bundu bez zipu, log a rukou
-- Mezi předkem a zadem postavy už není mezera – okraje se spojují
-- Parta: hlava z fotky plynule navazuje na krk (krk má barvu jejich kůže, světlo hlavy sladěné s tělem, zmizely zbytky oblečení a vousů z původních fotek)
-
-## v9.1
-- **Parta z tvých fotek**: Calin, Ace, Bryce a Ben jsou teď fotkové postavy s obličeji z tvých fotek – Calin v černé péřovce, Ace v kožené bundě s kloboukem, Bryce v péřovce s kšiltovkou, Ben v tmavomodrém bomberu
-- Jejich fotky dostanou jen oni, nikdo jiný z davu je mít nemůže
-
-## v9.0
-- **Lidé z fotek**: chodci i běžní zákazníci jsou nově 20 vyříznutých fotek skutečných lidí v zimním oblečení (místo 3D panáčků)
-- Postavy mají objem – z boku nejsou placaté, tělo je „nafouknuté“ podle obrysu
-- Lehké animace: chůze (nohy a ruce se hýbou), pohupování, dýchání, kývání hlavou při mluvení, emoce (radost, vztek, přemýšlení, šok, jídlo)
-- Natáčejí se k tobě, ať je vidíš zepředu; jídlo drží v ruce a dávají si ho k puse
-- Na náměstí je vždy aspoň 30 lidí (méně nejde nastavit)
-- Obličeje party (Calin, Ben, Ace, Bryce) už nikdy nedostane nikdo jiný; parta, táta a vzácní zákazníci zůstávají ve 3D
-- Detailnější ruce 3D postav
-
 ## v8.3.5
 - Tabule s menu už nelevitují. Každá stojí na dřevěném stojanu (dvě nohy, patky a příčka).
 
