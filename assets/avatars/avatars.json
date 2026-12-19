@@ -1,3 +1,9 @@
 [
- {"k": "muz_parka_zelena", "f": 0, "a": "adult", "rig": "auto", "rot": 0, "h": 1.78}
+ {"k": "muz_parka_zelena", "f": 0, "a": "adult", "rig": "auto", "rot": 0, "h": 1.78},
+ {"k": "zena_kabat_bezovy", "f": 1, "a": "adult", "rig": "auto", "rot": 0, "h": 1.68},
+ {"k": "deda_kabat_cepice", "f": 0, "a": "senior", "rig": "auto", "rot": 0, "h": 1.74},
+ {"k": "babicka_pernaty", "f": 1, "a": "senior", "rig": "auto", "rot": 0, "h": 1.62},
+ {"k": "teen_kluk_puffer", "f": 0, "a": "teen", "rig": "auto", "rot": 0, "h": 1.72},
+ {"k": "teen_holka_puffer", "f": 1, "a": "teen", "rig": "auto", "rot": 0, "h": 1.64},
+ {"k": "muz_kozena_bunda", "f": 0, "a": "adult", "rig": "auto", "rot": 0, "h": 1.8}
 ]
