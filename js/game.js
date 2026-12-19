@@ -11,6 +11,7 @@ import * as T from './textures.js';
 import { GOODS } from './world2.js';
 import { RARES, RARE_CHANCE, pickRare, rareLook, RARITY } from './rares.js';
 import { insideStall } from './player.js';
+import { Term3D } from './term3d.js';
 
 const $ = id => document.getElementById(id);
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -65,6 +66,10 @@ function payMethod(c){
 }
 const netHTML = n => n === 'Mastercard' ? '<span class="mc"><i></i><i></i></span>' : `<span class="nt nt-${n.toLowerCase()}">${n}</span>`;
 const cardHTML = p => `<span class="pc-bank">${p.bank}</span><span class="pc-chip"></span><span class="pc-nfc">)))</span><span class="pc-num">•••• ${p.num}</span><span class="pc-brand">${netHTML(p.net)}</span>`;
+const PAY_CARD = { de: ['Mit Karte, bitte.', 'Kartou, prosím.'], pl: ['Kartą, proszę.', 'Kartou, prosím.'], cs: ['Kartou, prosím.', null], en: ['By card, please.', 'Kartou, prosím.'] };
+const PAY_CASH = { de: ['Ich zahle bar.', 'Platím hotově.'], pl: ['Płacę gotówką.', 'Platím hotově.'], cs: ['Platím hotově.', null], en: ['I\'ll pay cash.', 'Platím hotově.'] };
+const PAY_WRONG = { de: ['Moment, das habe ich nicht bestellt.', 'Moment, tohle jsem neobjednal/a.'], pl: ['Chwila, tego nie zamawiałem.', 'Moment, tohle jsem neobjednal/a.'], cs: ['Počkejte, tohle jsem neobjednal/a.', null], en: ['Wait, that\'s not what I ordered.', 'Počkejte, tohle jsem neobjednal/a.'] };
+const okey = o => o.type + '|' + o.v;
 const INSTA_ASK = {
   de: [['Habt ihr eigentlich Instagram? Ich würde euch gern markieren!', 'Máte vlastně Instagram? Rád/a bych vás označil/a!'], ['Sag mal, hast du Insta? Der Stand ist so cool!', 'Hele, máš Insta? Stánek je skvělý!']],
   pl: [['Macie Instagrama? Chętnie Was oznaczę!', 'Máte Instagram? Rád/a vás označím!'], ['Masz Insta? Fajna budka!', 'Máš Insta? Super stánek!']],
@@ -214,11 +219,16 @@ export class Game {
     $('posGive').onclick = () => this.posInsta(true); $('posNo').onclick = () => this.posInsta(false);
     document.querySelectorAll('#posKeys button').forEach(b => b.onclick = () => this.posAdd(+b.dataset.v));
     $('posTray').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b) return; this.tray.splice(+b.dataset.k, 1); Audio.play('click'); this.renderPOS(); });
-    $('posTerm').onclick = () => this.posTerminal();
+    { const plu = $('posPlu'); plu.innerHTML = Object.entries(MENU).flatMap(([t, m]) => m.variants.map(v => { const it = { type: t, v }, vl = VARIANT_CS[v];
+        return `<button class="plu-k pk-${t}" data-t="${t}" data-v="${v}"><i>${m.icon}</i><span>${m.label}${vl ? `<em>${vl}</em>` : ''}</span><b>${itemPrice(it).toFixed(2).replace('.', ',')}</b></button>`; })).join('');
+      plu.addEventListener('click', e => { const b = e.target.closest('.plu-k'); if (b) this.posRing({ type: b.dataset.t, v: b.dataset.v }); }); }
+    $('posRcpt').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b || this.posStage !== 'ring') return; this.rung.splice(+b.dataset.r, 1); Audio.play('click'); this.renderPOS(); });
+    $('posStorno').onclick = () => this.posStorno();
+    $('posPayCash').onclick = () => this.posPay('cash'); $('posPayCard').onclick = () => this.posPay('card');
     document.addEventListener('keydown', e => {   // keyboard at the till: Enter = confirm, Backspace = take last back, Esc = close
       if (!this.posC || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
-      if (e.key === 'Enter'){ e.preventDefault(); e.stopImmediatePropagation(); this.posConfirm(); }
-      else if (e.key === 'Backspace'){ e.preventDefault(); e.stopImmediatePropagation(); if (this.tray.length){ this.tray.pop(); Audio.play('click'); this.renderPOS(); } }
+      if (e.key === 'Enter'){ e.preventDefault(); e.stopImmediatePropagation(); if (this.posStage === 'ring') this.posPay(this.posC.card ? 'card' : 'cash'); else this.posConfirm(); }
+      else if (e.key === 'Backspace'){ e.preventDefault(); e.stopImmediatePropagation(); if (this.posStage === 'ring') this.posStorno(); else if (this.tray.length){ this.tray.pop(); Audio.play('click'); this.renderPOS(); } }
       else if (e.key === 'Escape'){ e.preventDefault(); e.stopImmediatePropagation(); this.closePOS(); }
     }, true);
     $('chatClose').onclick = () => this.closeChat();
@@ -740,7 +750,7 @@ export class Game {
   posCustomer(){ return this.posC && this.customers.includes(this.posC) ? this.posC : null; }
   openPOS(c){
     c = c || this.customers.find(x => x.state === 'topay'); if (!c || c.state !== 'topay') return this.app.toast('Nikdo zatím neplatí', 'gold');
-    this.posC = c; this.tray = []; this.cardStage = 0; this.termPh = ''; clearTimeout(this._cardT); this.stall.setCard?.('idle'); this.app.uiOpen?.(); this.animDrawer(true); $('pos').classList.remove('hidden'); this.player.locked = true; this.posMsg('');
+    this.posC = c; this.tray = []; this.rung = []; this.posStage = 'ring'; this.cardStage = 0; this.termPh = ''; clearTimeout(this._cardT); this.stall.setCard?.('idle'); this.app.uiOpen?.(); Audio.play('click'); $('pos').classList.remove('hidden'); this.player.locked = true; this.posMsg('');
     if (c.insta && !c.instaDone){ const [t, tr] = c.crush ? mix(CRUSH_ASK, 'crush_ask', c.lang) : mix(INSTA_ASK, 'insta_ask', c.lang); this.customerSay(c, t, tr); c.char.setEmote(c.crush ? 'think' : 'happy', 2); }
     $('posInstaQ').textContent = c.crush ? `💌 ${c.name} chce tvůj osobní Instagram (líbíš se ${c.look.female ? 'jí' : 'mu'})` : '📸 „Máte Instagram?“';
     $('posGive').textContent = c.crush ? '💌 Dát svůj IG @hotak.kaz' : '📸 Dát @u_hotaka';
@@ -765,25 +775,59 @@ export class Game {
     });
   }
   animReceipt(){ const p = this.stall.stations.register?.obj.userData.anim.paper; if (!p) return; Audio.play('print'); this.tween(2.2, k => { p.scale.y = k < .45 ? .15 + seg(k, 0, .45) * 1.25 : k < .8 ? 1.4 : .15 + (1 - seg(k, .8, 1)) * 1.25; }); }
-  closePOS(){ if (!this.posC) return; this.posC = null; clearTimeout(this._cardT); this.stall.setPosText?.(''); setTimeout(() => this.stall.setCard?.('idle'), 1500); this.animDrawer(false); $('pos').classList.add('hidden'); this.player.locked = false; this.app.uiClose?.(); }
+  closePOS(){ if (!this.posC) return; this.posC = null; clearTimeout(this._cardT); this.t3d?.stop(); this.stall.setPosText?.(''); setTimeout(() => this.stall.setCard?.('idle'), 1500); if (this.posStage === 'cash') this.animDrawer(false); this.posStage = ''; $('pos').classList.add('hidden'); this.player.locked = false; this.app.uiClose?.(); }
+  // ---- ringing up: the player keys in the order, then chooses cash (drawer) or card (terminal) ----
+  posRing(it){ if (this.posStage !== 'ring') return; this.rung.push(it); Audio.play('key'); this.posMsg(''); this.renderPOS(); }
+  posStorno(){ if (this.posStage !== 'ring' || !this.rung.length) return; this.rung.pop(); Audio.play('click'); this.renderPOS(); }
+  rungTotal(){ return Math.max(0, Math.round((this.rung.reduce((a, o) => a + itemPrice(o), 0) - (this.posC?.discount || 0)) * 100) / 100); }
+  rungOk(){ const c = this.posC, n = {}; c.order.forEach(o => n[okey(o)] = (n[okey(o)] || 0) + 1); this.rung.forEach(o => n[okey(o)] = (n[okey(o)] || 0) - 1); return Object.values(n).every(v => v === 0); }
+  posPay(kind){
+    const c = this.posC; if (!c || this.posStage !== 'ring') return;
+    if (c.insta && !c.instaDone) return this.posMsg('📸 Nejdřív odpověz na Instagram', 'bad');
+    if (!this.rung.length) return this.posMsg('Nejdřív naklikej objednávku na tlačítkách zboží', 'bad');
+    if (!this.rungOk()){ this.posMsg('Účtenka nesedí s objednávkou, oprav ji (Storno)', 'bad'); Audio.play('error'); const [t, tr] = mix(PAY_WRONG, 'x', c.lang); this.customerSay(c, t, tr); return; }
+    if ((kind === 'card') !== !!c.card){ const [t, tr] = mix(c.card ? PAY_CARD : PAY_CASH, 'x', c.lang); this.customerSay(c, t, tr);
+      return this.posMsg(c.card ? '💳 Zákazník chce platit kartou' : '💶 Zákazník chce platit hotově', 'bad'); }
+    this.posMsg('');
+    if (kind === 'cash'){ this.posStage = 'cash'; this.animDrawer(true); this.renderPOS(); }
+    else { this.posStage = 'card'; this.renderPOS(); this.posTerminal(); }
+  }
   posMsg(t, cls = ''){ const m = $('posMsg'); m.textContent = t; m.className = cls; }
   posAdd(v){ this.tray.push(v); Audio.play('click'); this.renderPOS(); }
   trayTotal(){ return this.tray.reduce((a, b) => a + Math.round(b * 100), 0) / 100; }
   renderPOS(){
     const c = this.posC; if (!c) return;
+    const st = this.posStage || 'ring', ring = st === 'ring';
     const due = Math.round((c.tendered - c.price) * 100) / 100, f = v => v.toFixed(2).replace('.', ',') + ' €', badge = c.look.female ? '👧' : '👦';
     const NC = { 5: '#a7b0ab', 10: '#d9786b', 20: '#7898d4', 50: '#eda65a', 100: '#5cb88a' };
     $('posWho').textContent = `${badge} ${FLAGS[c.lang]} ${c.name}`;
-    $('posItems').innerHTML = c.order.map(o => `<div><span>${MENU[o.type].icon} ${itemLabel(o).replace(/<[^>]+>/g, '')}</span><b>${f(itemPrice(o))}</b></div>`).join('') + (c.discount ? `<div><span>Sleva</span><b>−${f(c.discount)}</b></div>` : '');
-    $('posTotal').textContent = f(c.price);
-    $('posPaid').innerHTML = c.card ? (c.pay?.kind === 'phone' ? `📱 Zákazník platí <b>${c.pay.os === 'ios' ? 'Apple Pay' : 'Google Pay'}</b> mobilem` : `💳 Zákazník platí kartou <b>${c.pay?.bank || ''}</b>`) : `💶 Zákazník ti podal <span class="bill" style="background:${NC[c.tendered] || '#e8c860'}">${f(c.tendered)}</span>` + (c.keep ? '<br><i>„Stimmt so – zbytek si nechte“</i>' : '');
-    const need = !c.card && !c.keep && due > 0, given = this.trayTotal();
-    $('posCash').style.display = c.card ? 'none' : ''; $('posCard').style.display = c.card ? '' : 'none';
+    // customer's order: ticked off as it gets rung up
+    { const left = {}; this.rung.forEach(o => left[okey(o)] = (left[okey(o)] || 0) + 1); let done = 0;
+      $('posItems').innerHTML = c.order.map(o => { const k = okey(o), ok = left[k] > 0; if (ok){ left[k]--; done++; }
+        return `<div class="${ok ? 'ok' : ''}"><span>${MENU[o.type].icon} ${itemLabel(o).replace(/<[^>]+>/g, '')}</span><b>${ok ? '✓' : ''}</b></div>`; }).join('')
+        + Object.entries(left).flatMap(([k, n]) => Array(Math.max(0, n)).fill({ type: k.split('|')[0], v: k.split('|')[1] })).map(o => `<div class="extra"><span>${MENU[o.type].icon} ${itemLabel(o).replace(/<[^>]+>/g, '')}</span><b>✕ navíc</b></div>`).join('') + (c.discount ? `<div class="disc"><span>🏷️ Sleva</span><b>−${f(c.discount)}</b></div>` : '');
+      $('posOrdN').textContent = `${done}/${c.order.length}`;
+      // hints: glow on keys still needed
+      const need = {}; c.order.forEach(o => need[okey(o)] = (need[okey(o)] || 0) + 1); this.rung.forEach(o => need[okey(o)] = (need[okey(o)] || 0) - 1);
+      document.querySelectorAll('#posPlu .plu-k').forEach(b => b.classList.toggle('hint', !!this.settings.hints && ring && need[b.dataset.t + '|' + b.dataset.v] > 0)); }
+    // receipt
+    const tot = this.rungTotal();
+    $('posRcpt').innerHTML = this.rung.length ? this.rung.map((o, i) => `<div data-r="${i}"><span>${itemLabel(o).replace(/<[^>]+>/g, '')}</span><b>${f(itemPrice(o))}</b></div>`).join('') + (c.discount ? `<div class="disc"><span>Sleva</span><b>−${f(c.discount)}</b></div>` : '') : '<em>Klikni na zboží dole ↓</em>';
+    $('posRcpt').scrollTop = 1e4;
+    $('posTotal').textContent = f(tot);
+    const ph0 = c.pay?.kind === 'phone';
+    $('posPaid').innerHTML = c.card ? (ph0 ? `📱 Zákazník platí mobilem <b>${c.pay.os === 'ios' ? 'Apple Pay' : 'Google Pay'}</b>` : `💳 Zákazník drží kartu <b>${c.pay?.bank || ''}</b>`) : `💶 Zákazník ${ring ? 'má v ruce' : 'ti podal'} <span class="bill" style="background:${NC[c.tendered] || '#e8c860'}">${f(c.tendered)}</span>` + (c.keep ? '<br><i>„Stimmt so – zbytek si nechte“</i>' : '');
+    const need = st === 'cash' && !c.keep && due > 0, given = this.trayTotal();
+    $('posRing').style.display = ring ? '' : 'none'; $('posCash').style.display = st === 'cash' ? '' : 'none'; $('posCard').style.display = st === 'card' ? '' : 'none';
     $('posChange').style.display = need ? '' : 'none'; $('posTrayRow').style.display = need ? '' : 'none'; $('posKeys').style.display = need ? '' : 'none';
-    // the register always computes the change, like a real one – counting it out of the drawer is the player's job
-    $('posRecv').textContent = c.card ? (c.pay?.kind === 'phone' ? 'mobilem' : 'kartou') : f(c.tendered);
+    // LCD
+    const last = this.rung[this.rung.length - 1];
+    $('posLast').textContent = ring ? (last ? `${MENU[last.type].label.toUpperCase()}${VARIANT_CS[last.v] ? ' ' + VARIANT_CS[last.v].toUpperCase() : ''}  ${f(itemPrice(last))}` : 'PŘIPRAVENO') : st === 'card' ? (ph0 ? 'PLATBA MOBILEM' : 'PLATBA KARTOU') : 'HOTOVĚ · ŠUPLÍK OTEVŘEN';
+    $('posScreenL').textContent = 'CELKEM'; $('posScreen').textContent = f(ring ? tot : c.price);
+    $('posRecvRow').style.display = ring ? 'none' : ''; $('posDueRow').style.display = st === 'cash' ? '' : 'none';
+    $('posRecv').textContent = c.card ? (ph0 ? 'mobilem' : 'kartou') : f(c.tendered);
     $('posDueL').textContent = c.keep ? 'DÝŠKO' : 'VRÁTIT';
-    $('posDue').textContent = c.card ? '–' : f(Math.max(0, due));
+    $('posDue').textContent = f(Math.max(0, due));
     $('posGiven').textContent = f(given);
     const left = Math.round((due - given) * 100) / 100;
     $('posLeftRow').style.display = this.settings.hints ? '' : 'none';
@@ -792,35 +836,19 @@ export class Game {
     { const d = new Date(); $('posClock').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
     $('posTray').innerHTML = this.tray.length ? this.tray.map((v, i) => v >= 5 ? `<button data-k="${i}" class="note n${v}">${v} €</button>` : `<button data-k="${i}" class="coin ${v >= 1 ? (v === 2 ? 'bi' : 'bi1') : v < .1 ? 'cu' : 'au'}">${v >= 1 ? v + '€' : Math.round(v * 100) + 'c'}</button>`).join('') : '<em>Klikni na peníze v šuplíku ↓</em>';
     $('posInsta').style.display = c.insta && !c.instaDone ? '' : 'none';
-    // card terminal mirror
-    const ph = this.cardStage === 2 ? 'ok' : this.cardStage ? this.termPh : '', ts = $('termScr');
-    $('term').className = 'term' + (ph ? ' p-' + ph : '');
-    const pm = c.pay || { kind: 'card', bank: 'Banka', a: '#1b4fd6', b: '#c2399c', ink: '#fff', net: 'VISA', num: '4821' }, isPh = pm.kind === 'phone';
-    if (this._payKey !== c){ this._payKey = c;
-      const cd = $('termCard'); cd.style.background = `linear-gradient(135deg,${pm.a},${pm.b})`; cd.style.color = pm.ink; cd.innerHTML = cardHTML(pm);
-      $('termPhone').className = 'pay-phone ' + (pm.os || 'ios'); }
-    $('termCard').style.display = isPh ? 'none' : ''; $('termPhone').style.display = isPh ? '' : 'none';
-    if (isPh){ const wl = pm.os === 'ios' ? ' Pay' : 'G Pay', mini = `<div class="pp-card" style="background:linear-gradient(135deg,${pm.a},${pm.b});color:${pm.ink}"><span>${pm.bank}</span><em>${netHTML(pm.net)}</em></div>`;
-      const pk = 'ph|' + ph; if (this._phKey !== pk){ this._phKey = pk;
-        $('termPhoneScr').innerHTML = `<div class="pp-isl"></div><div class="pp-wal">${pm.os === 'ios' ? 'Apple Pay' : '<b class="g">G</b> Pay'}</div>${mini}` +
-          (ph === 'read' ? (pm.os === 'ios' ? '<div class="pp-fid"></div><small>Face ID</small>' : '<div class="pp-fp"></div><small>Odemčeno</small>')
-          : ph === 'proc' || ph === 'ok' ? '<div class="pp-done">✓</div><small>Hotovo</small>'
-          : '<div class="pp-hold"></div><small>Podržte u čtečky</small>'); } }
-    [...$('termLed').children].forEach((l, i) => l.classList.toggle('on', ph === 'ok' || (ph === 'read' || ph === 'proc') && i < (ph === 'proc' ? 4 : 1)));
-    if (ph === 'read') [...$('termLed').children].forEach((l, i) => setTimeout(() => this.termPh === 'read' && l.classList.add('on'), i * 170));
-    const key = ph + '|' + c.price + '|' + (isPh ? pm.os : 'c');
-    if (this._termKey !== key){ this._termKey = key; ts.className = 'term-scr' + (ph === 'ok' ? ' ok' : '');
-      ts.innerHTML = ph === 'ok' ? `<div class="ok-ic">✓</div>SCHVÁLENO<small style="color:#8fe0a8">${f(c.price)}</small>`
-        : ph === 'proc' ? '<div class="spin"></div>Zpracování…<small>' + (isPh ? (pm.os === 'ios' ? 'Apple Pay' : 'Google Pay') + ' · ' + pm.net : 'Nevyjímejte kartu') + '</small>'
-        : ph === 'read' ? '<b>' + f(c.price) + '</b>' + (isPh ? 'Čtení telefonu…' : 'Čtení karty…') + '<div class="bar"><i></i></div>'
-        : ph ? `<b>${f(c.price)}</b><div class="nfc-w"><i></i><i></i><i></i></div>Přiložte kartu<small>nebo mobil</small>`
-        : 'Terminál připraven<small>Visa · Mastercard · Apple Pay · Google Pay</small>'; }
-    $('posTerm').style.display = c.card && !this.cardStage ? '' : 'none';
-    $('posCfm').textContent = c.card ? (this.cardStage === 2 ? '✔ Vytisknout účtenku' : (c.pay?.kind === 'phone' ? '⏳ Čeká se na mobil' : '⏳ Čeká se na kartu')) : c.keep ? '✔ Nechat si zbytek' : due > 0 ? '✔ Vydat drobné' : '✔ Hotovo';
-    $('posCfm').disabled = !!c.card && this.cardStage !== 2;
+    // 3D card terminal
+    const ph = this.cardStage === 2 ? 'ok' : this.cardStage ? this.termPh : '';
+    if (st === 'card'){ if (!this.t3d) try { this.t3d = new Term3D($('t3d')); } catch (e) { console.warn('term3d', e); }
+      this.t3d?.set(ph, c.price, c.pay || null); this.t3d?.start(); } else this.t3d?.stop();
+    // buttons
+    $('posStorno').style.display = ring ? '' : 'none'; $('posPayCash').style.display = ring ? '' : 'none'; $('posPayCard').style.display = ring ? '' : 'none';
+    $('posPayCash').disabled = $('posPayCard').disabled = !this.rung.length;
+    $('posStorno').disabled = !this.rung.length;
+    $('posCfm').style.display = ring ? 'none' : '';
+    $('posCfm').textContent = st === 'card' ? (this.cardStage === 2 ? '✔ Vytisknout účtenku' : (ph0 ? '⏳ Čeká se na mobil' : '⏳ Čeká se na kartu')) : c.keep ? '✔ Nechat si zbytek' : due > 0 ? '✔ Vydat drobné' : '✔ Hotovo';
+    $('posCfm').disabled = st === 'card' && this.cardStage !== 2;
     $('posClear').style.display = need ? '' : 'none';
-    $('posScreen').textContent = f(c.price); $('posScreenL').textContent = c.card ? (c.pay?.kind === 'phone' ? 'MOBILEM' : 'KARTOU') : 'K ZAPLACENÍ';
-    this.stall.setPosText?.(f(c.price), c.card ? (c.pay?.kind === 'phone' ? 'PLATBA MOBILEM' : 'PLATBA KARTOU') : 'K ZAPLACENÍ');
+    this.stall.setPosText?.(f(ring ? tot : c.price), ring ? 'MARKOVÁNÍ' : st === 'card' ? (ph0 ? 'PLATBA MOBILEM' : 'PLATBA KARTOU') : 'HOTOVĚ');
   }
   // Hoťák's pickup line → the customer reacts (crush always likes it, others 50/50, worse each time)
   flirt(c){
@@ -848,6 +876,7 @@ export class Game {
   }
   posConfirm(){
     const c = this.posC; if (!c) return;
+    if (this.posStage === 'ring') return this.posMsg('Nejdřív zvol HOTOVĚ nebo KARTOU', 'bad');
     if (c.insta && !c.instaDone) return this.posMsg('📸 Nejdřív odpověz na Instagram', 'bad');
     if (c.card && this.cardStage !== 2) return this.posMsg(this.cardStage ? '⏳ Zákazník ještě přikládá kartu…' : '💳 Nejdřív zadej částku do terminálu', 'bad');
     const due = Math.round((c.tendered - c.price) * 100), given = Math.round(this.trayTotal() * 100); let tip = c.posTip || 0, loss = 0;

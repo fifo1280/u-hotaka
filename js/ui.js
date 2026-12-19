@@ -163,7 +163,7 @@ const HOW = {
   pass: t => [['stall', 'Hotové jídlo <b>polož na pult</b> vpředu – zákazník si ho sám vezme.'], ['hand', 'Nebo dojdi přímo k zákazníkovi a zmáčkni <b>Podat</b>.']],
   cust: t => [['users', 'Zákazník stojí u pultu. Jeho objednávku vidíš na <b>lístku vpravo</b>.'], ['hand', (t ? 'Ťukni na něj nebo na lístku zmáčkni' : 'Podívej se na něj a zmáčkni <kbd>E</kbd>, nebo na lístku klikni na') + ' <b>Podat</b>.']],
   dawid: t => [['chef', 'Táta Dawid stojí <b>vpravo ve stánku</b>.'], ['chat', (t ? '<b>Ťukni na něj</b>' : 'Podívej se na něj a <b>klikni</b> nebo zmáčkni <kbd>T</kbd>') + ' – otevře se povídání. Vyber, co mu odpovíš, nebo mu napiš cokoli.']],
-  pay: t => [['register', 'Zákazník chce <b>zaplatit</b>. Na jeho lístku vpravo zmáčkni <b>Zaplatit</b>.'], ['coin', 'Na kase klikej na bankovky a mince, dokud ukazatel <b>Vracíš</b> není stejný jako <b>Máš vrátit</b>. Pak <b>Hotovo</b>.']],
+  pay: t => [['register', 'Zákazník chce <b>zaplatit</b>. Na jeho lístku vpravo zmáčkni <b>Zaplatit</b>.'], ['register', 'Na kase naklikej objednávku na tlačítkách zboží (co zákazník chce, je vlevo).'], ['coin', 'Pak <b>HOTOVĚ</b> (otevře šuplík, vrať drobné a <b>Vydat drobné</b>) nebo <b>KARTOU</b> (počkej, až terminál napíše SCHVÁLENO).']],
   idle: t => [['clock', 'Teď nikdo nečeká – <b>nikam nespěchej</b>.'], ['wand', 'Můžeš si předem připravit <b>těsto do lisu</b> a <b>zapnout fritézu</b>.'], ['chef', 'Nebo si <b>popovídej s tátou</b> či vyjdi dveřmi na náměstí.']],
 };
 
@@ -242,7 +242,7 @@ export class Helper {
     if (!this.coachOn && lvl !== 'off'){
       const w = g.customers.find(c => c.state === 'wait');
       if (w) this.tipOnce('firstCustomer', 'Přišel zákazník!', 'Co chce, vidíš na <b>lístku vpravo nahoře</b>. Panel vlevo ti vždy řekne <b>další krok</b> – a žlutá šipka ukáže, kam jít.', [{ label: 'Doveď mě', icon: 'nav', gold: true, run: () => this.go() }]);
-      else if (a?.pay) this.tipOnce('firstPay', 'Placení', 'Zmáčkni <b>Zaplatit</b> na lístku. Na kase klikej na peníze, dokud nevrátíš správně drobné.', [{ label: 'Otevřít kasu', icon: 'register', gold: true, run: () => this.go() }]);
+      else if (a?.pay) this.tipOnce('firstPay', 'Placení', 'Zmáčkni <b>Zaplatit</b> na lístku. Na kase naklikej objednávku a zvol <b>HOTOVĚ</b> nebo <b>KARTOU</b> podle toho, čím zákazník platí.', [{ label: 'Otevřít kasu', icon: 'register', gold: true, run: () => this.go() }]);
       else if (g.held && a?.howKey === 'pass') this.tipOnce('firstPass', 'Máš hotovo!', 'Hotové jídlo polož na <b>pult</b> vpředu nebo ho podej zákazníkovi.', [{ label: 'Doveď mě', icon: 'nav', gold: true, run: () => this.go() }]);
     }
     // off-screen guide arrow
@@ -329,7 +329,8 @@ const FAQ = [
   { q: 'Co mám dělat jako první?', tags: 'zacatek start', a: 'Sleduj panel <b>Teď udělej</b> vlevo nahoře – vždy ti řekne další krok. Žlutá šipka ukáže, kam jít, a tlačítko <b>Doveď mě</b> tě tam dovede.', act: ['Ukaž mi obrazovku', h => { h.closeCenter(); setTimeout(() => h.app.tour?.start(), 200); }] },
   { q: 'Jak udělám churros?', tags: 'recept lis fritéza', a: '1) Zapni fritézu. 2) Naplň lis těstem. 3) Toč pákou a v zelené ustřihni. 4) Vytáhni z fritézy v zelené. 5) Vysyp do cukru. 6) Dej do kornoutku a přidej dip.', act: ['Otevřít recepty', h => h.renderCenter('recipes')] },
   { q: 'Lis nejde / nic neteče', tags: 'lis testo', a: 'Lis potřebuje <b>těsto</b> (Naplnit) a <b>horký olej</b> ve fritéze (zapni ji a počkej na 180 °C). Pak toč pákou dokola – na PC myší, na mobilu prstem v kroužku vpravo.' },
-  { q: 'Jak vrátit drobné na kase?', tags: 'kasa platit penize drobne', a: 'Klikej na bankovky a mince v šuplíku. Nahoře vidíš <b>Máš vrátit</b> a <b>Vracíš</b> – až jsou stejné, zmáčkni <b>Hotovo</b>. Omylem přidanou minci vrátíš kliknutím na ni v řádku.' },
+  { q: 'Jak funguje kasa?', tags: 'kasa platit markovat karta terminal', a: 'Naklikej na tlačítkách zboží všechno, co je v objednávce zákazníka (odškrtává se to). Omyl smažeš tlačítkem <b>Storno</b>. Pak zvol <b>HOTOVĚ</b>, nebo <b>KARTOU</b>, podle toho, co zákazník drží v ruce. Kartou se otevře terminál a stačí počkat na SCHVÁLENO.' },
+  { q: 'Jak vrátit drobné na kase?', tags: 'kasa platit penize drobne', a: 'Po stisku <b>HOTOVĚ</b> se otevře šuplík. Klikej na bankovky a mince. Nahoře vidíš <b>Máš vrátit</b> a <b>Vracíš</b> – až jsou stejné, zmáčkni <b>Hotovo</b>. Omylem přidanou minci vrátíš kliknutím na ni v řádku.' },
   { q: 'Zákazník odešel naštvaný', tags: 'zakaznik trpelivost', a: 'Každý zákazník má trpělivost (zelený proužek na lístku). Když dojde, odejde. Vyplatí se nejdřív obsloužit toho, komu proužek dochází.' },
   { q: 'Jak vyjdu ze stánku na náměstí?', tags: 'dvere venku', a: 'Dveře jsou <b>vlevo</b> ve stánku. Podívej se na ně a zmáčkni Použít.' },
   { q: 'Kde je táta a co umí?', tags: 'tata dawid', a: 'Táta Dawid stojí vpravo ve stánku. Když se na něj podíváš, můžeš mu říct, ať vaří s tebou, nebo ať doplní vitrínu.' },
