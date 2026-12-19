@@ -297,7 +297,7 @@ export class Helper {
           ${row('view', '', 'Pravá strana', 'Táhni prstem = rozhlížení')}
           ${row('target', '', 'Ťuknutí na stroj', 'Hoťák k němu sám dojde')}
           ${row('hand', '', 'Žluté tlačítko', 'Použít. U nalévání ho drž.')}
-          ${row('chat', '', 'Bublina', 'Popovídat si se zákazníkem')}
+          ${row('chat', '', 'Bublina', 'Promluvit si s tátou')}
           ${row('refresh', '', 'Lis', 'Krouž prstem v kroužku vpravo')}
           ${row('help', '', 'Otazník nahoře', 'Tahle nápověda')}
           ${row('pause', '', 'Pauza', 'Nastavení a odchod do menu')}</div>` :
@@ -306,7 +306,7 @@ export class Helper {
           ${row('mouse', '', 'Myš', 'Rozhlížení – nejdřív klikni do scény')}
           ${row('', '<kbd>E</kbd>', 'Použít', 'Nebo levé tlačítko. U nalévání drž.')}
           ${row('', '<kbd>1</kbd>–<kbd>7</kbd>', 'Další volby', 'Dip, poleva, …')}
-          ${row('', '<kbd>T</kbd>', 'Mluvit', 'Popovídat si se zákazníkem')}
+          ${row('', '<kbd>T</kbd>', 'Mluvit', 'Promluvit si s tátou')}
           ${row('', '<kbd>X</kbd>', 'Vyhodit', 'Zahodí věc z ruky')}
           ${row('', '<kbd>H</kbd>', 'Nápověda', 'Tohle okno')}
           ${row('', '<kbd>R</kbd>', 'Recepty', '')}
@@ -331,7 +331,6 @@ const FAQ = [
   { q: 'Lis nejde / nic neteče', tags: 'lis testo', a: 'Lis potřebuje <b>těsto</b> (Naplnit) a <b>horký olej</b> ve fritéze (zapni ji a počkej na 180 °C). Pak toč pákou dokola – na PC myší, na mobilu prstem v kroužku vpravo.' },
   { q: 'Jak vrátit drobné na kase?', tags: 'kasa platit penize drobne', a: 'Klikej na bankovky a mince v šuplíku. Nahoře vidíš <b>Máš vrátit</b> a <b>Vracíš</b> – až jsou stejné, zmáčkni <b>Hotovo</b>. Omylem přidanou minci vrátíš kliknutím na ni v řádku.' },
   { q: 'Zákazník odešel naštvaný', tags: 'zakaznik trpelivost', a: 'Každý zákazník má trpělivost (zelený proužek na lístku). Když dojde, odejde. Vyplatí se nejdřív obsloužit toho, komu proužek dochází.' },
-  { q: 'Jak si popovídám se zákazníkem?', tags: 'chat mluvit', a: 'Podívej se na něj a zmáčkni <kbd>T</kbd>, na mobilu bublinu vedle tlačítka Použít, nebo klikni na bublinu na jeho lístku. Můžeš psát cokoli.' },
   { q: 'Jak vyjdu ze stánku na náměstí?', tags: 'dvere venku', a: 'Dveře jsou <b>vlevo</b> ve stánku. Podívej se na ně a zmáčkni Použít.' },
   { q: 'Kde je táta a co umí?', tags: 'tata dawid', a: 'Táta Dawid stojí vpravo ve stánku. Když se na něj podíváš, můžeš mu říct, ať vaří s tebou, nebo ať doplní vitrínu.' },
   { q: 'Hra se seká', tags: 'lag fps pomale grafika', a: 'Otevři <b>Nastavení → Grafika</b> a zmáčkni <b>Vybrat za mě</b>, nebo vyber nižší možnost (třeba Vyvážená nebo Nízká).', act: ['Otevřít nastavení grafiky', h => { h.closeCenter(); h.app.hooks.openSettings?.('gfx'); }] },

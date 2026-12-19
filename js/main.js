@@ -72,7 +72,7 @@ const fpSun = new THREE.DirectionalLight('#ffe2b8', 1.6); fpSun.position.set(-.5
 const gfx = app.gfx = createGfx({ renderer, scene, camera, fpScene, fpCamera });
 const bloom = gfx.bloom;
 
-let snow = null, dynScale = 1;
+let snow = null, dynScale = 1, pendingPR = false, slowN = 0, fastN = 0;
 const PR_CAP = { potato: .6, low: .9, medium: 1.5, high: 2, ultra: 2.5, extreme: 3, rt: 3, custom: 3 };
 // v10 perf: the 'Vysoká' preset no longer supersamples above the screen's own resolution – MSAA already smooths the edges,
 // and 1.5× on a normal (100 %) monitor meant 2.25× more pixels to shade for a barely visible difference.
@@ -101,7 +101,7 @@ function resize(){
   camera.aspect = w / h; camera.fov = Math.min(100, app.settings.fov * (w / h < 1 ? 1.35 : 1)); camera.updateProjectionMatrix();
   fpCamera.aspect = camera.aspect; fpCamera.fov = camera.fov; fpCamera.updateProjectionMatrix();
 }
-addEventListener('resize', resize);
+addEventListener('resize', () => { pendingPR = true; });   // v10.2.1: applied in the frame loop, right before rendering (no blank frame)
 
 // ---------- world ----------
 app.solids = [];
@@ -308,7 +308,7 @@ document.addEventListener('pointerlockchange', () => {
 });
 canvas.addEventListener('pointerdown', e => {
   Audio.init(); Audio.resume();
-  if (e.pointerType !== 'touch' && e.button !== 0){ e.preventDefault(); if (e.button === 2 && inGame() && locked()){ const c = nearestCustomer(); if (c) game.openChat(c); else if (game.held) game.trash(); else app.toast('Pravé tlačítko: popovídat si se zákazníkem / vyhodit věc z ruky'); } return; }   // pravé tlačítko = popovídat (nebo vyhodit věc z ruky)
+  if (e.pointerType !== 'touch' && e.button !== 0){ e.preventDefault(); if (e.button === 2 && inGame() && locked()){ if (game.held) game.trash(); else app.toast('Pravé tlačítko: vyhodit věc z ruky'); } return; }   // pravé tlačítko = popovídat (nebo vyhodit věc z ruky)
   const touch = e.pointerType === 'touch';
   if (!touch && inGame()){ if (!locked()){ lockPtr(); return; } e.preventDefault(); game.usePrimary(); return; }
   if (inGame() && touch && joyId == null && e.clientX < innerWidth * .45){
@@ -380,7 +380,7 @@ addEventListener('blur', () => { player?.keys.clear(); game?.releaseHold(); });
 $('mUse').addEventListener('pointerdown', e => { e.preventDefault(); Audio.resume(); game.usePrimary(); });
 for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('mUse').addEventListener(ev, () => game.releaseHold());
 // T / 💬: talk to dad when looking at him (or when nobody is waiting), otherwise to the nearest customer
-function talk(){ const c = game.target?.kind === 'dawid' ? null : nearestCustomer(); if (c) game.openChat(c); else game.dadTalk.open(); }
+function talk(){ if (game.target?.kind === 'dawid' || !nearestCustomer()) game.dadTalk.open(); }   // v10.2.1: no chatting with customers any more
 $('mTalk').onclick = talk;
 
 // ---------- HUD helpers ----------
@@ -665,6 +665,7 @@ function loop(){
   if (renderer.shadowMap.enabled && (frameN++ % 3) === 0) renderer.shadowMap.needsUpdate = true;
   if ((frameN & 7) === 0){ document.body.classList.toggle('in-game', app.view === 'game'); syncLockHint(); }
   helper.update(dt, camera);
+  if (pendingPR){ pendingPR = false; applyPR(); }   // v10.2.1: resize right before rendering – resizing after it showed one blank frame (the flicker)
   gfx.render(t, !!player?.fp?.group.visible);
   fpsN++; fpsT += raw; if (fpsT > .5){ $('fps').textContent = Math.round(fpsN / fpsT) + ' fps · ' + renderer.getPixelRatio().toFixed(2) + '×'; fpsN = 0; fpsT = 0; }
   // dynamic resolution: keep the game smooth on weaker devices
@@ -672,9 +673,11 @@ function loop(){
     perfT += raw; perfN++;
     if (perfT > 1.5){
       const fps = perfN / perfT; perfT = 0; perfN = 0;
+      // hysteresis: go down after 2 slow windows, up only after 4 fast ones, then wait – no more ping-pong every 1.5 s
+      slowN = fps < 45 ? slowN + 1 : 0; fastN = fps > 58 ? fastN + 1 : 0;
       if (settle > 0) settle--;
-      else if (fps < 48 && dynScale > .6){ dynScale = Math.max(.6, dynScale - (fps < 28 ? .2 : .1)); applyPR(); }
-      else if (fps > 57 && dynScale < 1){ dynScale = Math.min(1, dynScale + .05); applyPR(); }
+      else if (slowN >= 2 && dynScale > .6){ dynScale = Math.max(.6, dynScale - (fps < 28 ? .2 : .1)); pendingPR = true; settle = 2; slowN = fastN = 0; }
+      else if (fastN >= 4 && dynScale < 1){ dynScale = Math.min(1, dynScale + .1); pendingPR = true; settle = 3; slowN = fastN = 0; }
     }
   }
 }

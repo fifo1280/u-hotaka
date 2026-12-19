@@ -2,6 +2,14 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.2.1
+- **Hra už nebliká**: automatické snižování rozlišení měnilo velikost obrazu až po vykreslení, takže se na jeden snímek ukázala prázdná obrazovka. Teď se mění těsně před vykreslením a jen tehdy, když je hra pomalá několik sekund v kuse (žádné přeskakování sem a tam). Stejně se řeší i otočení telefonu a schování lišty prohlížeče
+- **Povídání se zákazníky zrušeno**: žádné okno chatu, tlačítko 💬 u objednávek ani „Vynadat“. Úkoly „popovídej si se zákazníkem“ zmizely z příběhu. Klávesa T a bublina na mobilu teď slouží jen pro rozhovor s tátou
+- **Menší zprávy**: titulky toho, co říkají zákazníci, jsou zhruba o třetinu menší, užší a mají nejvýš dva řádky
+- **Šály**: šála je teď opravdová rolka kolem krku (otevřená nahoře, bez placky přes krk) a oba cípy přiléhají k bundě podle jejího tvaru. Logo na hrudi se přesune na druhou stranu, aby neprosvítalo šálou
+- **Afro** už nepřekrývá obličej, obepíná hlavu kolem
+- **Vlasy**: dlouhé vlasy a mikádo mají jednotlivé prameny, všechny vlasy mají lesk po délce pramenů a jemnější texturu. Zmizely hrbolky, které vypadaly jako tečky
+
 ## v10.2 – 200+ kusů oblečení, bez teček a prolínání
 - **Pryč s náhodnými tečkami**: postavy s fotkou obličeje už nemají pod fotkou vymodelovaný nos, oči a pusu, které skrz ni prosvítaly jako tečky. Zmizel i barevný šum na oblečení, vlasech a vousech a kudrny mají jednu barvu
 - **Nic se neprolíná**: šála se obtáčí kolem krku přesně podle límce nebo bundy pod ní a cípy visí před bundou (i před prošívanou). Sluchátka se schovají pod šálu, vlasy nelezou skrz čepice, pánev kalhot nevyčuhuje pod bundou

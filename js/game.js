@@ -331,9 +331,7 @@ export class Game {
         add('↔ Protinabídka: sleva 0,50 €', () => this.haggleAnswer(c, .5));
         add('✋ Žádná sleva', () => this.haggleAnswer(c, 0));
       }
-      add('💬 Popovídat si', () => this.openChat(c));
       if (c.state !== 'leaving') add('😏 Balicí hláška', () => this.flirt(c));
-      add('🤬 Vynadat', () => { this.chatWith = c; const [t, tr] = pick(PLAYER.insult); this.playerSay(t, tr, true).finally(() => { if (this.chatWith === c && $('chat').classList.contains('hidden')) this.chatWith = null; }); });
       return { o, info };
     }
     const k = t.key;
@@ -899,7 +897,7 @@ export class Game {
       const d = document.createElement('div'); d.className = 'order' + (c.special || c.rare ? ' special' : ''); d.dataset.id = c.id;
       d.innerHTML = `<div class="who"><span>${FLAGS[c.lang]} ${esc(c.name)}</span><span>${c.rare ? c.rare.emoji : c.kind === 'rude' ? '😠' : c.special ? '⭐' : ''}</span></div>` +
         c.order.map((o, i) => `<div class="item${c.got[i] ? ' got' : ''}">${MENU[o.type].icon} ${itemLabel(o)}</div>`).join('') +
-        `<div class="pat"><i></i></div>` + (c.state === 'wait' ? '<div class="obtns"><button class="serve">✋ Podat</button><button class="talk">💬</button></div>' : c.state === 'topay' ? '<div class="obtns"><button class="serve pay">💶 Zaplatit</button><button class="talk">💬</button></div>' : '<div class="ordering">objednává…</div>');
+        `<div class="pat"><i></i></div>` + (c.state === 'wait' ? '<div class="obtns"><button class="serve">✋ Podat</button></div>' : c.state === 'topay' ? '<div class="obtns"><button class="serve pay">💶 Zaplatit</button><button class="talk">💬</button></div>' : '<div class="ordering">objednává…</div>');
       d.querySelector('.serve')?.addEventListener('click', e => { e.stopPropagation(); c.state === 'topay' ? this.openPOS(c) : this.serve(c); });
       d.querySelector('.talk')?.addEventListener('click', e => { e.stopPropagation(); this.openChat(c); });
       box.appendChild(d);
@@ -917,6 +915,7 @@ export class Game {
 
   // ---------- chat ----------
   openChat(c){
+    return;   // v10.2.1: chatting with customers removed (their lines still show as subtitles)
     if (!c || c.state === 'leaving' || c.state === 'walkin') return;
     this.chatWith = c; c.chatted = true; this.app.uiOpen?.(); $('chat').classList.remove('hidden'); $('chatWho').textContent = `${FLAGS[c.lang]} ${c.name}`;
     $('chatLog').innerHTML = ''; this.chatLog(`Objednávka: ${c.order.map(itemLabel).join(' + ')}`, null, false, true);
