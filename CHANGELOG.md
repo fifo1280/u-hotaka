@@ -2,6 +2,10 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.0.2
+- **Nový vzhled pokladny**: tmavá aplikace jako na opravdové kase – horní lišta s logem, zákazníkem a časem, přehled účtu a displej *K zaplacení / Přijato / Vrátit*
+- **Kasa vždycky ukáže, kolik vrátit** (i na iPhonu a s vypnutou nápovědou) – drobné z šuplíku ale pořád musíš odpočítat sám; s nápovědou navíc vidíš, kolik ještě zbývá
+
 ## v10.0.1
 - **Písmo s českou diakritikou**: nadpisy, cedule a menu používají písmo Nunito, které má všechny české znaky (ě, č, ř, ů, ť, ď, ň…). Dřívější písmo Fredoka háčky nemělo, takže se písmena s háčkem zobrazovala jiným písmem.
 
