@@ -37,6 +37,7 @@ function makeAtlas(){
   return t;
 }
 let ATLAS = null;
+export const FAB = { suiting: 110, fleece: 102, rib: 112, knitRib: 112, ripstop: 104, satin: 111, herring: 114 };
 export const LOGOS = { wool: 20, cotton: 21, fleece: 22, cord: 23, rubber: 24, denim: 17, nylon: 18, fur: 19, knit: 16, hair: 13, linen: 14, leather: 15, white: 0, tick: 1, tickB: 2, peak: 3, arktis: 4, drip: 5, gorlitz: 6, hotak: 7, polska: 8, snow: 9, snowB: 10, bars: 11, barsB: 12 };
 const tileUV = i => { const c = i % TILE, r = Math.floor(i / TILE); return [c / TILE, 1 - (r + 1) / TILE, (c + 1) / TILE, 1 - r / TILE]; };
 const WHITE_UV = (() => { const [u0, v0, u1, v1] = tileUV(0); return [(u0 + u1) / 2, (v0 + v1) / 2]; })();
@@ -47,11 +48,29 @@ function blobMat(){
     BLOB = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); }
   return BLOB;
 }
-// ---------- photo faces (assets/tex/faces.webp, 91 real faces) ----------
+// ---------- photo faces (assets/tex/faces.webp, 189 faces: 104 photos + 85 generated) ----------
 export const FACE = { data: null, tex: null, mat: null };
-export async function loadFaces(){
+// ---------- v10.1 fabric detail: 16 tileable 256px fabrics (R = weave/albedo, G = height) as one texture array ----------
+// every clothing piece gets its own metric UVs (repeats around the body instead of one stretched 128px tile)
+export const FABRIC = { tex: { value: null } };
+// id: denim, cord, fleece, melton, ripstop, knit, jersey, leather, fur, canvas, suiting, satin, rib, rubber, herringbone, hair
+const FAB_T = [.2, .25, .3, .3, .07, .12, .15, .15, .22, .15, .2, .4, .1, .1, .2, .12];   // metres covered by one tile
+const FAB_K = [.6, .55, .45, .5, .4, .65, .35, .4, .7, .45, .35, .25, .6, .25, .6, .55];    // how strongly the weave shows
+const TILE_FAB = { 13: 15, 14: 9, 15: 7, 16: 5, 17: 0, 18: 4, 19: 8, 20: 3, 21: 6, 22: 2, 23: 1, 24: 13 };
+async function loadFabrics(){
   try {
-    const [data, img] = await Promise.all([fetch('assets/tex/faces.json').then(r => r.json()), new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = 'assets/tex/faces.webp?v=2'; })]);
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = 'assets/tex/fabrics.webp?v=1'; });
+    const S = img.width, n = Math.round(img.height / S), c = document.createElement('canvas'); c.width = S; c.height = S * n;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+    const t = new THREE.DataArrayTexture(new Uint8Array(g.getImageData(0, 0, S, S * n).data.buffer), S, S, n);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+    FABRIC.tex.value = t;
+  } catch (e){ console.warn('fabrics unavailable', e); }
+}
+export async function loadFaces(){
+  loadFabrics();
+  try {
+    const [data, img] = await Promise.all([fetch('assets/tex/faces.json?v=3').then(r => r.json()), new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = 'assets/tex/faces.webp?v=3'; })]);
     const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; FACE.tex = t; FACE.data = data; FROWS = Math.round(img.height / 160);
     FACE.mat = new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: .72, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   } catch (e){ console.warn('faces unavailable', e); }
@@ -90,7 +109,31 @@ export function applyPhoto(L, k = null){
 
 let SHARED_MAT = null;
 export function charMaterial(){
-  if (!SHARED_MAT){ ATLAS = ATLAS || makeAtlas(); SHARED_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, map: ATLAS, alphaTest: .5, roughness: .82, metalness: 0 }); }
+  if (!SHARED_MAT){ ATLAS = ATLAS || makeAtlas(); SHARED_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, map: ATLAS, alphaTest: .5, roughness: .82, metalness: 0 });
+    const arr = a => `float[16](${a.map(v => v.toFixed(3)).join(',')})`;
+    SHARED_MAT.onBeforeCompile = sh => {
+      sh.uniforms.fabTex = FABRIC.tex;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 fabUV;\nvarying vec3 vFab;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvFab = fabUV;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+uniform highp sampler2DArray fabTex; varying vec3 vFab; vec2 fabDH = vec2(0.);
+const float FAB_K[16] = ${arr(FAB_K)};`).replace('#include <map_fragment>', `#include <map_fragment>
+if (vFab.z > .5){
+  float fid = vFab.z - 1.; int ii = int(fid + .5); vec2 fu = vFab.xy;
+  vec4 ft = texture(fabTex, vec3(fu, fid)); float k = FAB_K[ii];
+  diffuseColor.rgb *= clamp(1. + (ft.r - .5) * 2. * k, 0., 2.);
+  vec2 ddx = dFdx(fu), ddy = dFdy(fu);
+  float fall = 1. - smoothstep(.15, .5, max(length(ddx), length(ddy)) * 16.);   // fade the bump out where the weave is sub-pixel
+  fabDH = vec2(texture(fabTex, vec3(fu + ddx, fid)).g - ft.g, texture(fabTex, vec3(fu + ddy, fid)).g - ft.g) * k * 2.2 * fall;
+}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+if (vFab.z > .5){
+  vec3 vSigmaX = normalize(dFdx(-vViewPosition)), vSigmaY = normalize(dFdy(-vViewPosition)), vN = normal;
+  vec3 R1 = cross(vSigmaY, vN), R2 = cross(vN, vSigmaX); float fDet = dot(vSigmaX, R1) * faceDirection;
+  vec3 vGrad = sign(fDet) * (fabDH.x * R1 + fabDH.y * R2);
+  normal = normalize(abs(fDet) * vN - vGrad);
+}`);
+    };
+    SHARED_MAT.customProgramCacheKey = () => 'fab1';
+  }
   return SHARED_MAT;
 }
 
@@ -117,6 +160,23 @@ export const LOD_CFG = { near: 64, out: 49, half: 576 };   // squared distances;
 const tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler();
 const TF = (p = V(), r = [0, 0, 0], s = V(1, 1, 1)) => new THREE.Matrix4().compose(p, tmpQ.setFromEuler(tmpE.set(r[0], r[1], r[2])), s);
 
+// metric fabric UVs in tile units: wrapped shapes repeat a whole number of times around (no seam),
+// along their height by real metres; flat pieces get a box projection by their normal
+const WRAP = new Set(['LatheGeometry', 'SphereGeometry', 'CylinderGeometry', 'CapsuleGeometry', 'TorusGeometry', 'ConeGeometry']);
+function fabUVs(g, uv0, fab, fa){
+  const p = g.attributes.position, nr = g.attributes.normal, n = p.count, T = FAB_T[fab];
+  if (WRAP.has(g.type)){
+    let cx = 0, cz = 0, y0 = 1e9, y1 = -1e9, x0 = 1e9, x1 = -1e9;
+    for (let i = 0; i < n; i++){ cx += p.getX(i); cz += p.getZ(i); y0 = Math.min(y0, p.getY(i)); y1 = Math.max(y1, p.getY(i)); x0 = Math.min(x0, p.getX(i)); x1 = Math.max(x1, p.getX(i)); }
+    cx /= n; cz /= n; let R = 0; for (let i = 0; i < n; i++) R += Math.hypot(p.getX(i) - cx, p.getZ(i) - cz); R /= n;
+    const reps = Math.max(1, Math.round(2 * Math.PI * R / T)), tall = y1 - y0 > (x1 - x0) * .5;
+    for (let i = 0; i < n; i++){ fa[i * 3] = uv0[i * 2] * reps; fa[i * 3 + 1] = tall ? p.getY(i) / T : uv0[i * 2 + 1] * Math.PI * R / T; fa[i * 3 + 2] = fab + 1; }
+  } else for (let i = 0; i < n; i++){
+    const ax = Math.abs(nr.getX(i)), ay = Math.abs(nr.getY(i)), az = Math.abs(nr.getZ(i)), x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const [u, v] = ay > ax && ay > az ? [x, z] : ax > az ? [z, y] : [x, y];
+    fa[i * 3] = u / T; fa[i * 3 + 1] = v / T; fa[i * 3 + 2] = fab + 1;
+  }
+}
 class Builder {
   constructor(){ this.list = []; }
   // bone: index or fn(x,y,z) → [[bone, w], ...]; o: { tile, jit, deform(v) }
@@ -132,11 +192,16 @@ class Builder {
     const n = g.attributes.position.count;
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
     const uv = g.attributes.uv;
-    const tile = o.tile ?? this.defTile;
+    let tile = o.tile ?? this.defTile;
+    const fab = tile == null ? -1 : tile >= 100 ? tile - 100 : TILE_FAB[tile] ?? -1;
+    const fa = new Float32Array(n * 3), uv0 = fab >= 0 ? uv.array.slice() : null;
+    if (fab >= 0) tile = null;
     if (tile != null){ const [u0, v0, u1, v1] = tileUV(tile); for (let i = 0; i < n; i++) uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0)); }
     else for (let i = 0; i < n; i++) uv.setXY(i, WHITE_UV[0], WHITE_UV[1]);
     if (o.deform){ const p = g.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < n; i++){ v.fromBufferAttribute(p, i); o.deform(v, i); p.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); }
     if (m) g.applyMatrix4(m);
+    if (fab >= 0) fabUVs(g, uv0, fab, fa);
+    g.setAttribute('fabUV', new THREE.BufferAttribute(fa, 3));
     const col = new THREE.Color(color), ca = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), p = g.attributes.position;
     for (let i = 0; i < n; i++){
       const j = o.jit ? 1 + (Math.random() - .5) * o.jit : 1;
@@ -214,6 +279,7 @@ function randomLook0(o = {}){
     headphones: (age === 'teen' || age === 'adult') && chance(.15),
     lipstick: female && age !== 'child' && chance(.45) ? pick(['#b02838', '#c4566a', '#8a2a3a']) : null,
     freckles: chance(.15),
+    herring: chance(.4),
   };
 }
 
@@ -257,7 +323,7 @@ function buildPerson(L, o = {}){
     const jog = L.pants.type === 'joggers';
     const prof = [[.0, 1.0], [.092, .985], [.088, .9], [.076, .7], [.062, .54], [.06, .48], [.062, .38], [jog ? .046 : .054, .16], [jog ? .05 : .056, .1], [jog ? .05 : .056, .08], [.0, .079]];
     const g = lathe(prof.map(([r, y]) => [r * Math.min(1.15, W), y]), 1, 1, 16); g.translate(x, 0, 0);
-    B.add(g, legCol, legW(side), null, { jit: .04, tile: L.pants.type === 'jeans' ? LOGOS.denim : L.pants.type === 'trousers' && L.pants.cord ? LOGOS.cord : undefined });
+    B.add(g, legCol, legW(side), null, { jit: .04, tile: L.pants.type === 'jeans' ? LOGOS.denim : L.pants.type === 'trousers' ? (L.pants.cord ? LOGOS.cord : FAB.suiting) : L.pants.type === 'joggers' ? FAB.fleece : skirt ? FAB.rib : undefined });
     if (L.femboy && skirt){ const sw = Math.min(1.15, W); B.add(lathe([[.0, .565], [.067 * sw, .565], [.071 * sw, .62], [.0, .62]], 1, 1, 14).translate(x, 0, 0), skin, legW(side)); for (const y of [.53, .55]) B.add(G.tor, L.femboy.stripe || '#f28ab0', legW(side), TF(V(x, y, 0), [Math.PI / 2, 0, 0], V(.066 * sw, .066 * sw, .03))); }
     if (L.pants.stripe && !skirt) B.add(G.box, '#f2f2f2', legW(side), TF(V(x + sx * .07 * Math.min(1.15, W), .55, 0), [0, 0, 0], V(.006, .8, .02)));
   }
@@ -293,7 +359,7 @@ function buildPerson(L, o = {}){
     const h = ss(1.1, 1.0, y), c = ss(1.18, 1.32, y), n = ss(1.45, 1.52, y);
     return [[BI.hips, h], [BI.spine, Math.max(0, 1 - h - c)], [BI.chest, c * (1 - n)], [BI.neck, c * n]];
   };
-  const clothTile = puffy || top.type === 'parka' || top.type === 'ski' ? LOGOS.nylon : top.type === 'bomber' && top.color === '#1c2638' ? LOGOS.denim : top.type === 'coat' || top.type === 'wool' ? LOGOS.wool : top.type === 'hoodie' ? LOGOS.cotton : top.type === 'track' ? LOGOS.fleece : undefined;
+  const clothTile = top.type === 'coat' && L.herring ? FAB.herring : top.type === 'vest' ? FAB.ripstop : top.type === 'bomber' && top.color !== '#1c2638' ? FAB.satin : puffy || top.type === 'parka' || top.type === 'ski' ? LOGOS.nylon : top.type === 'bomber' && top.color === '#1c2638' ? LOGOS.denim : top.type === 'coat' || top.type === 'wool' ? LOGOS.wool : top.type === 'hoodie' ? LOGOS.cotton : top.type === 'track' ? LOGOS.fleece : undefined;
   const bulk = puffy ? .028 : top.type === 'parka' || top.type === 'coat' || top.type === 'wool' ? .012 : 0;
   const waist = F ? .138 : .152, chest = F ? .168 : .18;
   const prof = [[0, hem - .005], [.168 + bulk + (hem < .9 ? .02 : 0), hem]];
@@ -361,7 +427,7 @@ function buildPerson(L, o = {}){
     const pb = puffy ? .018 : top.type === 'parka' ? .01 : 0;
     const ap = [[0, 1.45], [.04 + pb, 1.448], [.056 + pb, 1.432], [.062 + pb, 1.395], [.056 + pb, 1.3], [.05 + pb, 1.15], [.047 + pb, 1.1], [.043 + pb, .98], [.043 + pb, .935], [.0, .93]];
     const g = lathe(puffy ? quilt(ap, .009, .1) : ap, 1, .95, 14);
-    g.translate(x, 0, 0); B.add(g, sl, aw, null, { jit: .03, tile: top.type === 'vest' ? undefined : clothTile });
+    g.translate(x, 0, 0); B.add(g, sl, aw, null, { jit: .03, tile: top.type === 'vest' ? FAB.knitRib : clothTile });
     if (top.type === 'track' || top.brand === 'bars') B.add(G.box, tc2 === tc ? '#f2f2f2' : tc2, aw, TF(V(x + sx * (.062 + pb), 1.18, 0), [0, 0, sx * -.04], V(.006, .5, .025)));
     B.add(G.cyl, shade(tc, top.type === 'coat' || top.type === 'wool' ? .85 : .7), f, TF(V(x, .94, 0), [0, 0, 0], V(.047 + pb, .03, .045 + pb)));
     if (top.type === 'parka' && top.fur) B.add(G.tor, '#d8ccb4', f, TF(V(x, .94, 0), [Math.PI / 2, 0, 0], V(.05, .05, .1)), { jit: .2 });

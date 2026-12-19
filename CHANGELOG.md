@@ -2,6 +2,13 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.1 – nové tváře a látky
+- **85 nových obličejů** pro náhodné zákazníky a chodce (dospělí, senioři i teenageři, různé barvy pleti a vlasů, někteří v kulichu) – dohromady teď hra míchá 183 různých tváří s náhodným oblečením
+- **Nové textury oblečení**: 16 ručně generovaných látek – džínovina, manšestr, fleece, vlněné sukno, rybí kost, prošívaný nylon, pletenina, žebrování, bavlna, satén, kůže, kožešina, plátno, oblekovka, guma a vlasy
+- **Lepší mapování**: látka se opakuje kolem těla ve skutečné velikosti (dřív byl jeden malý obrázek roztažený přes celou bundu) a má i plastickou strukturu, takže pletené čepice a šály vypadají opravdu pletené
+- Vesty, bombery, tepláky, sukně a obyčejné kalhoty mají vlastní látku; kabáty jsou buď sukno, nebo rybí kost
+- Parta (Calin, Ben, Bryce, Ace), Hoťák, táta a jejich obličeje zůstávají beze změny
+
 ## v10.0.3
 - **Nový platební terminál**: tlačítka, kontrolky a logo HOŤÁK PAY
 - **Animace platby kartou**: zákazník přiloží kartu k terminálu, rozsvítí se kontrolky, terminál pípne, chvíli se točí „Zpracování…“ a pak naskočí **SCHVÁLENO**
