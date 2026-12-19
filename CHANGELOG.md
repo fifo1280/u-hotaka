@@ -16,6 +16,15 @@ Kompletní historie hry. Nejnovější verze nahoře.
 - Srozumitelné nastavení: velké karty s popisem „pro koho to je“, tlačítko **Vybrat za mě** a technické věci schované v „Pokročilé“. Každá volba má vysvětlení obyčejnými slovy.
 - Předčítání hlasem (TTS) je pryč.
 
+## Nové hlášky (1100+)
+- Přes 1100 nových hlášek, takže se jen tak neopakují. Zákazníci mají nové věty pro objednávku, pozdrav, čekání, díky, chválu, stížnosti, smlouvání, odchod i povídání. Všechno ve čtyřech jazycích (němčina, polština, čeština, angličtina) s českým překladem.
+- Instagram: nové otázky zákazníků, nové odpovědi Hoťáka (@u_hotaka i odmítnutí) a nové reakce zákazníků.
+- Balení: nové „crush“ otázky na Hoťákovu Instu, nové odpovědi Hoťáka a reakce.
+- Nové tlačítko 😏 Balicí hláška u zákazníka: Hoťák řekne jednu ze 76 slušných balicích hlášek a zákazník zareaguje (crush je vždycky nadšený, ostatní podle nálady, a každý další pokus funguje hůř). Mužům Hoťák neříká hlášky v ženském rodě.
+- Táta Dawid má 90+ nových komentářů (pochvala, spálené, syrové, pomalé, kasa, povídání, „casanova“ reakce).
+- Offline povídání bez AI zná víc odpovědí a nová témata: jméno, dárky, jak chutná, pozdrav.
+- Hlášky se neopakují hned po sobě (posledních pár se přeskakuje).
+
 ## v8.3.5
 - Tabule s menu už nelevitují. Každá stojí na dřevěném stojanu (dvě nohy, patky a příčka).
 

@@ -1,4 +1,6 @@
 // Phrase banks (de / pl / cs / en) with Czech translation + item naming
+import { EXTRA, HOTAK, forGender, DAWID_EXTRA, OFFLINE_EXTRA, OFFLINE_EXTRA_INTENTS } from './hlasky.js';
+export { EXTRA, HOTAK, forGender };
 export const FLAGS = { de: '🇩🇪', pl: '🇵🇱', cs: '🇨🇿', en: '🇬🇧' };
 export const LANG_NAMES = { de: 'Deutsch', pl: 'Polski', cs: 'Čeština', en: 'English' };
 
@@ -134,8 +136,18 @@ const RUDE_TR = { de: ['Pět eur?! Za smažené těsto? Vydřiduši!', 'Nešlo b
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const fill = (s, x) => s.replace('{X}', cap(x)).replace('{x}', x);
 
+// extra lines from hlasky.js: cs = plain string, others = [original, czech]
+const xpair = e => typeof e === 'string' ? [e, e] : e;
+const recent = {}; // avoid repeating the last few lines of one kind
 export function line(kind, lang, opts = {}){
-  const bank = B[kind]; const arr = bank[lang]; const i = opts.i ?? Math.floor(Math.random() * arr.length);
+  const bank = B[kind] || {}; const arr = bank[lang] || []; const ex = EXTRA[kind]?.[lang] || [];
+  const total = arr.length + ex.length, key = kind + lang, last = recent[key] || (recent[key] = []);
+  let i = opts.i; if (i == null){ for (let k = 0; k < 6; k++){ i = Math.floor(Math.random() * total); if (!last.includes(i)) break; } last.push(i); if (last.length > Math.min(5, total - 1)) last.shift(); }
+  if (i >= arr.length && ex.length){
+    let [o, tr] = xpair(ex[(i - arr.length) % ex.length]);
+    if (opts.items){ o = fill(o, list(lang, opts.items)); tr = fill(tr, list('cs', opts.items)); }
+    return { text: o, tr: lang === 'cs' ? null : tr };
+  }
   let o = arr[i % arr.length], tr;
   if (kind === 'small') tr = SMALL_TR[lang][i % arr.length];
   else if (kind === 'order' && ORDER_TR[lang]) tr = ORDER_TR[lang][i % arr.length];
@@ -172,6 +184,10 @@ export const DAWID = {
 };
 export const pick = a => a[Math.floor(Math.random() * a.length)];
 
+// merge extra banks (hlasky.js)
+for (const k of ['greet', 'ask', 'smalltalk', 'insult']) PLAYER[k].push(...HOTAK[k]);
+for (const k in DAWID_EXTRA) (DAWID[k] || (DAWID[k] = [])).push(...DAWID_EXTRA[k]);
+
 // ---------- offline "brain": intent → replies (used when no AI engine is free right now) ----------
 export const OFFLINE_INTENTS = [
   ['howareyou', /jak se máš|jak je|wie geht|jak się masz|how are you|co děláš|was machst/i],
@@ -197,7 +213,12 @@ export const OFFLINE = {
   price: { de: [['Passt schon, der Preis ist fair.', 'To je v pohodě, cena je férová.']], pl: [['Cena w porządku.', 'Cena je v pohodě.']], cs: [['To je v pohodě, platím.', null]], en: [['That\'s fair, no worries.', 'To je férové, v pohodě.']] },
   love: { de: [['Wow, so direkt? Vielleicht… nach deiner Schicht?', 'Páni, tak přímo? Možná… po tvojí směně?']], pl: [['O rany, aż tak? No może po pracy…', 'Páni, až tak? No třeba po práci…']], cs: [['Ty jo, to je rychlé! Ale… možná jo.', null]], en: [['Whoa, that\'s bold! Maybe… after your shift?', 'Páni, to je odvážné! Možná… po tvé směně?']] },
 };
-export function offlineReply(lang, text){
-  for (const [k, re] of OFFLINE_INTENTS) if (re.test(text)){ const L = OFFLINE[k][lang] || OFFLINE[k].en; const [t, tr] = pick(L); return { k, text: t, tr }; }
+for (const k in OFFLINE_EXTRA) for (const lg in OFFLINE_EXTRA[k]) ((OFFLINE[k] || (OFFLINE[k] = {}))[lg] || (OFFLINE[k][lg] = [])).push(...OFFLINE_EXTRA[k][lg]);
+export function offlineReply(lang, text, name = ''){
+  const t0 = String(text).trim();
+  for (const [k, re] of [...OFFLINE_EXTRA_INTENTS, ...OFFLINE_INTENTS]){
+    if (k === 'hello' && t0.length > 25) continue; // only short greetings
+    if (re.test(t0)){ const L = OFFLINE[k][lang] || OFFLINE[k].en; let [t, tr] = pick(L); const n = name || '…'; t = t.replaceAll('{n}', n); tr = tr && tr.replaceAll('{n}', n); return { k, text: t, tr }; }
+  }
   return null;
 }
