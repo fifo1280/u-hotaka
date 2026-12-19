@@ -135,7 +135,7 @@ export function buildStall(scene, ctx){
   for (const z of [-.25, -1.15]) box(.06, 1.3, .6, darker, 0, 1.0, z, leaf);                 // panels
   box(.06, .05, 1.38, darker, 0, 1.55, -.7, leaf); box(.06, .05, 1.38, darker, 0, .5, -.7, leaf);
   const dwin = new THREE.Mesh(new THREE.PlaneGeometry(.5, .6), new THREE.MeshStandardMaterial({ color: '#ffcf8a', emissive: '#ff9a40', emissiveIntensity: .8 })); dwin.rotation.y = -Math.PI / 2; dwin.position.set(-.032, 1.75, -.7); leaf.add(dwin);
-  const dsign = new THREE.Mesh(new THREE.PlaneGeometry(.5, .14), new THREE.MeshBasicMaterial({ map: T.labelTexture('PERSONAL · ZAMĚSTNANCI', '#2a1a12', '#f2d28a', 512, 96, '700 34px Fredoka, Arial') })); dsign.rotation.y = -Math.PI / 2; dsign.position.set(-.032, 1.35, -.7); leaf.add(dsign);
+  const dsign = new THREE.Mesh(new THREE.PlaneGeometry(.5, .14), new THREE.MeshBasicMaterial({ map: T.labelTexture('PERSONAL · ZAMĚSTNANCI', '#2a1a12', '#f2d28a', 512, 96, '700 34px Nunito, Arial') })); dsign.rotation.y = -Math.PI / 2; dsign.position.set(-.032, 1.35, -.7); leaf.add(dsign);
   cyl(.018, .018, .16, chrome(), 10, -.05, 1.0, -1.25, leaf).rotation.x = Math.PI / 2; cyl(.014, .014, .06, chrome(), 8, -.03, 1.0, -1.18, leaf).rotation.z = Math.PI / 2;
   cyl(.014, .014, .06, chrome(), 8, .03, 1.0, -1.18, leaf).rotation.z = Math.PI / 2;
   const door = { pivot: doorPivot, open: false, t: 0, solid: { box: [-W / 2 - .06, -W / 2 + .06, -.7, .7], off: false } };

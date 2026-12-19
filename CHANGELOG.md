@@ -2,6 +2,9 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.0.1
+- **Písmo s českou diakritikou**: nadpisy, cedule a menu používají písmo Nunito, které má všechny české znaky (ě, č, ř, ů, ť, ď, ň…). Dřívější písmo Fredoka háčky nemělo, takže se písmena s háčkem zobrazovala jiným písmem.
+
 ## v10.0 – velká optimalizace výkonu (víc FPS)
 - **Obloha** se kreslí až po budovách a stánku, takže se počítá jen tam, kde je opravdu vidět (z pultu skoro nikde). Navíc se počítá jen denní, nebo jen noční verze, ne obě naráz.
 - **Kreslení odpředu dozadu**: grafika nejdřív nakreslí to, co je blízko, a schované věci za tím už nepočítá. Obraz je úplně stejný.

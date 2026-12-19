@@ -70,7 +70,7 @@ export function drawFoodPhoto(g, type, x, y, w, h, r = 14){
 export function kraftLabel(text, fg = '#b0182a'){
   if (!PH.cardboard) return null;
   const [c, g] = cv(256, 64); g.drawImage(PH.cardboard, 0, 0, 256, 256);
-  g.fillStyle = fg; g.font = '700 30px Fredoka, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 34);
+  g.fillStyle = fg; g.font = '700 30px Nunito, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 34);
   return tex(c, true);
 }
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -274,7 +274,7 @@ export function churrosSignTexture(){
     for (const [x, y] of [[300, 130], [720, 120], [350, 200], [680, 210]]){ ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill(); }
     // text plate
     const txt = 'CHURROS';
-    ctx.font = '900 168px Fredoka, "Arial Black", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '900 168px Nunito, "Arial Black", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
     ctx.strokeStyle = glow ? '#5a2000' : '#7a2a00'; ctx.lineWidth = 34; ctx.strokeText(txt, W / 2, 360);
     ctx.strokeStyle = glow ? '#ffb030' : '#ffffff'; ctx.lineWidth = 12; ctx.strokeText(txt, W / 2, 360);
@@ -290,7 +290,7 @@ export function nameBoardTexture(text = 'U HOŤÁKA'){
   g.fillStyle = wg; g.fillRect(0, 0, W, H); e.fillStyle = '#000'; e.fillRect(0, 0, W, H);
   g.strokeStyle = '#c89a4a'; g.lineWidth = 6; g.strokeRect(10, 10, W - 20, H - 20);
   for (const ctx of [g, e]){
-    ctx.font = '700 92px Fredoka, Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '700 92px Nunito, Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = ctx === g ? '#ffe3a0' : '#c89030'; ctx.fillText('★ ' + text + ' ★', W / 2, H / 2 + 4);
   }
   return { map: tex(c), emissive: tex(ec) };
@@ -335,7 +335,7 @@ export function panelTexture(type, label){
   const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#f6e4de'); bg.addColorStop(1, '#e8c8c0');
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   if (!drawFoodPhoto(g, type, 14, 14, W - 28, 226)) drawFood(g, type, W / 2, 130, 1.1);
-  g.fillStyle = '#7a2010'; g.font = '700 22px Fredoka, Arial, sans-serif'; g.textAlign = 'center'; g.fillText(label, W / 2, H - 26);
+  g.fillStyle = '#7a2010'; g.font = '700 22px Nunito, Arial, sans-serif'; g.textAlign = 'center'; g.fillText(label, W / 2, H - 26);
   return tex(c);
 }
 
@@ -345,11 +345,11 @@ export function menuBoardTexture(title, items){
   if (chalk){ g.drawImage(PH.chalk, 0, 0, W, H); g.strokeStyle = '#6a4424'; g.lineWidth = 16; g.strokeRect(0, 0, W, H); }
   else { g.fillStyle = '#fbf6ec'; g.fillRect(0, 0, W, H); g.fillStyle = '#2a2a2a'; g.fillRect(0, 0, W, 8); }
   e.fillStyle = chalk ? '#262626' : '#3a342a'; e.fillRect(0, 0, W, H); // backlit board
-  g.font = '800 46px Fredoka, Arial'; g.fillStyle = chalk ? '#ffd8d0' : '#c8202f'; g.textAlign = 'center'; g.fillText(title, W / 2, 70);
+  g.font = '800 46px Nunito, Arial'; g.fillStyle = chalk ? '#ffd8d0' : '#c8202f'; g.textAlign = 'center'; g.fillText(title, W / 2, 70);
   if (!drawFoodPhoto(g, items[0].img, 40, 90, W - 80, 170, 12)){ g.fillStyle = '#ffd23a'; g.beginPath(); g.roundRect(40, 90, W - 80, 160, 18); g.fill(); drawFood(g, items[0].img, W / 2, 175, .95); }
   g.textAlign = 'left'; let y = 300;
   for (const it of items){
-    g.fillStyle = chalk ? '#ffd23a' : '#c8202f'; g.font = '800 30px Fredoka, Arial'; g.fillText(it.name, 34, y);
+    g.fillStyle = chalk ? '#ffd23a' : '#c8202f'; g.font = '800 30px Nunito, Arial'; g.fillText(it.name, 34, y);
     g.fillStyle = chalk ? '#f4f2ec' : '#222'; g.font = '600 22px Inter, Arial';
     for (const [n, p] of it.rows){ y += 34; g.fillText(n, 46, y); g.textAlign = 'right'; g.fillText(p, W - 34, y); g.textAlign = 'left'; }
     y += 52;
@@ -361,7 +361,7 @@ export function bannerTexture(text, color = '#e04a1a', img = 'poffertjes'){
   const W = 256, H = 512, [c, g] = cv(W, H);
   g.fillStyle = color; g.fillRect(0, 0, W, H);
   g.fillStyle = 'rgba(0,0,0,.12)'; for (let y = 0; y < H; y += 8) g.fillRect(0, y, W, 2);
-  g.save(); g.translate(W / 2, 60); g.font = '800 42px Fredoka, Arial'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(text, 0, 0); g.restore();
+  g.save(); g.translate(W / 2, 60); g.font = '800 42px Nunito, Arial'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(text, 0, 0); g.restore();
   if (PH[FOODPH[img]]){ g.fillStyle = '#fff'; g.beginPath(); g.roundRect(18, 120, W - 36, 236, 16); g.fill(); drawFoodPhoto(g, img, 26, 128, W - 52, 220, 12); }
   else { g.fillStyle = '#fff3'; g.beginPath(); g.arc(W / 2, 230, 95, 0, 7); g.fill(); drawFood(g, img, W / 2, 235, 1.05); }
   return tex(c);
@@ -388,7 +388,7 @@ export function snowSprite(){
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.4, 'rgba(255,255,255,.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gr; g.fillRect(0, 0, S, S); return tex(c);
 }
-export function labelTexture(text, bg = '#fff', fg = '#c8202f', w = 256, h = 64, font = '700 34px Fredoka, Arial'){
+export function labelTexture(text, bg = '#fff', fg = '#c8202f', w = 256, h = 64, font = '700 34px Nunito, Arial'){
   const [c, g] = cv(w, h); g.fillStyle = bg; g.fillRect(0, 0, w, h);
   g.fillStyle = fg; g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2); return tex(c);
 }
