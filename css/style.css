@@ -539,3 +539,6 @@ body.lay-pp #stats{width:calc(168px*var(--u))}body.lay-pp .s-mode{font-size:calc
 body.lay-pp .presets,body.lay-pl .presets{grid-template-columns:repeat(2,minmax(0,1fr))}
 body.lay-pp .preset small{display:none}body.lay-pp .preset .mrow span{width:auto;min-width:calc(52px*var(--u))}
 body.lay-pp .reco{flex-wrap:wrap}body.lay-pp .reco .btn{width:100%}
+/* story goals inside the stats card */
+.s-prog{display:block;width:100%;line-height:1.45}
+.s-prog span{font-size:calc(12px*var(--u))}

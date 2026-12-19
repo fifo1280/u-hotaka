@@ -162,6 +162,7 @@ const HOW = {
   kakao: t => [['cup', (t ? '<b>Drž</b> tlačítko Použít' : '<b>Drž</b> <kbd>E</kbd>') + ' a natáčej čokoládu.'], ['target', '<b>Pusť</b>, když je hrnek v zelené zóně – akorát po okraj.']],
   pass: t => [['stall', 'Hotové jídlo <b>polož na pult</b> vpředu – zákazník si ho sám vezme.'], ['hand', 'Nebo dojdi přímo k zákazníkovi a zmáčkni <b>Podat</b>.']],
   cust: t => [['users', 'Zákazník stojí u pultu. Jeho objednávku vidíš na <b>lístku vpravo</b>.'], ['hand', (t ? 'Ťukni na něj nebo na lístku zmáčkni' : 'Podívej se na něj a zmáčkni <kbd>E</kbd>, nebo na lístku klikni na') + ' <b>Podat</b>.']],
+  dawid: t => [['chef', 'Táta Dawid stojí <b>vpravo ve stánku</b>.'], ['chat', (t ? '<b>Ťukni na něj</b>' : 'Podívej se na něj a <b>klikni</b> nebo zmáčkni <kbd>T</kbd>') + ' – otevře se povídání. Vyber, co mu odpovíš, nebo mu napiš cokoli.']],
   pay: t => [['register', 'Zákazník chce <b>zaplatit</b>. Na jeho lístku vpravo zmáčkni <b>Zaplatit</b>.'], ['coin', 'Na kase klikej na bankovky a mince, dokud ukazatel <b>Vracíš</b> není stejný jako <b>Máš vrátit</b>. Pak <b>Hotovo</b>.']],
   idle: t => [['clock', 'Teď nikdo nečeká – <b>nikam nespěchej</b>.'], ['wand', 'Můžeš si předem připravit <b>těsto do lisu</b> a <b>zapnout fritézu</b>.'], ['chef', 'Nebo si <b>popovídej s tátou</b> či vyjdi dveřmi na náměstí.']],
 };
@@ -218,6 +219,7 @@ export class Helper {
     if (!on){ edge.classList.add('hidden'); return; }
     const a = this.advice();
     $('objective').classList.toggle('hidden', lvl === 'off');
+    { const sb = $('stats').getBoundingClientRect(); if (sb.height){ const top = Math.round(sb.bottom + 8); if (top !== this._objTop){ this._objTop = top; $('objective').style.top = top + 'px'; } } }
     this.renderHow(false);
     // stuck detector: same advice for a long time → offer help
     const sig = (a?.text || '') + '|' + (a?.howKey || '');
@@ -257,7 +259,7 @@ export class Helper {
     edge.style.left = ex + 'px'; edge.style.top = ey + 'px';
     edge.querySelector('.ic').style.transform = `rotate(${Math.atan2(x, y)}rad)`;
     const dist = this.app.player ? Math.hypot(tp.x - this.app.player.pos.x, tp.z - this.app.player.pos.z) : 0;
-    const name = a.target.cust ? a.target.cust.name : STATIONS[a.target.key]?.n?.split(' –')[0] || '';
+    const name = a.target.cust ? a.target.cust.name : a.target.key === 'dawid' ? 'Táta' : STATIONS[a.target.key]?.n?.split(' –')[0] || '';
     $('guideEdgeTxt').textContent = `${name} · ${dist.toFixed(0)} m`;
     edge.classList.remove('hidden');
   }

@@ -16,6 +16,19 @@ Kompletní historie hry. Nejnovější verze nahoře.
 - Srozumitelné nastavení: velké karty s popisem „pro koho to je“, tlačítko **Vybrat za mě** a technické věci schované v „Pokročilé“. Každá volba má vysvětlení obyčejnými slovy.
 - Předčítání hlasem (TTS) je pryč.
 
+## Nový příběh a povídání s tátou
+- Příběh se už nezasekne. Dřív se nikdy nezapočítalo „Popovídáno“, takže večer nešel dokončit.
+- Každý z 5 večerů má 3–4 jasné úkoly (např. promluv si s tátou, obsluž 3 zákazníky, popovídej si se zákazníkem, obsluž pana Schulzeho). Úkoly jsou vlevo nahoře a odškrtávají se.
+- Jakmile je všechno splněno, táta sám zavře stánek a večer skončí. Nemusí se čekat, až odejdou všichni lidi.
+- Zvláštní hosté (Schulze, inspektor, influencerka, máma) přijdou brzy. Když hosta naštveš a odejde, později se vrátí.
+- V pauze jde večer přeskočit.
+- Povídání s tátou (zaměř tátu a klikni, nebo T / 💬):
+  - Každý večer má táta příběhový rozhovor s volbami (proč se budka jmenuje U Hoťáka, máma, strach z inspekce, TikTok, kdo převezme budku).
+  - Jak si s tátou povídáš a co mu odpovídáš, mění závěr celého příběhu.
+  - Táta radí podle toho, co právě děláš, řekne, co dneska zbývá, vypráví historky a vtipy.
+  - Můžeš mu napsat cokoliv. S AI odpovídá volně, bez AI má vlastní odpovědi.
+- Oprava stolů je pryč. Stolky na náměstí zůstaly jen jako dekorace.
+
 ## Nové hlášky (1100+)
 - Přes 1100 nových hlášek, takže se jen tak neopakují. Zákazníci mají nové věty pro objednávku, pozdrav, čekání, díky, chválu, stížnosti, smlouvání, odchod i povídání. Všechno ve čtyřech jazycích (němčina, polština, čeština, angličtina) s českým překladem.
 - Instagram: nové otázky zákazníků, nové odpovědi Hoťáka (@u_hotaka i odmítnutí) a nové reakce zákazníků.

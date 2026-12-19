@@ -1,15 +1,16 @@
-// Story mode – 5 days at the Görlitz Christmas market
+// Story mode – 5 evenings at the Görlitz Christmas market (reworked in v9.0)
+// Every evening has a short, clear list of goals. When all are ticked off, dad closes the stall and the evening ends.
+// goal kinds: serve (n customers), chat (n customers you talked to), special (serve this guest), dad (story talk with dad)
 // line: [who, lang, text, czech translation]
 export const DAYS = [
   {
-    title: 'Den 1 · Pierwszy dzień', serve: 4, chat: 2, menu: ['churros'], spawn: 1, special: [],
+    title: 'Večer 1 · Pierwszy dzień', menu: ['churros'], special: [],
+    goals: [{ k: 'dad', id: 'd1', n: 1 }, { k: 'serve', n: 3 }, { k: 'chat', n: 1 }],
     intro: [
-      ['narr', 'cs', 'Görlitz, Untermarkt. 13. prosince. Nad střechami se stmívá a na náměstí se rozsvěcí vánoční trh.', null],
+      ['narr', 'cs', 'Görlitz, Untermarkt. Pět dní do Štědrého dne. Nad střechami se stmívá a na náměstí se rozsvěcí vánoční trh.', null],
       ['dawid', 'pl', 'No, synku. Nasza budka stoi! „U Hoťáka". Ładnie brzmi, co?', 'Tak, synku. Naše budka stojí! „U Hoťáka". Zní to hezky, ne?'],
       ['hotak', 'pl', 'Tato, przecież to mój pseudonim… ale niech będzie!', 'Tati, vždyť je to moje přezdívka… ale budiž!'],
-      ['dawid', 'pl', 'Słuchaj. Ciasto do maszyny, wyciskasz do oleju, czekasz aż będzie złote.', 'Poslouchej. Těsto do lisu, vytlačíš do oleje a počkáš, až bude zlatavé.'],
-      ['dawid', 'pl', 'Potem w cukrze z cynamonem, do rożka, i dip – czekolada, Nutella, Oreo, co kto chce.', 'Pak obalit v cukru se skořicí, do kornoutku a dip – čokoláda, Nutella, Oreo, co kdo chce.'],
-      ['dawid', 'pl', 'Nie spiesz się. Pogadaj z ludźmi, to najważniejsze. Do roboty, synku!', 'Nikam nespěchej. Popovídej si s lidmi, to je nejdůležitější. Do práce, synku!'],
+      ['dawid', 'pl', 'Dziś tylko churrosy. Chodź do mnie, pogadamy, zanim przyjdą ludzie.', 'Dneska jen churros. Pojď za mnou, popovídáme si, než přijdou lidi.'],
     ],
     outro: [
       ['dawid', 'pl', 'Nieźle, synku! Pierwszy dzień i już ludzie wracają.', 'Nebylo to špatný, synku! První den a lidi se už vracejí.'],
@@ -18,11 +19,11 @@ export const DAYS = [
     ],
   },
   {
-    title: 'Den 2 · Apfelkrapfen', serve: 5, chat: 3, menu: ['churros', 'apfelkrapfen', 'kakao'], spawn: 1.15, special: ['schulze'],
+    title: 'Večer 2 · Pan Schulze', menu: ['churros', 'apfelkrapfen', 'kakao'], special: ['schulze'],
+    goals: [{ k: 'dad', id: 'd2', n: 1 }, { k: 'special', id: 'schulze', n: 1 }, { k: 'serve', n: 3 }, { k: 'chat', n: 1 }],
     intro: [
-      ['narr', 'cs', 'Druhý den. Na pultu přibyla vitrína s Apfelkrapfen a hrnec horké čokolády.', null],
-      ['dawid', 'pl', 'Krapfen są już gotowe w witrynie. Bierzesz trzy, posypujesz cukrem z cynamonem i gotowe.', 'Krapfen jsou hotové ve vitríně. Vezmeš tři, posypeš skořicovým cukrem a hotovo.'],
-      ['dawid', 'pl', 'Uważaj na pana Schulze. Stary maruda z apteki naprzeciwko. Wczoraj narzekał na zapach oleju.', 'Dej si pozor na pana Schulzeho. Starý bručoun z lékárny naproti. Včera si stěžoval na smrad z oleje.'],
+      ['narr', 'cs', 'Druhý večer. Na pultu přibyla vitrína s Apfelkrapfen a hrnec horké čokolády.', null],
+      ['dawid', 'pl', 'Uważaj na pana Schulze. Stary maruda z apteki naprzeciwko.', 'Dej si pozor na pana Schulzeho. Starý bručoun z lékárny naproti.'],
       ['hotak', 'pl', 'Spokojnie, tato. Oczaruję go.', 'V klidu, tati. Okouzlím ho.'],
     ],
     outro: [
@@ -32,12 +33,11 @@ export const DAYS = [
     ],
   },
   {
-    title: 'Den 3 · Inspekce a lívanečky', serve: 6, chat: 3, menu: ['churros', 'apfelkrapfen', 'kakao', 'poffertjes'], spawn: 1.3, special: ['inspector'],
+    title: 'Večer 3 · Inspekce', menu: ['churros', 'apfelkrapfen', 'kakao', 'poffertjes'], special: ['inspector'],
+    goals: [{ k: 'dad', id: 'd3', n: 1 }, { k: 'special', id: 'inspector', n: 1 }, { k: 'serve', n: 3 }],
     intro: [
       ['dawid', 'pl', 'Patrz, co kupiłem od Holendra! Patelnia do poffertjes. Małe naleśniczki.', 'Koukej, co jsem koupil od Holanďana! Pánev na poffertjes. Malé lívanečky.'],
-      ['dawid', 'pl', 'Lejesz ciasto do dziurek, obracasz jak się zarumienią, i na talerzyk. Cukier puder i masło!', 'Naleješ těsto do důlků, otočíš, až zezlátnou, a na tácek. Moučkový cukr a máslo!'],
-      ['hotak', 'pl', 'A ta kontrola?', 'A ta kontrola?'],
-      ['dawid', 'pl', 'Kontroler wygląda jak zwykły klient. Musisz mu podać wszystko idealnie. Ani spalone, ani surowe!', 'Kontrolor vypadá jako běžný zákazník. Musíš mu všechno podat perfektně. Ani spálené, ani syrové!'],
+      ['dawid', 'pl', 'Kontroler wygląda jak zwykły klient. Ani spalone, ani surowe!', 'Kontrolor vypadá jako běžný zákazník. Ani spálené, ani syrové!'],
     ],
     outro: [
       ['dawid', 'pl', 'Przeżyliśmy kontrolę! Herr Inspektor nawet się uśmiechnął.', 'Přežili jsme kontrolu! Pan inspektor se dokonce usmál.'],
@@ -46,11 +46,12 @@ export const DAYS = [
     ],
   },
   {
-    title: 'Den 4 · Influencerka', serve: 7, chat: 4, menu: ['churros', 'apfelkrapfen', 'kakao', 'poffertjes'], spawn: 1.5, special: ['influencer', 'jam'],
+    title: 'Večer 4 · Influencerka', menu: ['churros', 'apfelkrapfen', 'kakao', 'poffertjes'], special: ['influencer', 'jam'],
+    goals: [{ k: 'dad', id: 'd4', n: 1 }, { k: 'special', id: 'influencer', n: 1 }, { k: 'serve', n: 4 }, { k: 'chat', n: 1 }],
     intro: [
-      ['narr', 'cs', 'Sobota. Na trh se valí davy z Drážďan, Vratislavi i Prahy.', null],
+      ['narr', 'cs', 'Předvánoční nával. Na trh se valí davy z Drážďan, Vratislavi i Prahy.', null],
       ['hotak', 'pl', 'Tato! Ta influencerka z TikToka tu dziś przyjdzie! Milion followersów!', 'Tati! Ta influencerka z TikToku sem dneska přijde! Milion followerů!'],
-      ['dawid', 'pl', 'Influ-co? Dla mnie to klientka jak każda. Ma dostać najlepsze churrosy w Saksonii.', 'Influ-co? Pro mě je to zákaznice jako každá jiná. Dostane nejlepší churros v Sasku.'],
+      ['dawid', 'pl', 'Influ-co? Dla mnie to klientka jak każda.', 'Influ-co? Pro mě je to zákaznice jako každá jiná.'],
     ],
     outro: [
       ['hotak', 'pl', 'Tato, wrzuciła film! Sto tysięcy wyświetleń!', 'Tati, nahrála video! Sto tisíc zhlédnutí!'],
@@ -58,20 +59,30 @@ export const DAYS = [
     ],
   },
   {
-    title: 'Den 5 · Wigilia', serve: 8, chat: 5, menu: ['churros', 'apfelkrapfen', 'kakao', 'poffertjes'], spawn: 1.8, special: ['mama'],
+    title: 'Večer 5 · Wigilia', menu: ['churros', 'apfelkrapfen', 'kakao', 'poffertjes'], special: ['mama'],
+    goals: [{ k: 'dad', id: 'd5', n: 1 }, { k: 'special', id: 'mama', n: 1 }, { k: 'serve', n: 3 }],
     intro: [
-      ['narr', 'cs', 'Štědrý den. Poslední den trhu. Nad Görlitzem padá hustý sníh a z věže radnice zní koledy.', null],
-      ['dawid', 'pl', 'Synku… dziękuję, że ze mną stoisz w tej budce. Mama będzie dumna.', 'Synku… díky, že se mnou v té budce stojíš. Máma bude pyšná.'],
-      ['hotak', 'pl', 'Tato, nie rozklejaj się. Mamy kolejkę!', 'Tati, nerozněžňuj se. Máme frontu!'],
+      ['narr', 'cs', 'Štědrý den. Poslední večer trhu. Nad Görlitzem padá hustý sníh a z věže radnice zní koledy.', null],
+      ['dawid', 'pl', 'Synku… jak będzie chwila, chcę z tobą o czymś pogadać. O czymś ważnym.', 'Synku… až bude chvilka, chci si s tebou o něčem promluvit. O něčem důležitém.'],
     ],
     outro: [
       ['narr', 'cs', 'Za Nisou ve Zhořelci se rozsvítila první hvězda. Čas na Štědrovečerní večeři – Wigilię.', null],
-      ['dawid', 'pl', 'Zarobiliśmy na nową, większą budę. „U Hoťáka 2.0"! Wesołych Świąt, synku.', 'Vydělali jsme na novou, větší budku. „U Hoťáka 2.0"! Veselé Vánoce, synku.'],
-      ['hotak', 'pl', 'Wesołych Świąt, tato. Za rok wracamy do Görlitz!', 'Veselé Vánoce, tati. Za rok se do Görlitzu vrátíme!'],
-      ['narr', 'cs', 'KONEC PŘÍBĚHU – děkujeme za hraní! Sandbox je odemčený pořád.', null],
     ],
   },
 ];
+
+// last scene of the story – picked by how the talks with dad went (bond) and by the choice on evening 5
+export function epilogue(bond, takeOver){
+  const L = [];
+  if (takeOver === 'together') L.push(['dawid', 'pl', 'Za rok stoimy tu razem. Ty przy maszynie, ja przy kasie. I mama co sobotę z kanapkami.', 'Za rok tu stojíme spolu. Ty u lisu, já u kasy. A máma každou sobotu se svačinou.']);
+  else if (takeOver === 'mine') L.push(['dawid', 'pl', 'Za rok budka jest twoja, szefie. A ja będę najgłośniejszym klientem w kolejce!', 'Za rok je budka tvoje, šéfe. A já budu nejhlasitější zákazník ve frontě!']);
+  else L.push(['dawid', 'pl', 'Nie musisz nic decydować dziś. Ważne, że ten tydzień był nasz.', 'Dneska nemusíš nic rozhodovat. Důležité je, že tenhle týden byl náš.']);
+  if (bond >= 6) L.push(['hotak', 'pl', 'Tato… to był najlepszy tydzień od dawna. Dzięki, że ze mną gadałeś.', 'Tati… tohle byl nejlepší týden za dlouhou dobu. Díky, že sis se mnou povídal.'], ['dawid', 'pl', 'To ja dziękuję, synku. Jestem z ciebie dumny.', 'To já děkuju, synku. Jsem na tebe pyšný.']);
+  else if (bond >= 3) L.push(['hotak', 'pl', 'Wesołych Świąt, tato. Fajnie było.', 'Veselé Vánoce, tati. Bylo to fajn.'], ['dawid', 'pl', 'Wesołych Świąt, synku. Fajnie, mówi… to dużo jak na ciebie!', 'Veselé Vánoce, synku. Fajn, říká… to je od tebe hodně!']);
+  else L.push(['hotak', 'pl', 'Wesołych Świąt, tato.', 'Veselé Vánoce, tati.'], ['dawid', 'pl', 'Wesołych Świąt. Za rok pogadamy więcej, co? Obiecaj.', 'Veselé Vánoce. Za rok si budeme povídat víc, jo? Slib mi to.']);
+  L.push(['narr', 'cs', 'KONEC PŘÍBĚHU – děkujeme za hraní! Volná hra zůstává odemčená a příběh si můžeš zahrát znovu.', null]);
+  return L;
+}
 
 export const SPECIALS = {
   schulze: { name: 'Herr Schulze', lang: 'de', persona: 'grumpy old pharmacist from across the square who complains about everything, secretly loves sweets', patience: .7, rude: true, look: { female: false, age: 'senior' }, order: [{ type: 'apfelkrapfen', v: 'skorice' }], reward: 10,

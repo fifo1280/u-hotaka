@@ -6,6 +6,7 @@ import { paperCone } from './stall.js';
 import { Audio } from './audio.js';
 import { aiReply, aiOrderLine, aiReady } from './ai.js';
 import { SPECIALS } from './story.js';
+import { DadTalk } from './dad.js';
 import * as T from './textures.js';
 import { GOODS } from './world2.js';
 import { RARES, RARE_CHANCE, pickRare, rareLook, RARITY } from './rares.js';
@@ -153,12 +154,17 @@ export class Game {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(.16, .012, 6, 24), am); ring.rotation.x = Math.PI / 2; ring.position.y = -.45; this.arrow.add(ring);
     this.arrow.visible = false; this.scene.add(this.arrow);
     this.buildUI();
+    this.dadTalk = new DadTalk(this);
   }
   setStaff(hotak, dawid, player){ this.hotak = hotak; this.dawid = dawid; this.player = player; dawid.home = new THREE.Vector3(2.85, 0, .35); dawid.goal = dawid.home.clone(); }
   start(mode, dayCfg){
     this.mode = mode; this.day = dayCfg; this.running = true; this.ended = false;
-    this.menu = dayCfg.menu; this.quota = mode === 'story' ? (dayCfg.serve || 5) : Infinity; this.chatQuota = mode === 'story' ? (dayCfg.chat || 0) : 0;
-    this.dayT = 0; this.spawnT = 3; this.dayMoney = 0; this.dawidCook = true; this.job = null; this.jobT = 4; this.closePOS(); this.specialsLeft = [...(dayCfg.special || [])]; this.spawned = 0; this.specialAt = Math.ceil(this.quota * .35);
+    this.menu = dayCfg.menu;
+    // story evenings: a short list of goals; when all are done dad closes the stall
+    this.goals = mode === 'story' ? (dayCfg.goals || []).map(g => ({ ...g, have: 0, done: false })) : [];
+    this.quota = mode === 'story' ? (this.goals.find(g => g.k === 'serve')?.n || 0) : Infinity;
+    this.closeT = null; this.dadTalk?.close();
+    this.dayT = 0; this.spawnT = 3; this.dayMoney = 0; this.dawidCook = true; this.job = null; this.jobT = 4; this.closePOS(); this.specialsLeft = [...(dayCfg.special || [])]; this.spawned = 0; this.specialNext = { served: 1, t: 50 };
     this.stats = { served: 0, perfect: 0, lost: 0, insults: 0, tips: 0, chats: 0, followers: 0 };
     for (const c of [...this.customers]) this.dropCustomer(c); this.customers = [];
     this.held = null; this.slots = Array(7).fill(null); this.syncSlotMeshes();
@@ -172,7 +178,7 @@ export class Game {
     this.planCache = this.plan(); this.renderObjective(this.planCache);
     this.updateHud();
   }
-  stop(){ this.running = false; if (this.player) this.player.focus = null; this.closeChat(); this.closePOS(); this.hold = null; this.endCrank(); $('prompt').classList.add('hidden'); this.arrow.visible = false; $('cross').classList.remove('on'); }
+  stop(){ this.dadTalk?.close(); this.running = false; if (this.player) this.player.focus = null; this.closeChat(); this.closePOS(); this.hold = null; this.endCrank(); $('prompt').classList.add('hidden'); this.arrow.visible = false; $('cross').classList.remove('on'); }
   // customers claimed from the wandering crowd go back to wandering; special guests are removed
   dropCustomer(c){
     if (c.ped){ this.releasePed(c); } else this.scene.remove(c.char.group);
@@ -278,7 +284,6 @@ export class Game {
       if (!GOODS[h.label]) continue; const fx = Math.sin(h.ry), fz = Math.cos(h.ry);
       list.push({ kind: 'shop', h, key: 'shop' + h.label + h.x + h.z, p: new THREE.Vector3(h.x + fx * 1.2, 1.3, h.z + fz * 1.2), reach: 3.6, rad: 1.1, x: h.x + fx * 1.2, z: h.z + fz * 1.2 });
     }
-    for (const it of this.app.tables?.interactables() || []) list.push(it);
     const d = this.dawid.group.position;
     list.push({ kind: 'dawid', key: 'dawid', p: new THREE.Vector3(d.x, d.y + 1.2, d.z), reach: 2.4, rad: .5, x: d.x, z: d.z });
     return list;
@@ -287,8 +292,8 @@ export class Game {
     const eye = this.player.eye(), dir = this.player.lookDir(), inside = insideStall(this.player.pos);
     let best = null, bs = 1e9;
     for (const it of this.interactables()){
-      if (it.kind !== 'cust' && it.kind !== 'shop' && it.kind !== 'table' && it.key !== 'door' && !inside) continue;
-      if ((it.kind === 'shop' || it.kind === 'table') && inside) continue;
+      if (it.kind !== 'cust' && it.kind !== 'shop' && it.key !== 'door' && !inside) continue;
+      if (it.kind === 'shop' && inside) continue;
       const to = it.p.clone().sub(eye), dist = to.length(); if (dist > it.reach || dist < .05) continue;
       const dot = to.dot(dir) / dist; if (dot < .5) continue;
       const perp = dist * Math.sqrt(Math.max(0, 1 - dot * dot)); if (perp > it.rad + .24) continue;
@@ -301,16 +306,16 @@ export class Game {
     const K = this.k, h = this.held, need = this.planCache?.need, o = [];
     let info = '', meter = null;
     const add = (label, fn, dis, extra = {}) => o.push({ label, fn, dis: !!dis, ...extra });
-    if (t.kind === 'table'){ const r = this.app.tables.options(t, this, add); return { o, info: r.info, meter: r.meter }; }
     if (t.kind === 'shop'){
       info = `🛒 <b>${esc(t.h.label)}</b> · máš ${this.money.toFixed(2).replace('.', ',')} €`;
       for (const [ic, nm, pr] of GOODS[t.h.label]) add(`${ic} ${nm} – ${pr ? pr.toFixed(2).replace('.', ',') + ' €' : 'zdarma'}`, () => this.buy(t.h, ic, nm, pr), pr > this.money);
       return { o, info };
     }
     if (t.kind === 'dawid'){
-      info = '👨 <b>Dawid Kazimierski</b> – tvůj táta';
+      const sid = this.dadTalk?.storyId();
+      info = '👨 <b>Dawid Kazimierski</b> – tvůj táta' + (sid ? '<br>⭐ <b>Chce si s tebou promluvit!</b>' : '');
+      add(sid ? '⭐ Promluvit si s tátou' : '💬 Povídat si s tátou', () => this.dadTalk.open());
       add(this.dawidCook ? '👨‍🍳 Táta dělá objednávky: ZAPNUTO (klik = vypnout)' : '👨‍🍳 Táto, dělej objednávky!', () => { this.dawidCook = !this.dawidCook; this.dawidSay(this.dawidCook ? ['Jasne, synku! Ja robię zamówienia, ty kasa i rozmowy!', 'Jasně, synku! Já dělám objednávky, ty pokladnu a povídání!'] : ['No dobrze, to teraz ty.', 'Dobře, tak teď ty.']); });
-      add('💬 Popovídat s tátou', () => { this.dawidSay(pick([...DAWID.idle, ...DAWID.money])); this.dawid.setEmote('happy', 1.5); });
       if (K.krapfen < 6 && !(this.restocking > 0) && this.menu.includes('apfelkrapfen')) add('🍩 Doplň vitrínu, tati!', () => this.restock());
       return { o, info };
     }
@@ -432,9 +437,8 @@ export class Game {
   releaseHoldKey(){ if (this.hold) this.releaseHold(); }
   usePrimary(){ const i = (this.curOpts || []).findIndex(o => !o.dis); if (i >= 0) this.useOption(i); else if (this.target?.kind === 'cust') this.openChat(this.target.c); }
   // --- crank (the press lever): circle the mouse / finger, cut at the right length
-  startScrew(tb){ if (this.crankOn) return; this.crankOn = true; this.crankMode = 'screw'; this.crankKey = tb.key; this.screwT = tb; this.crankAng = 0; this.crankTurn = 0; this.crankProg = 0; this.crankPrev = null; this.cv = { x: 1, y: 0 }; this.player.locked = true; this.player.working = false; $('crank').classList.remove('hidden'); this.crankUI(); this.app.uiCrank?.(true); Audio.play('click'); this._sig = ''; }
   startCrank(){ if (this.crankOn || this.k.dough <= 0 || this.k.fryer || this.cutting || !this.k.fryOn || this.k.temp < 170) return; this.crankOn = true; this.crankMode = 'press'; this.crankKey = 'press'; this.crankAng = 0; this.crankTurn = 0; this.crankProg = 0; this.crankPrev = null; this.cv = { x: 1, y: 0 }; this.player.locked = true; this.player.working = false; $('crank').classList.remove('hidden'); this.crankUI(); this.app.uiCrank?.(true); Audio.play('press'); this._sig = ''; }
-  endCrank(){ if (!this.crankOn) return; this.crankOn = false; this.screwT = null; this.player.locked = false; this.player.arm.crank = null; $('crank').classList.add('hidden'); this.app.uiCrank?.(false); this._sig = ''; }
+  endCrank(){ if (!this.crankOn) return; this.crankOn = false; this.player.locked = false; this.player.arm.crank = null; $('crank').classList.add('hidden'); this.app.uiCrank?.(false); this._sig = ''; }
   crankMove(dx, dy){ if (!this.crankOn) return; const c = this.cv; c.x += dx / 55; c.y += dy / 55; this._crank(); }
   crankPoint(x, y){ if (!this.crankOn) return; const r = $('crank').getBoundingClientRect(); const c = this.cv; c.x = (x - (r.left + r.width / 2)) / (r.width * .35); c.y = (y - (r.top + r.height / 2)) / (r.height * .35); this._crank(); }
   _crank(){
@@ -445,7 +449,7 @@ export class Game {
     this.crankPrev = a; this.crankUI();
   }
   crankUI(){ const k = $('crankKnob'); if (k) k.style.transform = `translate(${this.cv.x * 44}px, ${this.cv.y * 44}px)`; }
-  crankCut(){ if (!this.crankOn) return; if (this.crankMode === 'screw') return this.endCrank(); const q = this.crankProg; this.endCrank(); if (q < .08){ this.app.toast('Nejdřív zatoč pákou 🔄', 'gold'); return; } this.scissorCut(q); }
+  crankCut(){ if (!this.crankOn) return; const q = this.crankProg; this.endCrank(); if (q < .08){ this.app.toast('Nejdřív zatoč pákou 🔄', 'gold'); return; } this.scissorCut(q); }
   // scissors fly from the board to the nozzle, open, snip – the strand drops into the oil
   scissorCut(q){
     const T_ = this.stall.tools; if (!T_){ this.extrude(q); return; }
@@ -484,7 +488,7 @@ export class Game {
     const busy = this.k.busy > 0;
     const { o, info, meter } = busy ? { o: [], info: `⏳ ${this.busyLabel || 'Pracuju…'}`, meter: null } : this.options(t);
     this.curOpts = o;
-    const head = t.kind === 'cust' ? '🧍 Zákazník' : t.kind === 'dawid' ? '👨 Táta' : t.kind === 'shop' ? '🛒 Stánek' : t.kind === 'table' ? '🪑 Stolek' : `${STATIONS[t.key].e} ${STATIONS[t.key].n}`;
+    const head = t.kind === 'cust' ? '🧍 Zákazník' : t.kind === 'dawid' ? '👨 Táta' : t.kind === 'shop' ? '🛒 Stánek' : `${STATIONS[t.key].e} ${STATIONS[t.key].n}`;
     // v7.4: live numbers in the info line (temperature, seconds…) are patched in place, so the buttons are never rebuilt under the finger/mouse
     const sig = t.key + '|' + busy + '|' + !!info + '|' + o.map(x => x.label + x.dis).join(',') + '|' + !!meter;
     if (sig === this._sig && info && this.infoEl && this._info !== info){ this._info = info; this.infoEl.innerHTML = info; }
@@ -540,6 +544,7 @@ export class Game {
     for (const c of waiting){ const i = c.got.findIndex((g, j) => !g && !this.slots.some(s => matches(s, c.order[j]))); if (i >= 0){ cust = c; need = c.order[i]; break; } }
     if (h && complete(h)) return { cust, need, type: h.type, stage: 99, target: { key: 'pass' }, text: 'Tohle teď nikdo nechce – 🧺 polož na pult (nebo X = vyhodit)' };
     const type = h ? h.type : need?.type;
+    if (!type && this.dadTalk?.storyId()) return { text: '⭐ Táta si s tebou chce promluvit – zaměř ho a klikni (nebo T)', target: { key: 'dawid' }, stage: -1 };
     if (!type) return { text: this.customers.length ? 'Zákazník jde k pultu… zatím si připrav těsto do lisu 🔧' : 'Nikam nespěcháme. Připrav lis 🔧, popovídej s tátou 👨 nebo vyjdi dveřmi 🚪 na náměstí', target: this.menu.includes('churros') && K.dough <= 0 ? { key: 'press' } : null, stage: -1 };
     const R = { type, cust, need };
     if (type === 'churros'){
@@ -573,6 +578,7 @@ export class Game {
   targetPos(tg){
     if (!tg) return null;
     if (tg.cust){ const p = tg.cust.char.group.position; return new THREE.Vector3(p.x, 2.25, p.z); }
+    if (tg.key === 'dawid'){ const p = this.dawid.group.position; return new THREE.Vector3(p.x, 2.35, p.z); }
     const s = this.stall.stations[tg.key]; if (!s) return null;
     return new THREE.Vector3(s.x, s.obj.position.y + .8, s.z);
   }
@@ -812,6 +818,7 @@ export class Game {
     if (c.special === 'mama'){ total = 0; this.app.toast('Mamince zadarmo ❤', 'gold'); }
     if (c.rare) this.collect(c.rare);
     this.money += total; this.dayMoney += total; this.stats.served++; this.stats.tips += tip; if (q > .9) this.stats.perfect++;
+    this.goalProgress('serve'); if (c.special) this.goalProgress('special', c.special);
     this.rep = Math.max(0, Math.min(100, this.rep + (q > .9 ? 2 : q < .4 ? -3 : 1) + (c.moodScore < -2 ? -2 : 0)));
     const l = line(q > .85 ? 'great' : q < .45 ? 'bad' : 'thanks', c.lang); this.customerSay(c, l.text, l.tr, q < .45 ? 'angry' : '');
     c.char.setEmote(q < .45 ? 'angry' : 'happy', 2.5);
@@ -827,7 +834,7 @@ export class Game {
     c.state = 'leaving'; c.spot = null; c.char.lookTarget = null;
     if (c.ped){ c.gone = true; this.releasePed(c); }
     else { const [sx, sz] = spawnPoint(); c.target = new THREE.Vector3(sx, 0, sz); }
-    if (angry){ this.stats.lost++; }
+    if (angry){ this.stats.lost++; if (c.special && this.mode === 'story'){ this.specialsLeft.unshift(c.special); this.specialNext = { served: 0, t: this.dayT + 40 }; } }
     if (this.chatWith === c) setTimeout(() => this.closeChat(), 1500);
     this.spawnT = rand(6, 11);
     this.assign(); this.renderOrders(); this.updateHud();
@@ -836,9 +843,25 @@ export class Game {
     const st = this.stats;
     $('hMoney').textContent = (this.mode === 'story' ? this.dayMoney : this.money).toFixed(2).replace('.', ',');
     if (this.mode === 'story'){
-      $('hProg').innerHTML = `👥 Zákazníci <b>${Math.min(st.served, this.quota)}/${this.quota}</b>` + (this.chatQuota ? ` &nbsp; 💬 Popovídáno <b>${Math.min(st.chats, this.chatQuota)}/${this.chatQuota}</b>` : '');
-      $('hGoalBar').style.width = Math.min(100, st.served / this.quota * 100) + '%';
+      $('hProg').innerHTML = this.goals.map(g => `<span style="display:block;${g.done ? 'opacity:.6;text-decoration:line-through' : ''}">${g.done ? '✅' : '⬜'} ${esc(this.goalText(g))}</span>`).join('');
+      $('hGoalBar').style.width = (this.goals.length ? this.goals.filter(g => g.done).length / this.goals.length * 100 : 100) + '%';
     } else { $('hProg').innerHTML = '👥 Obslouženo <b>' + st.served + '</b>'; $('hGoalBar').style.width = '100%'; }
+  }
+  goalText(g){
+    const n = g.n > 1 ? ` (${Math.min(g.have, g.n)}/${g.n})` : '';
+    if (g.k === 'serve') return `👥 Obsluž ${g.n} zákazníky` + (g.n > 1 ? ` (${Math.min(g.have, g.n)}/${g.n})` : '');
+    if (g.k === 'chat') return `💬 Popovídej si se zákazníkem` + n;
+    if (g.k === 'dad') return '👨 Promluv si s tátou';
+    if (g.k === 'special') return `⭐ Obsluž: ${SPECIALS[g.id]?.name || g.id}`;
+    return g.k;
+  }
+  goalProgress(k, id){
+    if (this.mode !== 'story' || this.ended) return;
+    for (const g of this.goals){
+      if (g.done || g.k !== k || (g.id && g.id !== id)) continue;
+      g.have++; if (g.have >= g.n){ g.done = true; Audio.play('bell'); this.app.toast('✅ Splněno: ' + this.goalText(g).replace(/ \(.*\)$/, ''), 'good'); }
+    }
+    this.updateHud();
   }
   dawidSay([pl, cs]){ if (!this.dawid) return; this.dawid.say(2.5); this.app.sub('Dawid', 'pl', pl, cs); }
   hotakSay(text, tr, lang = 'pl', cls){ this.hotak.say(2); this.app.sub('Hoťák', lang, text, tr, 'me ' + (cls || '')); }
@@ -883,6 +906,7 @@ export class Game {
     this.chatLog(text, tr, true); this.hotakSay(text, tr, lang, isInsult ? 'angry' : '');
     isInsult = isInsult || INSULT_WORDS.test(text);
     if (isInsult){ this.stats.insults++; this.hotak.setEmote('angry', 1.5); }
+    else if (!c.talked){ c.talked = true; this.stats.chats++; this.goalProgress('chat'); }
     if (aiReady(this.settings)){
       const typing = this.chatLog('…', null, false, true);
       try {
@@ -928,14 +952,12 @@ export class Game {
   // ---------- per-frame ----------
   update(dt){
     this.time += dt;
-    this.app.tables?.update(dt, this);
     const K = this.k, st = this.stall.stations;
     if (K.busy > 0){ K.busy -= dt; this.busyAnim?.(Math.min(1, 1 - K.busy / this.busyMax)); if (K.busy <= 0){ K.busy = 0; this.player.working = false; this.player.locked = false; const f = this.busyFn, a = this.busyAnim; this.busyFn = null; this.busyAnim = null; a?.(1); f && f(); this._sig = ''; } }
     if (this.tws?.length) for (const w of [...this.tws]){ w.t += dt; const k = Math.min(1, w.t / w.dur); w.fn(k); if (k >= 1){ this.tws.splice(this.tws.indexOf(w), 1); w.done?.(); } }
     // press: the lever is cranked by the player
     const pan_ = st.press.obj.userData.anim, rack = pan_.rack;
-    if (this.crankOn && this.crankMode === 'screw') this.player.arm.crank = this.crankAng;
-    if (this.crankOn && this.crankMode !== 'screw'){
+    if (this.crankOn){
       if (K.fryer) this.endCrank();
       this.player.arm.crank = this.crankAng;
       pan_.crank.rotation.x = this.crankAng;
@@ -944,7 +966,7 @@ export class Game {
     } else if (!this.busyAnim) rack.position.y += (.66 - rack.position.y) * .1;
     { // dough strand grows out of the nozzle while cranking
       const T_ = this.stall.tools;
-      if (T_ && !this.cutting){ const on = this.crankOn && this.crankMode !== 'screw' && this.crankProg > .02; T_.strand.visible = on;
+      if (T_ && !this.cutting){ const on = this.crankOn && this.crankProg > .02; T_.strand.visible = on;
         if (on) T_.strand.userData.shape(.02 + Math.min(1.1, this.crankProg) * .36, this.time);
         else if (this.dadPress != null && !this.crankOn){ T_.strand.visible = this.dadPress > .02; T_.strand.userData.shape(.02 + Math.min(1.1, this.dadPress) * .36, this.time);   // dad cranks the press too
           pan_.crank.rotation.x += dt * 5; rack.position.y += (.66 - Math.min(1.1, this.dadPress) * .2 - rack.position.y) * Math.min(1, dt * 12); } }
@@ -1015,17 +1037,23 @@ export class Game {
     if (this.running){
       this.dayT += dt;
       const active = this.customers.filter(c => c.state !== 'leaving').length;
-      const more = this.mode === 'sandbox' || this.spawned < this.quota;
+      const regular = this.customers.filter(c => c.state !== 'leaving' && !c.special).length;
+      const chatLeft = this.goals.some(g => g.k === 'chat' && !g.done);
+      const more = this.mode === 'sandbox' || (!this.closeT && (this.stats.served + regular < this.quota + 1 || (chatLeft && active === 0)));
       if (more && active < 3){
         this.spawnT -= dt;
         if (this.spawnT <= 0){ this.spawnT = rand(6, 11); this.spawnCustomer(); }
       }
-      if (this.specialsLeft.length && this.stats.served >= this.specialAt * (1 + (2 - this.specialsLeft.length) * .8) && active < 2){
-        const s = this.specialsLeft.shift();
+      if (this.specialsLeft.length && !this.closeT && (this.stats.served >= this.specialNext.served || this.dayT > this.specialNext.t) && active < 2){
+        const s = this.specialsLeft.shift(); this.specialNext = { served: this.stats.served + 2, t: this.dayT + 90 };
         if (s === 'jam'){ K.jam = 20; this.app.toast('Lis se zasekl! ⚙️', 'bad'); this.dawidSay(['Kurde! Maszyna się zacięła! Daj mi chwilę.', 'Sakra! Lis se zasekl! Dej mi chvilku.']); this.dawid.goal = new THREE.Vector3(-2.2, 0, -.35); this.dawid.working = true; }
         else this.spawnCustomer(s);
       }
-      if (this.mode === 'story' && !this.ended && this.stats.served >= this.quota && this.stats.chats >= this.chatQuota && !this.customers.some(c => c.state !== 'leaving')){ this.ended = true; this.app.endDay(); }
+      if (this.mode === 'story' && !this.ended && this.goals.length && this.goals.every(g => g.done)){
+        if (this.closeT == null){ this.closeT = 5; this.app.toast('🎉 Všechno splněno! Táta zavírá stánek…', 'gold', 5); this.dawidSay(['Brawo, synku! Na dziś wystarczy. Zamykamy!', 'Bravo, synku! Pro dnešek stačí. Zavíráme!']); this.dawid.setEmote('happy', 2); }
+        this.closeT -= dt;
+        if (this.closeT <= 0 && !this.posC && !this.dadTalk?.isOpen){ this.ended = true; this.app.endDay(); }
+      }
       this.idleTalk -= dt; if (this.idleTalk < 0){ this.idleTalk = rand(40, 80); if (!this.customers.some(c => c.state === 'wait')) this.dawidSay(pick(DAWID.idle)); else if (this.customers.some(c => c.state === 'wait' && c.patience / c.patienceMax < .35)) this.dawidSay(pick(DAWID.slow)); }
       this.planT = (this.planT || 0) - dt; if (this.planT < 0){ this.planT = .25; this.planCache = this.plan(); this.renderObjective(this.planCache); }
     }
