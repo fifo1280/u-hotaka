@@ -2,6 +2,12 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.5
+- **Víc zákazníků**: chodí častěji a u stánku jich může být až šest najednou, ostatní čekají ve frontě
+- **Školní třída**: občas (ne první den) přijede celá třída s učitelem, 7 až 11 lidí, a před stánkem se udělá dlouhá fronta. Táta tě varuje
+- **Placení u kasy**: když zákazník dostane všechno jídlo, uvolní místo u pultu a přejde ke kase. Tam se platí, a když platí víc lidí, stojí u kasy ve frontě za sebou
+- **Ještě víc plateb kartou**: kartou nebo mobilem platí asi 8 z 10 zákazníků
+
 ## v10.4.3
 - **Táta pracuje plynule**: když dodělá jídlo a položí ho na výdej, hned jde na další objednávku. Na své místo se vrací, jen když už nic nečeká
 - **Táta už nestojí u kasy**: jeho výchozí místo je uprostřed stánku, dál od pokladny, takže ti nepřekáží
