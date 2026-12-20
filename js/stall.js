@@ -188,7 +188,7 @@ export function buildStall(scene, ctx){
   cyl(.008, .008, 2.3, chrome(), 8, -.45, BACK_Y + .74, -D / 2 + .1, det).rotation.z = Math.PI / 2;
   for (const x of [-1.6, .7]) box(.02, .04, .05, chrome(), x, BACK_Y + .74, -D / 2 + .085, det);
   const st2 = mat('#c8ccd2', { metalness: .75, roughness: .3 }), wd = mat('#6a3e22', { roughness: .6 });
-  const hang = (x, build) => { const h = new THREE.Group(); h.position.set(x, BACK_Y + .74, -D / 2 + .12); det.add(h); const hk = new THREE.Mesh(new THREE.TorusGeometry(.012, .002, 5, 10, Math.PI * 1.4), st2); hk.rotation.y = Math.PI / 2; h.add(hk); build(h); };
+  const hangs = [], hang = (x, build) => { const h = new THREE.Group(); h.position.set(x, BACK_Y + .74, -D / 2 + .12); h.userData.dynamic = true; h.userData.sw = { a: 0, v: 0 }; hangs.push(h); det.add(h); const hk = new THREE.Mesh(new THREE.TorusGeometry(.012, .002, 5, 10, Math.PI * 1.4), st2); hk.rotation.y = Math.PI / 2; h.add(hk); build(h); };
   hang(-1.45, h => { cyl(.004, .004, .3, st2, 6, 0, -.16, 0, h); const b = new THREE.Mesh(new THREE.SphereGeometry(.04, 12, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), st2); b.position.y = -.31; h.add(b); });            // ladle
   hang(-1.2, h => { box(.016, .2, .008, wd, 0, -.11, 0, h); box(.07, .09, .004, st2, 0, -.26, 0, h); });                                       // spatula
   hang(-.95, h => { for (const s of [-1, 1]){ const a = box(.008, .26, .004, st2, s * .012, -.14, 0, h); a.rotation.z = s * .05; } });            // tongs
@@ -246,5 +246,6 @@ export function buildStall(scene, ctx){
   // of the scene by material – clicks use the invisible hit boxes, animated parts stay where they are
   g.updateMatrix();
   for (const s of Object.values(stations)){ s.obj.updateMatrix(); for (const m of [...s.obj.children]) if (m.isMesh && m.userData.ml){ m.geometry.applyMatrix4(s.obj.matrix); s.obj.remove(m); m.userData.station = undefined; g.add(m); } }
-  return { group: g, stations, slotPos, tools: { scis, scRest, strand, nozzle: strand.position.clone() }, setPosText: (t, sub) => posObj.userData.anim.setText(t, sub), setCard: st => posObj.userData.anim.setCard?.(st), W, D, sign, door, updateDoor, inside: { x0: -W / 2 + .1, x1: W / 2 - .1, z0: -D / 2 + .1, z1: D / 2 - .1 } };
+  const glows = []; g.traverse(o => { if (o.isMesh && o.material?.name === 'LanternGlow') glows.push(o.material); });
+  return { group: g, hangs, glows, stations, slotPos, tools: { scis, scRest, strand, nozzle: strand.position.clone() }, setPosText: (t, sub) => posObj.userData.anim.setText(t, sub), setCard: st => posObj.userData.anim.setCard?.(st), W, D, sign, door, updateDoor, inside: { x0: -W / 2 + .1, x1: W / 2 - .1, z0: -D / 2 + .1, z1: D / 2 - .1 } };
 }
