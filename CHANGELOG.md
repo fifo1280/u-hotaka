@@ -2,6 +2,9 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.11
+- **Nová zadní pracovní linka z Blenderu**: nerezové skříňky s rámovanými dvířky a zapuštěnou výplní, dlouhá chromová madla, mřížky větrání na chladicích dvířkách, zapuštěný černý sokl, pracovní deska se zaobleným předním okrajem a zadní lištou u zdi.
+
 ## v10.10
 - **Nová vyhřívaná vitrína na Apfelkrapfen z Blenderu**: nerezový podstavec s bukovou lištou a děrovaným dnem, prohnutá skleněná dvířka s chromovou lištou a černým madlem, drátěná police na kolejničkách, boční a zadní sklo, chromové sloupky.
 - Pod stříškou svítí dvě oranžové topné lišty. Dvířka se při braní koblížků pořád otevírají nahoru.
