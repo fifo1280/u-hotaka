@@ -351,15 +351,21 @@ export function toppingStation(){
 
 // ---------- apfelkrapfen display ----------
 export function krapfenDisplay(){
-  const g = new THREE.Group();
-  rbox(.62, .06, .44, .01, brushed(), 0, .03, 0, g);
-  const glass = new THREE.MeshStandardMaterial({ color: '#dfefff', roughness: .04, metalness: .2, transparent: true, opacity: .2, depthWrite: false });
-  const door = new THREE.Group(); door.position.set(0, .525, .215); g.add(door);   // front glass flap, hinged at the top
-  box(.6, .45, .01, glass, 0, -.225, 0, door); box(.12, .014, .02, chrome(), 0, -.43, .012, door);
-  box(.01, .45, .42, glass, -.3, .3, 0, g); box(.01, .45, .42, glass, .3, .3, 0, g);
-  for (const x of [-.3, .3]) for (const z of [-.21, .21]) box(.014, .45, .014, chrome(), x, .3, z, g);
-  rbox(.62, .05, .44, .01, brushed(), 0, .55, 0, g);
-  box(.56, .012, .38, chrome(), 0, .28, 0, g);
+  const g = new THREE.Group(), DM = model('krapfen');   // v10.10: Blender warmer – curved glass door, wire shelf, lamp bars
+  let door;
+  if (DM){ g.add(DM.root); door = DM.get('Door');
+    DM.root.traverse(o => { if (!o.isMesh) return; if (o.material.name === 'DisplayGlass'){ o.material.side = THREE.DoubleSide; o.material.depthWrite = false; o.material.opacity = .14; o.material.metalness = .3; o.renderOrder = 2; }
+      if (o.material.name === 'LampBar'){ o.material.emissiveIntensity = 2.4; o.material.toneMapped = false; } });
+  } else {
+    rbox(.62, .06, .44, .01, brushed(), 0, .03, 0, g);
+    const glass = new THREE.MeshStandardMaterial({ color: '#dfefff', roughness: .04, metalness: .2, transparent: true, opacity: .2, depthWrite: false });
+    door = new THREE.Group(); door.position.set(0, .525, .215); g.add(door);   // front glass flap, hinged at the top
+    box(.6, .45, .01, glass, 0, -.225, 0, door); box(.12, .014, .02, chrome(), 0, -.43, .012, door);
+    box(.01, .45, .42, glass, -.3, .3, 0, g); box(.01, .45, .42, glass, .3, .3, 0, g);
+    for (const x of [-.3, .3]) for (const z of [-.21, .21]) box(.014, .45, .014, chrome(), x, .3, z, g);
+    rbox(.62, .05, .44, .01, brushed(), 0, .55, 0, g);
+    box(.56, .012, .38, chrome(), 0, .28, 0, g);
+  }
   plate(g, 'APFELKRAPFEN', .26, .05, 0, .6, .15, 0, '#7a1f14', '#ffe9b0');
   const heat = new THREE.Mesh(new THREE.PlaneGeometry(.5, .3), new THREE.MeshBasicMaterial({ color: '#ff9040', transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false }));
   heat.rotation.x = Math.PI / 2; heat.position.y = .52; g.add(heat);
