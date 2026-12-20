@@ -104,6 +104,7 @@ function settingsHTML(app){
     acc: `<h3 class="sp-title">Účet a uložení</h3><div id="accInfo"></div>
       <button class="btn" id="exportSave">${ic('doc')}Zkopírovat kód uložení</button>
       <button class="btn" id="importSave">${ic('refresh')}Načíst uložení z kódu</button>
+      <button class="btn primary" id="restoreMoney">${ic('refresh')}Vrátit peníze ztracené při výpadku (jednou)</button>
       <button class="btn danger" id="resetSave">${ic('trash')}Smazat celý postup</button>`,
   };
 }

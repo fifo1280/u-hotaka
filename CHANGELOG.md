@@ -2,6 +2,9 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.23 – tlačítko na vrácení peněz
+- V Nastavení → Účet a uložení je tlačítko „Vrátit peníze ztracené při výpadku (jednou)“. Napíšeš, kolik jsi měl (max. 10 000 €), a částka se vrátí a uloží do cloudu. Každý účet ho může použít jen jednou.
+
 ## v10.22 – ochrana uložení v cloudu
 - Příčina vynulovaných peněz: když přihlášení nefungovalo (v10.13–v10.19), hra začala jako host od nuly. Ve v10.20 se hostovský postup při automatickém přihlášení sloučil s účtem a jako „novější“ přepsal peníze v cloudu.
 - Jednorázová oprava na každém zařízení: při prvním spuštění se porovná uložení v zařízení s cloudem a vezme se to s víc penězi. Kdo hrál dřív i na jiném zařízení (třeba na počítači), dostane peníze zpátky, jakmile tam hru otevře.
