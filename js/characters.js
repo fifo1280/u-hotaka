@@ -35,39 +35,67 @@ function makeAtlas(){
   at(10, g => { g.fillStyle = '#111'; g.font = '800 italic 26px Arial'; g.textAlign = 'center'; g.fillText('SNOWLINE', 64, 60); g.fillRect(14, 70, 100, 5); });
   at(11, g => { g.fillStyle = '#fff'; for (let i = 0; i < 3; i++){ g.save(); g.translate(30 + i * 30, 90); g.rotate(-.5); g.fillRect(-6, -60, 14, 64); g.restore(); } });
   at(12, g => { g.fillStyle = '#111'; for (let i = 0; i < 3; i++){ g.save(); g.translate(30 + i * 30, 90); g.rotate(-.5); g.fillRect(-6, -60, 14, 64); g.restore(); } });
+  // v10.20: more fictional outdoor/street brands (each drawn like a real label, none copies an existing logo)
+  const T = (txt, y, sz, w = 800, f = 'Arial', col = '#fff', it = '') => { g.fillStyle = col; g.font = `${it} ${w} ${sz}px ${f}`; g.textAlign = 'center'; g.fillText(txt, 64, y); };
+  at(25, g => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(30, 22); g.lineTo(46, 44); g.lineTo(82, 44); g.lineTo(98, 22); g.lineTo(96, 58); g.lineTo(64, 84); g.lineTo(32, 58); g.closePath(); g.fill(); g.fillStyle = 'rgba(0,0,0,0)'; g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(48, 54); g.lineTo(60, 58); g.lineTo(50, 62); g.fill(); g.beginPath(); g.moveTo(80, 54); g.lineTo(68, 58); g.lineTo(78, 62); g.fill(); g.globalCompositeOperation = 'source-over'; T('ALPENWOLF', 110, 19, 900); });
+  at(26, g => { g.strokeStyle = '#fff'; g.lineWidth = 7; g.beginPath(); g.arc(64, 56, 44, 0, 7); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(28, 76); g.lineTo(56, 34); g.lineTo(68, 52); g.lineTo(78, 40); g.lineTo(100, 76); g.fill(); T('SUMMIT 8848', 122, 17, 800); });
+  at(27, g => { g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 8; i++){ const a = i * Math.PI / 4, r = i % 2 ? 12 : 40; g.lineTo(64 + Math.sin(a) * r, 50 - Math.cos(a) * r); } g.closePath(); g.fill(); T('NORDKAPP', 114, 22, 900); });
+  at(28, g => { g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 52, 24, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.ellipse(64, 52, 50, 14, -.3, 0, 7); g.stroke(); T('ORBIT', 112, 28, 900, 'Arial', '#fff', 'italic'); });
+  at(29, g => { T('KRAKEN', 70, 34, 900, 'Impact, Arial'); g.fillStyle = '#fff'; g.beginPath(); for (let x = 8; x <= 120; x += 2) g.lineTo(x, 88 + Math.sin(x / 9) * 6); g.lineTo(120, 98); g.lineTo(8, 98); g.fill(); });
+  at(30, g => { g.fillStyle = '#1e7a46'; g.fillRect(6, 34, 116, 58); g.fillStyle = '#fff'; g.font = '900 40px Arial'; g.textAlign = 'center'; g.fillText('FJELL', 64, 78); g.beginPath(); g.moveTo(98, 34); g.lineTo(122, 34); g.lineTo(122, 52); g.fill(); });
+  at(31, g => { g.fillStyle = '#f07a1a'; g.beginPath(); g.moveTo(14, 70); g.lineTo(44, 24); g.lineTo(62, 50); g.lineTo(78, 30); g.lineTo(114, 70); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(36, 36); g.lineTo(44, 24); g.lineTo(52, 36); g.fill(); T('TATRA', 100, 30, 900, 'Arial', '#f07a1a'); T('OUTDOOR', 121, 16, 700, 'Arial', '#f07a1a'); });
+  at(32, g => { g.strokeStyle = '#fff'; g.lineWidth = 6; g.lineCap = 'round'; for (let i = 0; i < 6; i++){ const a = i * Math.PI / 3, c = Math.cos(a), s2 = Math.sin(a); g.beginPath(); g.moveTo(64, 48); g.lineTo(64 + c * 34, 48 + s2 * 34); g.moveTo(64 + c * 20 - s2 * 10, 48 + s2 * 20 + c * 10); g.lineTo(64 + c * 28, 48 + s2 * 28); g.lineTo(64 + c * 20 + s2 * 10, 48 + s2 * 20 - c * 10); g.stroke(); } T('BOREAL', 114, 24, 800); });
+  at(33, g => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(64, 14); g.lineTo(112, 92); g.lineTo(16, 92); g.closePath(); g.fill(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(64, 46); g.lineTo(88, 84); g.lineTo(40, 84); g.closePath(); g.fill(); g.globalCompositeOperation = 'source-over'; T('VERTEX', 120, 20, 900); });
+  at(34, g => { g.fillStyle = '#2050c8'; g.beginPath(); g.arc(64, 60, 52, 0, 7); g.fill(); T('BLAU', 58, 30, 900); T('BERG', 88, 30, 900); });
+  at(35, g => { T('STREET', 54, 30, 900, 'Arial', '#fff', 'italic'); T('LAB', 92, 40, 900, 'Arial', '#fff', 'italic'); g.fillStyle = '#fff'; g.fillRect(10, 100, 108, 6); });
+  at(36, g => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(10, 64); g.quadraticCurveTo(64, 8, 118, 64); g.quadraticCurveTo(64, 34, 10, 64); g.fill(); g.beginPath(); g.moveTo(26, 72); g.quadraticCurveTo(64, 30, 102, 72); g.quadraticCurveTo(64, 52, 26, 72); g.fill(); T('AURORA', 106, 24, 800); });
   for (const [i, n] of [[13, 'hairg'], [14, 'linenG'], [15, 'leatherG'], [16, 'knitG'], [17, 'denimG'], [18, 'nylonG'], [19, 'furG'], [20, 'woolG'], [21, 'cottonG'], [22, 'fleeceG'], [23, 'corduroyG'], [24, 'rubberG']]) at(i, g => { if (PH[n]) g.drawImage(PH[n], 0, 0, 128, 128); else { g.fillStyle = '#e6e6e6'; g.fillRect(0, 0, 128, 128); } });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
 let ATLAS = null;
 // v10.2 patterns (drawn in the shader from metric fabric UVs): id → name
-export const PATS = ['none', 'stripes', 'breton', 'pinstripe', 'tartan', 'gingham', 'buffalo', 'nordic', 'chevron', 'colorblock', 'camo', 'argyle', 'houndstooth', 'windowpane', 'diagonal', 'raglan'];
+export const PATS = ['none', 'stripes', 'breton', 'pinstripe', 'tartan', 'gingham', 'buffalo', 'nordic', 'chevron', 'colorblock', 'camo', 'argyle', 'houndstooth', 'windowpane', 'diagonal', 'raglan',
+  'dots', 'zigzag', 'harlequin', 'leopard', 'snowflake', 'waves', 'ombre', 'tiedye', 'checker', 'xmas', 'zebra', 'madras'];   // v10.20: 16–27
 // every upper-garment kind: the base shape it is built from, its fabric and which patterns make sense on it
 const TOPS = {
-  puffer: ['puffer', 18, 'none colorblock camo chevron raglan stripes'], ski: ['ski', 18, 'none colorblock stripes nordic chevron raglan'],
-  parka: ['parka', 18, 'none camo colorblock chevron raglan'], coat: ['coat', 20, 'none tartan houndstooth windowpane pinstripe'],
-  wool: ['wool', 20, 'none tartan gingham houndstooth'], hoodie: ['hoodie', 21, 'none stripes breton colorblock camo raglan diagonal tartan'],
-  track: ['track', 22, 'none colorblock raglan chevron stripes'], vest: ['vest', 104, 'none camo colorblock chevron'],
-  bomber: ['bomber', 111, 'none camo colorblock raglan chevron'], denimjacket: ['bomber', 17, 'none'], leather: ['bomber', 15, 'none'],
-  cordjacket: ['bomber', 23, 'none'], flannel: ['bomber', 20, 'buffalo tartan gingham windowpane houndstooth'],
-  sweater: ['hoodie', 16, 'none nordic stripes breton argyle chevron colorblock diagonal raglan'], cardigan: ['hoodie', 16, 'none stripes argyle nordic breton colorblock'],
-  turtleneck: ['hoodie', 112, 'none stripes breton nordic argyle chevron'], sweatshirt: ['hoodie', 21, 'none stripes colorblock raglan breton diagonal argyle'],
-  ziphoodie: ['hoodie', 21, 'none stripes colorblock camo raglan'], fleece: ['track', 22, 'none colorblock buffalo raglan chevron'],
-  fleecevest: ['vest', 22, 'none colorblock'], windbreaker: ['track', 104, 'none colorblock chevron raglan'],
-  anorak: ['parka', 104, 'none colorblock camo raglan chevron'], raincoat: ['parka', 111, 'none colorblock raglan'],
-  trench: ['coat', 14, 'none houndstooth'], peacoat: ['wool', 20, 'none pinstripe'], duffle: ['coat', 20, 'none tartan'],
-  blazer: ['wool', 110, 'none houndstooth pinstripe windowpane tartan'], varsity: ['bomber', 20, 'raglan colorblock'],
-  shearling: ['bomber', 15, 'none'], quilted: ['puffer', 104, 'none colorblock chevron camo'],
+  puffer: ['puffer', 18, 'none colorblock camo chevron raglan stripes ombre checker zigzag harlequin waves leopard'], ski: ['ski', 18, 'none colorblock stripes nordic chevron raglan zigzag snowflake ombre'],
+  parka: ['parka', 18, 'none camo colorblock chevron raglan ombre checker zigzag stripes'], coat: ['coat', 20, 'none tartan houndstooth windowpane pinstripe madras leopard'],
+  wool: ['wool', 20, 'none tartan gingham houndstooth madras checker'], hoodie: ['hoodie', 21, 'none stripes breton colorblock camo raglan diagonal tartan tiedye ombre checker dots zebra'],
+  track: ['track', 22, 'none colorblock raglan chevron stripes zigzag waves ombre'], vest: ['vest', 104, 'none camo colorblock chevron checker zigzag ombre'],
+  bomber: ['bomber', 111, 'none camo colorblock raglan chevron leopard zebra checker tiedye stripes'], denimjacket: ['bomber', 17, 'none ombre'], leather: ['bomber', 15, 'none'],
+  cordjacket: ['bomber', 23, 'none'], flannel: ['bomber', 20, 'buffalo tartan gingham windowpane houndstooth madras'],
+  sweater: ['hoodie', 16, 'none nordic stripes breton argyle chevron colorblock diagonal raglan snowflake zigzag harlequin dots waves'], cardigan: ['hoodie', 16, 'none stripes argyle nordic breton colorblock snowflake dots harlequin'],
+  turtleneck: ['hoodie', 112, 'none stripes breton nordic argyle chevron waves snowflake dots'], sweatshirt: ['hoodie', 21, 'none stripes colorblock raglan breton diagonal argyle tiedye checker ombre zebra dots'],
+  ziphoodie: ['hoodie', 21, 'none stripes colorblock camo raglan tiedye checker'], fleece: ['track', 22, 'none colorblock buffalo raglan chevron zigzag snowflake checker tartan'],
+  fleecevest: ['vest', 22, 'none colorblock checker zigzag buffalo'], windbreaker: ['track', 104, 'none colorblock chevron raglan zigzag waves ombre'],
+  anorak: ['parka', 104, 'none colorblock camo raglan chevron zigzag ombre checker'], raincoat: ['parka', 111, 'none colorblock raglan dots checker waves stripes harlequin'],
+  trench: ['coat', 14, 'none houndstooth madras'], peacoat: ['wool', 20, 'none pinstripe'], duffle: ['coat', 20, 'none tartan madras'],
+  blazer: ['wool', 110, 'none houndstooth pinstripe windowpane tartan madras'], varsity: ['bomber', 20, 'raglan colorblock'],
+  shearling: ['bomber', 15, 'none'], quilted: ['puffer', 104, 'none colorblock chevron camo harlequin checker ombre'],
+  // v10.20 new kinds
+  softshell: ['track', 104, 'none colorblock raglan chevron zigzag ombre camo'], gilet: ['vest', 18, 'none colorblock camo chevron checker ombre zigzag'],
+  overshirt: ['bomber', 20, 'none buffalo tartan madras gingham checker'], harrington: ['bomber', 111, 'none tartan colorblock checker madras'],
+  coach: ['bomber', 104, 'none colorblock checker zebra'], halfzip: ['hoodie', 22, 'none colorblock stripes raglan nordic snowflake'],
+  teddy: ['bomber', 22, 'none colorblock checker leopard'], longpuffer: ['parka', 18, 'none colorblock chevron ombre'],
+  rugby: ['hoodie', 21, 'stripes breton colorblock checker'], xmasjumper: ['hoodie', 16, 'xmas snowflake nordic argyle'],
+  sherpa: ['track', 22, 'none colorblock checker leopard'], cropped: ['puffer', 18, 'none colorblock ombre checker harlequin dots'],
+  workjacket: ['bomber', 104, 'none camo buffalo checker'], chore: ['bomber', 14, 'none madras gingham windowpane'],
+  hunting: ['bomber', 20, 'buffalo tartan camo checker'], quarterzip: ['hoodie', 21, 'none stripes colorblock raglan breton snowflake'],
+  shacket: ['bomber', 20, 'buffalo tartan madras gingham windowpane houndstooth checker'], snowsuit: ['ski', 18, 'none colorblock stripes zigzag snowflake chevron'],
 };
-const BOTTOMS = { jeans: 'none', cord: 'none', trousers: 'none pinstripe tartan houndstooth windowpane', joggers: 'none camo colorblock', cargo: 'none camo', chinos: 'none', leggings: 'none camo', skirt: 'none tartan gingham houndstooth pinstripe' };
-const HATS = { beanie: 'none stripes breton nordic chevron argyle diagonal houndstooth gingham', pompom: 'none stripes breton nordic chevron argyle diagonal houndstooth gingham', cap: 'none camo colorblock', bucket: 'none camo tartan', flatcap: 'none tartan houndstooth herringbone', ushanka: 'none', santa: 'none', earmuffs: 'none', headband: 'none nordic' };
-const SCARVES = 'none stripes breton tartan gingham nordic chevron argyle buffalo diagonal houndstooth windowpane';
-const GLOVES = 'none stripes nordic argyle chevron breton';
-export const GARMENT_COUNT = Object.values(TOPS).reduce((n, t) => n + t[2].split(' ').length, 0) + Object.values(BOTTOMS).reduce((n, t) => n + t.split(' ').length, 0)
-  + Object.values(HATS).reduce((n, t) => n + t.split(' ').length, 0) + SCARVES.split(' ').length + GLOVES.split(' ').length * 2;
+const BOTTOMS = { jeans: 'none ombre tiedye', cord: 'none', trousers: 'none pinstripe tartan houndstooth windowpane madras checker', joggers: 'none camo colorblock tiedye checker zebra', cargo: 'none camo checker zebra', chinos: 'none', leggings: 'none camo leopard zebra dots waves tiedye', skirt: 'none tartan gingham houndstooth pinstripe dots leopard checker madras harlequin' };
+const HATS = { beanie: 'none stripes breton nordic chevron argyle diagonal houndstooth gingham dots zigzag snowflake checker harlequin xmas', pompom: 'none stripes breton nordic chevron argyle diagonal houndstooth gingham dots zigzag snowflake checker xmas', cap: 'none camo colorblock checker tiedye', bucket: 'none camo tartan leopard checker tiedye', flatcap: 'none tartan houndstooth herringbone madras', ushanka: 'none', santa: 'none', earmuffs: 'none leopard', headband: 'none nordic snowflake zigzag' };
+const SCARVES = 'none stripes breton tartan gingham nordic chevron argyle buffalo diagonal houndstooth windowpane dots zigzag harlequin snowflake waves checker madras xmas leopard';
+const GLOVES = 'none stripes nordic argyle chevron breton dots zigzag snowflake checker xmas';
+const nPat = l => l.split(' ').length;
+// v10.20: kinds × patterns of every garment (tops, bottoms, hats, scarves, gloves) – colours multiply this further
+export const GARMENT_COUNT = Object.values(TOPS).reduce((n, t) => n + nPat(t[2]), 0) + Object.values(BOTTOMS).reduce((n, t) => n + nPat(t), 0) + Object.values(HATS).reduce((n, t) => n + nPat(t), 0) + nPat(SCARVES) + nPat(GLOVES);
 const pat = (list, c2) => { const n = pick(list.split(' ')); return n === 'none' || n === 'herringbone' ? null : [PATS.indexOf(n), c2]; };
 export const FAB = { suiting: 110, fleece: 102, rib: 112, knitRib: 112, ripstop: 104, satin: 111, herring: 114, jersey: 106, canvas: 109 };
-export const LOGOS = { wool: 20, cotton: 21, fleece: 22, cord: 23, rubber: 24, denim: 17, nylon: 18, fur: 19, knit: 16, hair: 13, linen: 14, leather: 15, white: 0, tick: 1, tickB: 2, peak: 3, arktis: 4, drip: 5, gorlitz: 6, hotak: 7, polska: 8, snow: 9, snowB: 10, bars: 11, barsB: 12 };
+export const LOGOS = { wool: 20, cotton: 21, fleece: 22, cord: 23, rubber: 24, denim: 17, nylon: 18, fur: 19, knit: 16, hair: 13, linen: 14, leather: 15, white: 0, tick: 1, tickB: 2, peak: 3, arktis: 4, drip: 5, gorlitz: 6, hotak: 7, polska: 8, snow: 9, snowB: 10, bars: 11, barsB: 12, wolf: 25, summit: 26, nordkapp: 27, orbit: 28, kraken: 29, fjell: 30, tatra: 31, boreal: 32, vertex: 33, blauberg: 34, streetlab: 35, aurora: 36 };
+// logos drawn in white only: on a light garment they are printed dark (the plane colour multiplies the atlas)
+const WHITE_LOGOS = new Set(['peak', 'gorlitz', 'wolf', 'summit', 'nordkapp', 'orbit', 'kraken', 'boreal', 'vertex', 'streetlab', 'aurora']);
 const tileUV = i => { const c = i % TILE, r = Math.floor(i / TILE); return [c / TILE, 1 - (r + 1) / TILE, (c + 1) / TILE, 1 - r / TILE]; };
 const WHITE_UV = (() => { const [u0, v0, u1, v1] = tileUV(0); return [(u0 + u1) / 2, (v0 + v1) / 2]; })();
 
@@ -163,6 +191,20 @@ float patMask(int id, vec2 p, float y){
   if (id == 12){ float a = pOn(p.x / .014, .5), b = pOn(p.y / .014, .5), d = pOn((p.x + p.y) / .014, .5); return a * b + (a + b - 2. * a * b) * d; }
   if (id == 13) return max(pOn(p.x / .1, .05), pOn(p.y / .1, .05));
   if (id == 14) return pOn((p.x + p.y) / .06, .4);
+  if (id == 16){ vec2 q = fract(p / .045) - .5; float d = length(q); float w = fwidth(d) + 1e-4; return 1. - smoothstep(.2 - w, .2 + w, d); }
+  if (id == 17) return pOn((p.y + abs(fract(p.x / .03) - .5) * .05) / .028, .32);
+  if (id == 18){ float u = p.x / .07 + p.y / .1, v = p.x / .07 - p.y / .1; float a = pOn(u * .5, .5), b = pOn(v * .5, .5); return a * b + (1. - a) * (1. - b); }
+  if (id == 20){ vec2 q = fract(p / .065) - .5; float r = length(q); if (r > .4) return 0.; float l = min(min(abs(q.x), abs(q.y)), min(abs(q.x - q.y), abs(q.x + q.y)) * .7071); float w = fwidth(l) + 1e-4; return (1. - smoothstep(.035 - w, .035 + w, l)) * (1. - smoothstep(.34, .4, r)); }
+  if (id == 21) return pOn((p.y + sin(p.x / .05 * 6.2832) * .011) / .035, .42);
+  if (id == 22) return clamp((y - 1.) / .42, 0., 1.);
+  if (id == 23){ float n = texture(fabTex, vec3(p * .7, 0.)).b; return .5 + .5 * sin(n * 26. + length(p) * 40.); }
+  if (id == 24){ float a = pOn(p.x / .11, .5), b = pOn(p.y / .11, .5); return a * b + (1. - a) * (1. - b); }
+  if (id == 25){ float row = fract(p.y / .17); float qx = abs(fract(p.x / .06) - .5); float t = (row - .25) / .45;
+    float tree = step(0., t) * step(t, 1.) * (1. - pAA(qx, (1. - t) * .42 + .02)); float trunk = step(-.12, t) * step(t, 0.) * (1. - pAA(qx, .07));
+    vec2 sq = fract(p / vec2(.06, .17) + vec2(.5, .0)) - vec2(.5, .86); float snow = 1. - pAA(length(sq * vec2(1., 2.83)), .1);
+    float band = max(pOn(p.y / .17 + .05, .04), pOn(p.y / .17 - .38, .04)); return max(max(tree, trunk), max(snow, band)); }
+  if (id == 26){ float n = texture(fabTex, vec3(p * .9, 0.)).b; float n2 = texture(fabTex, vec3(p * 2.1 + .31, 0.)).b; return pOn((p.x + (n - .5) * .22 + (n2 - .5) * .06) / .045, .34 + (n2 - .5) * .3); }
+  if (id == 27){ float a = pOn(p.x / .05, .22), b = pOn(p.y / .05, .22), c = pOn(p.x / .13 + .3, .1), d = pOn(p.y / .13 + .3, .1); return clamp(max(a, b) * .55 + a * b * .3 + max(c, d) * .9, 0., 1.); }
   return 0.;
 }`).replace('#include <map_fragment>', `#include <map_fragment>
 if (vFab.z > .5){
@@ -179,6 +221,8 @@ if (vFab.z > .5){
     float T = FAB_TS[int(vFab.z - .5)]; vec2 pm = vFab.xy * T; float y = vFab.y * T;
     if (pid == 10){ float n1 = texture(fabTex, vec3(pm * 1.6, 0.)).b, n2 = texture(fabTex, vec3(pm * 1.6 + .37, 0.)).b;
       diffuseColor.rgb = mix(diffuseColor.rgb, vPat.rgb, pAA(n1, .52)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .45, pAA(n2, .6)); }
+    else if (pid == 19){ float n = texture(fabTex, vec3(pm * 2.4, 0.)).b, n2 = texture(fabTex, vec3(pm * 2.4 + .53, 0.)).b;   // leopard: tinted spots with dark broken rims
+      float spot = pAA(n, .6), rim = pAA(n, .54) * (1. - pAA(n, .62)) * pAA(n2, .42); diffuseColor.rgb = mix(diffuseColor.rgb, vPat.rgb, spot); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .18, rim); }
     else diffuseColor.rgb = mix(diffuseColor.rgb, vPat.rgb, patMask(pid, pm, y));
   }
   diffuseColor.rgb *= fabW;
@@ -197,14 +241,14 @@ if (vFab.z > .5){
 }
 #include <opaque_fragment>`);
     };
-    SHARED_MAT.customProgramCacheKey = () => 'fab3';
+    SHARED_MAT.customProgramCacheKey = () => 'fab4';
   }
   return SHARED_MAT;
 }
 
 // ---------- geometry ----------
 const G = {
-  sph: new THREE.SphereGeometry(1, 20, 14), sphHi: new THREE.SphereGeometry(1, 32, 24), sphLo: new THREE.SphereGeometry(1, 9, 7),
+  sph: new THREE.SphereGeometry(1, 20, 14), sphHi: new THREE.SphereGeometry(1, 32, 24), sphXL: new THREE.SphereGeometry(1, 64, 48), sphLo: new THREE.SphereGeometry(1, 9, 7),
   cyl: new THREE.CylinderGeometry(1, 1, 1, 16), cap: new THREE.CapsuleGeometry(1, 1, 4, 10), tor: new THREE.TorusGeometry(1, .3, 8, 24),
   box: new THREE.BoxGeometry(1, 1, 1), cone: new THREE.ConeGeometry(1, 1, 14), plane: new THREE.PlaneGeometry(1, 1), circ: new THREE.CircleGeometry(1, 18),
 };
@@ -221,7 +265,9 @@ const LOD_SWAP = new Map([
 const _sv = new THREE.Vector3();
 const lodGeo = (geo, m, k = 1) => { const t = LOD_SWAP.get(geo); if (!t || !m) return geo; _sv.setFromMatrixScale(m); const sc = (geo === G.cap || geo === G.cyl ? Math.max(_sv.x, _sv.z) : Math.max(_sv.x, _sv.y, _sv.z))  * k;   /* capsules/cylinders by radius */ for (const [lim, g] of t) if (sc < lim) return g; return geo; };
 export const LOD_CAM = new THREE.Vector3(0, 1.6, 10);
-export const LOD_CFG = { near: 64, out: 49, half: 576 };   // squared distances; the 'Minimální' quality pulls them in
+export const LOD_CFG = { near: 64, out: 49, half: 576 };
+// v10.20: character detail by graphics quality – on Vysoká and up the hair gets ~4× the strand geometry (set by main.js)
+export const CHAR_Q = { hairHi: true };   // squared distances; the 'Minimální' quality pulls them in
 const tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler();
 const TF = (p = V(), r = [0, 0, 0], s = V(1, 1, 1)) => new THREE.Matrix4().compose(p, tmpQ.setFromEuler(tmpE.set(r[0], r[1], r[2])), s);
 
@@ -247,7 +293,7 @@ class Builder {
   // bone: index or fn(x,y,z) → [[bone, w], ...]; o: { tile, jit, deform(v) }
   add(geo, color, bone, m, o = {}){
     if (this.lo){ const sc = m ? m.getMaxScaleOnAxis() : 1;   // far-LOD copy: drop sub-5mm details, coarser primitives
-      if (!(LOD_SWAP.has(geo) && sc < .0055)) this.lo.push(this._geo(LOD_SWAP.has(geo) ? lodGeo(geo, m, .35) : latheLo(geo), color, bone, m, o)); }
+      if (!o.noLo && !(LOD_SWAP.has(geo) && sc < .0055)) this.lo.push(this._geo(geo === G.sphXL ? G.sph : LOD_SWAP.has(geo) ? lodGeo(geo, m, .35) : latheLo(geo), color, bone, m, o)); }   // noLo: high-detail extras stay out of the far copy
     this.list.push(this._geo(lodGeo(geo, m), color, bone, m, o)); return this;
   }
   _geo(geo, color, bone, m, o){
@@ -309,10 +355,14 @@ function quilt(prof, amp, period){
 // ---------- palettes ----------
 export const SKIN = ['#f6d9c4', '#efc7a8', '#e7b892', '#d9a47c', '#c48a62', '#a46e4a', '#7f5236', '#5e3b26', '#fbe3d2'];
 export const HAIRC = ['#14100d', '#2a1c13', '#3d2818', '#5a3a20', '#7a5230', '#9c6e3e', '#c49a62', '#e0c48a', '#8e3a22', '#b5562e', '#2b2b33'];
-const JACKET = ['#18181b', '#1f2a40', '#2f3b2c', '#4a4f55', '#c2b49a', '#a87a4a', '#6a1f26', '#e9e6df', '#3c4a5c', '#5b4a3a', '#20343a', '#7b6a58', '#d9a13b', '#8a2d2d', '#2d5a87', '#c4566a', '#e2dcd0', '#344d3e'];
-const KNIT = ['#c8202f', '#efe6d4', '#22355e', '#2f5a3c', '#d4952a', '#5a3a6e', '#e88aa6', '#1a1a1a', '#8fb7cf', '#d35a2a', '#7a7a7a', '#a8323e'];
-const PANTS = ['#1c2433', '#283548', '#3d4f6a', '#16161a', '#2c2c30', '#4a4038', '#5a5f66', '#3a2f2a', '#6b5d4f', '#1f2b24'];
-const BRANDS = ['tick', 'tick', 'peak', 'peak', 'arktis', 'drip', 'snow', 'gorlitz', 'bars', null, null];
+const JACKET = ['#18181b', '#1f2a40', '#2f3b2c', '#4a4f55', '#c2b49a', '#a87a4a', '#6a1f26', '#e9e6df', '#3c4a5c', '#5b4a3a', '#20343a', '#7b6a58', '#d9a13b', '#8a2d2d', '#2d5a87', '#c4566a', '#e2dcd0', '#344d3e',
+  // v10.20
+  '#0f3d3e', '#5c2a4a', '#b8442e', '#e0b84a', '#7a8a3a', '#3a6ea5', '#9fb8cc', '#f2efe6', '#2b2440', '#8c6b9e', '#d97a3a', '#4d6b57', '#c9c2b4', '#121a2a', '#7d2f3a', '#a3a89b', '#e86f5a', '#1d5c4a', '#6b4a2e', '#f0c8a0', '#5a6b7c', '#b02838', '#2f2f35', '#cfe0d8'];
+const KNIT = ['#c8202f', '#efe6d4', '#22355e', '#2f5a3c', '#d4952a', '#5a3a6e', '#e88aa6', '#1a1a1a', '#8fb7cf', '#d35a2a', '#7a7a7a', '#a8323e',
+  '#f2c230', '#3a8a8a', '#9a4a7a', '#c8d8e8', '#6a8a3a', '#e8a8b8', '#4a2a1a', '#f08a4a', '#2a6ab0', '#d8c8a8', '#7a1a2a', '#b8e0c8', '#ffffff', '#5a5a8a'];
+const PANTS = ['#1c2433', '#283548', '#3d4f6a', '#16161a', '#2c2c30', '#4a4038', '#5a5f66', '#3a2f2a', '#6b5d4f', '#1f2b24',
+  '#5a7aa0', '#8aa4c0', '#2a2a40', '#4a3a5a', '#6a2a2a', '#c8c0b0', '#3a4a3a', '#7a6a4a', '#9a9a9a', '#1a3a4a'];
+const BRANDS = ['tick', 'tick', 'peak', 'peak', 'arktis', 'drip', 'snow', 'gorlitz', 'bars', 'wolf', 'summit', 'nordkapp', 'orbit', 'kraken', 'fjell', 'tatra', 'boreal', 'vertex', 'blauberg', 'streetlab', 'aurora', null, null, null];
 export const HAIR_STYLES = ['short', 'fade', 'curly', 'curtains', 'quiff', 'sidepart', 'buzz', 'long', 'wavy', 'ponytail', 'bun', 'bob', 'afro', 'braids', 'mullet', 'bald'];
 
 export function randomLook(o = {}){ return applyPhoto(randomLook0(o)); }
@@ -324,10 +374,11 @@ function randomLook0(o = {}){
   if (!female && ['bun', 'ponytail', 'braids', 'long', 'bob', 'wavy'].includes(style) && chance(.85)) style = pick(['short', 'fade', 'curly', 'curtains', 'quiff', 'sidepart', 'buzz']);
   if (female && ['bald', 'buzz', 'fade', 'mullet'].includes(style)) style = pick(['long', 'bob', 'ponytail', 'bun', 'wavy', 'curly', 'braids']);
   if (age === 'senior' && !female && chance(.45)) style = pick(['bald', 'short', 'sidepart']);
-  const top = pick(age === 'senior' ? ['coat', 'coat', 'parka', 'puffer', 'wool', 'peacoat', 'duffle', 'cardigan', 'trench', 'blazer', 'quilted', 'shearling', 'turtleneck']
-    : age === 'child' ? ['puffer', 'puffer', 'ski', 'parka', 'anorak', 'raincoat', 'fleece', 'sweater', 'ziphoodie', 'quilted']
+  const top = pick(age === 'senior' ? ['coat', 'coat', 'parka', 'puffer', 'wool', 'peacoat', 'duffle', 'cardigan', 'trench', 'blazer', 'quilted', 'shearling', 'turtleneck', 'longpuffer', 'gilet', 'xmasjumper', 'quarterzip', 'harrington']
+    : age === 'child' ? ['puffer', 'puffer', 'ski', 'parka', 'anorak', 'raincoat', 'fleece', 'sweater', 'ziphoodie', 'quilted', 'snowsuit', 'snowsuit', 'xmasjumper', 'sherpa', 'longpuffer']
     : ['puffer', 'puffer', 'parka', 'coat', 'hoodie', 'track', 'ski', 'vest', 'wool', 'bomber', 'denimjacket', 'leather', 'cordjacket', 'flannel', 'sweater', 'cardigan', 'turtleneck', 'sweatshirt',
-       'ziphoodie', 'fleece', 'fleecevest', 'windbreaker', 'anorak', 'raincoat', 'trench', 'peacoat', 'duffle', 'blazer', 'varsity', 'shearling', 'quilted']);
+       'ziphoodie', 'fleece', 'fleecevest', 'windbreaker', 'anorak', 'raincoat', 'trench', 'peacoat', 'duffle', 'blazer', 'varsity', 'shearling', 'quilted',
+       'softshell', 'gilet', 'overshirt', 'harrington', 'coach', 'halfzip', 'teddy', 'longpuffer', 'rugby', 'xmasjumper', 'sherpa', 'cropped', 'workjacket', 'chore', 'hunting', 'quarterzip', 'shacket']);
   let c1 = pick(JACKET), c2 = chance(.5) ? pick(JACKET) : shade(c1, .7);
   if (top === 'leather' || top === 'shearling') c1 = pick(['#1a1414', '#2a1c16', '#3a2418', '#5a3a24', '#6a4a30']);
   if (top === 'denimjacket') c1 = pick(['#3a5a82', '#2a4466', '#5a7aa0', '#1e2c40', '#8aa4c0']);
@@ -336,7 +387,10 @@ function randomLook0(o = {}){
   if (top === 'peacoat') c1 = pick(['#1c2433', '#1a1a1e', '#3a2a2a']);
   if (top === 'raincoat') c1 = pick(['#e8c020', '#d83030', '#2a7ac0', '#1e8a5a', '#f08030']);
   if (top === 'varsity'){ c1 = pick(['#6a1f26', '#1f2a40', '#2f3b2c', '#18181b']); c2 = '#efe9dc'; }
-  const topPat = pat(TOPS[top][2], chance(.6) ? pick(JACKET.concat(KNIT)) : shade(c1, .55));
+  if (top === 'xmasjumper'){ c1 = pick(['#b01c2a', '#1e5a3a', '#1c2a4a', '#8a1a2a', '#efe6d4']); c2 = c1 === '#efe6d4' ? '#b01c2a' : '#f2efe6'; }
+  if (top === 'teddy' || top === 'sherpa') c1 = pick(['#e8dcc4', '#d8c8a8', '#c2a882', '#f2efe6', '#6a5a4a', '#3a3a3a']);
+  if (top === 'chore' || top === 'workjacket') c1 = pick(['#2a3a5a', '#5a4a2a', '#3a4a2a', '#b88a4a', '#1a1a1a']);
+  const topPat = pat(TOPS[top][2], top === 'xmasjumper' ? c2 : chance(.6) ? pick(JACKET.concat(KNIT)) : shade(c1, .55));
   const brand = top === 'coat' || top === 'wool' ? null : pick(BRANDS);
   const hatT = pick(age === 'child' ? ['pompom', 'pompom', 'beanie', 'none'] : ['none', 'none', 'none', 'beanie', 'beanie', 'pompom', 'cap', 'earmuffs', 'ushanka', 'santa', 'flatcap', 'bucket', 'headband']);
   return {
@@ -345,11 +399,11 @@ function randomLook0(o = {}){
     girth: (age === 'senior' ? 1.06 : 1) * (.92 + Math.random() * .22),
     hair: { style, color: age === 'senior' ? pick(['#d8d4cc', '#a8a4a0', '#7a7470', '#eeeae4']) : pick(HAIRC) },
     eyes: pick(['#4a78a8', '#5a3a1e', '#4a7a3a', '#2a1a10', '#6a8aa8', '#7a6a3a']),
-    top: { type: top, color: c1, color2: c2, brand: ['coat', 'wool', 'denimjacket', 'leather', 'cordjacket', 'flannel', 'cardigan', 'trench', 'peacoat', 'duffle', 'blazer', 'shearling', 'turtleneck'].includes(top) ? null : brand, hood: chance(.5), fur: chance(.35), pat: topPat },
+    top: { type: top, color: c1, color2: c2, brand: ['coat', 'wool', 'denimjacket', 'leather', 'cordjacket', 'flannel', 'cardigan', 'trench', 'peacoat', 'duffle', 'blazer', 'shearling', 'turtleneck', 'overshirt', 'chore', 'hunting', 'shacket', 'xmasjumper'].includes(top) ? null : brand, sleeveLogo: chance(.45), backLogo: chance(.35), hood: chance(.5), fur: chance(.35), pat: topPat },
     pants: (() => { const t = female && chance(.2) && age !== 'child' ? 'skirt' : female && chance(.12) ? 'leggings' : pick(['jeans', 'jeans', 'joggers', 'trousers', 'trousers', 'cargo', 'chinos']); const cord = t === 'trousers' && chance(.35);
       return { type: t, color: t === 'chinos' ? pick(['#c2b08a', '#8a7a5a', '#4a4a3a', '#2a3040']) : t === 'cargo' ? pick(['#4a4a3a', '#2a2a2a', '#5a5040', '#3a4030']) : pick(PANTS), stripe: t === 'joggers' && chance(.4), cord, pat: cord ? null : pat(BOTTOMS[t], pick(PANTS.concat(['#c8c0b0', '#6a1f26', '#2f5a3c']))) }; })(),
-    shoes: { type: pick(age === 'senior' ? ['boots', 'boots', 'sneakers'] : ['sneakers', 'sneakers', 'sneakers', 'boots', 'winter']), color: pick(['#f2f2f2', '#f2f2f2', '#18181a', '#3a2416', '#6a4a2a', '#8a8a8a', '#c8b89a']), brand: chance(.7) },
-    hat: { type: hatT, color: pick(KNIT), color2: pick(KNIT), brand: chance(.4) ? pick(['tick', 'peak', 'arktis', 'drip']) : null, pat: pat(HATS[hatT] || 'none', pick(KNIT)), herring: chance(.33) },
+    shoes: { type: pick(age === 'senior' ? ['boots', 'boots', 'sneakers'] : ['sneakers', 'sneakers', 'sneakers', 'boots', 'winter']), color: pick(['#f2f2f2', '#f2f2f2', '#18181a', '#3a2416', '#6a4a2a', '#8a8a8a', '#c8b89a', '#2d5a87', '#c8202f', '#1e5a3a', '#e8c020', '#5a3a6e', '#e88aa6']), brand: chance(.7) },
+    hat: { type: hatT, color: pick(KNIT), color2: pick(KNIT), brand: chance(.4) ? pick(['tick', 'peak', 'arktis', 'drip', 'wolf', 'nordkapp', 'fjell', 'tatra', 'boreal', 'blauberg', 'kraken']) : null, pat: pat(HATS[hatT] || 'none', pick(KNIT)), herring: chance(.33) },
     scarf: chance(.45) ? pick(KNIT) : null,
     gloves: chance(.35) ? pick(KNIT) : null,
     glasses: chance(age === 'senior' ? .55 : .18) ? pick(['#1a1a1a', '#6a4a2a', '#b8b8c0']) : null,
@@ -387,9 +441,10 @@ function buildPerson(L, o = {}){
     thighL: V(HX, .93, 0), shinL: V(HX, .52, .005), footL: V(HX, .085, -.01), thighR: V(-HX, .93, 0), shinR: V(-HX, .52, .005), footR: V(-HX, .085, -.01),
   };
   const top = { ...L.top, kind: L.top.type, type: (TOPS[L.top.type] || [L.top.type])[0] }, kind = top.kind, tc = top.color, tc2 = top.color2, puffy = ['puffer', 'ski'].includes(top.type), skin = L.skin;
-  const hem = { blazer: .86, peacoat: .78, trench: .45, raincoat: .66, anorak: .84, sweater: .88, turtleneck: .88, cardigan: .84, sweatshirt: .9, quilted: .82 }[kind] ?? { coat: .5, wool: .66, parka: .76, puffer: .9, ski: .9, hoodie: .9, track: .92, vest: .9, bomber: .95 }[top.type] ?? .9;
+  const hem = { blazer: .86, peacoat: .78, trench: .45, raincoat: .66, anorak: .84, sweater: .88, turtleneck: .88, cardigan: .84, sweatshirt: .9, quilted: .82, longpuffer: .56, cropped: .98, chore: .86, shacket: .84, overshirt: .87, teddy: .92, coach: .93, harrington: .95, xmasjumper: .88, rugby: .9 }[kind] ?? { coat: .5, wool: .66, parka: .76, puffer: .9, ski: .9, hoodie: .9, track: .92, vest: .9, bomber: .95 }[top.type] ?? .9;
   const darkTop = lum(tc) < .45;
   const logo = (name, dark) => name == null ? null : (name === 'tick' ? (dark ? LOGOS.tick : LOGOS.tickB) : name === 'snow' ? (dark ? LOGOS.snow : LOGOS.snowB) : name === 'bars' ? (dark ? LOGOS.bars : LOGOS.barsB) : LOGOS[name]);
+  const logoC = (name, dark) => WHITE_LOGOS.has(name) && !dark ? '#161618' : '#ffffff';   // white-only logos print dark on light cloth
 
   // ----- legs -----
   const legW = side => (x, y) => {
@@ -465,7 +520,7 @@ function buildPerson(L, o = {}){
     let r = .16; for (let i = 1; i < prof.length; i++){ const [r0, y0] = prof[i - 1], [r1, y1] = prof[i]; if ((y - y0) * (y - y1) <= 0 && y0 !== y1){ r = r0 + (r1 - r0) * (y - y0) / (y1 - y0); break; } } return r * .66 * W;
   };
   if (top.type === 'ski') B.add(lathe([[0, 1.24], [chest + bulk + .002, 1.24], [chest + bulk + .002, 1.34], [0, 1.34]], 1.0 * W, .665 * W, 24), tc2, tw);
-  if (['puffer', 'ski', 'parka', 'track', 'vest', 'bomber'].includes(top.type) && !['denimjacket', 'flannel', 'cardigan'].includes(kind)) B.add(G.box, shade(tc, .55), tw, TF(V(0, (hem + 1.46) / 2, fz(1.2) + .004), [0, 0, 0], V(.008, 1.46 - hem, .006)));
+  if (['puffer', 'ski', 'parka', 'track', 'vest', 'bomber'].includes(top.type) && !['denimjacket', 'flannel', 'cardigan', 'overshirt', 'shacket', 'chore', 'hunting'].includes(kind)) B.add(G.box, shade(tc, .55), tw, TF(V(0, (hem + 1.46) / 2, fz(1.2) + .004), [0, 0, 0], V(.008, 1.46 - hem, .006)));
   if (top.type === 'coat' || top.type === 'wool'){
     for (let i = 0; i < 4; i++) for (const x of [-.045, .045]) B.add(G.sph, '#1a1410', tw, TF(V(x, 1.02 + i * .1, fz(1.02 + i * .1) + .004), [0, 0, 0], V(.012, .012, .006)));
     for (const s of [-1, 1]) B.add(G.box, shade(tc, .82), tw, TF(V(s * .06, 1.38, fz(1.38) + .006), [0, 0, s * .45], V(.05, .16, .01)));
@@ -483,12 +538,12 @@ function buildPerson(L, o = {}){
     for (const s of [-1, 1]) B.add(G.cyl, '#f0f0f0', tw, TF(V(s * .035, 1.36, fz(1.36) + .01), [0, 0, 0], V(.004, .12, .004)));
   }
   // v10.2 details of the new kinds
-  const zipK = ['ziphoodie', 'fleece', 'windbreaker', 'anorak', 'raincoat', 'denimjacket', 'leather', 'cordjacket', 'varsity', 'shearling', 'fleecevest', 'quilted'];
+  const zipK = ['ziphoodie', 'fleece', 'windbreaker', 'anorak', 'raincoat', 'denimjacket', 'leather', 'cordjacket', 'varsity', 'shearling', 'fleecevest', 'quilted', 'softshell', 'gilet', 'harrington', 'coach', 'halfzip', 'quarterzip', 'teddy', 'sherpa', 'workjacket'];
   if (zipK.includes(kind) && !['puffer', 'ski', 'parka', 'track', 'vest', 'bomber'].includes(top.type)) B.add(G.box, shade(tc, .55), tw, TF(V(0, (hem + 1.46) / 2, fz(1.2) + .004), [0, 0, 0], V(.008, 1.46 - hem, .006)));
-  if (kind === 'cardigan' || kind === 'denimjacket' || kind === 'flannel') for (let i = 0; i < 5; i++){ const y = hem + .06 + i * (1.38 - hem - .06) / 4; B.add(G.cyl, kind === 'denimjacket' ? '#b88a3a' : '#e8e0d0', tw, TF(V(.006, y, fz(y) + .005), [Math.PI / 2, 0, 0], V(.007, .004, .007))); }
+  if (['cardigan', 'denimjacket', 'flannel', 'overshirt', 'shacket', 'chore', 'hunting'].includes(kind)) for (let i = 0; i < 5; i++){ const y = hem + .06 + i * (1.38 - hem - .06) / 4; B.add(G.cyl, kind === 'denimjacket' ? '#b88a3a' : '#e8e0d0', tw, TF(V(.006, y, fz(y) + .005), [Math.PI / 2, 0, 0], V(.007, .004, .007))); }
   if (kind === 'turtleneck') B.add(lathe([[0, 1.45], [.062, 1.45], [.066, 1.5], [.062, 1.575], [0, 1.575]], 1, 1, 20), tc, (x, y) => [[BI.chest, 1 - ss(1.46, 1.54, y)], [BI.neck, ss(1.46, 1.54, y)]], null, { tile: clothTile, pat: bodyPat });
   if (kind === 'shearling'){ B.add(G.tor, '#e8dcc4', () => [[BI.chest, .6], [BI.neck, .4]], TF(V(0, 1.46, 0), [Math.PI / 2 - .15, 0, 0], V(.12, .1, .22)), { tile: LOGOS.fur }); }
-  if (kind === 'varsity' || kind === 'sweatshirt' || kind === 'sweater' || kind === 'fleece') B.add(lathe([[0, hem], [fz(hem + .02) / (.66 * W) + .004, hem], [fz(hem + .04) / (.66 * W) + .004, hem + .04], [0, hem + .04]], 1.0 * W, .665 * W, 24), kind === 'varsity' ? top.color2 : shade(tc, .85), tw, null, { tile: FAB.rib });
+  if (['varsity', 'sweatshirt', 'sweater', 'fleece', 'xmasjumper', 'rugby', 'quarterzip', 'halfzip', 'sherpa'].includes(kind)) B.add(lathe([[0, hem], [fz(hem + .02) / (.66 * W) + .004, hem], [fz(hem + .04) / (.66 * W) + .004, hem + .04], [0, hem + .04]], 1.0 * W, .665 * W, 24), kind === 'varsity' ? top.color2 : shade(tc, .85), tw, null, { tile: FAB.rib });
   if (kind === 'trench' || kind === 'duffle' || kind === 'peacoat'){ for (let i = 0; i < 3; i++) for (const x of [-.05, .05]) B.add(kind === 'duffle' ? G.cap : G.sph, kind === 'duffle' ? '#d8c8a0' : '#2a2018', tw, TF(V(x, 1.12 + i * .1, fz(1.12 + i * .1) + .005), [0, 0, kind === 'duffle' ? Math.PI / 2 : 0], V(.008, kind === 'duffle' ? .014 : .009, .006))); }
   if (kind === 'trench') B.add(lathe([[0, 1.04], [waist + bulk + .008, 1.04], [waist + bulk + .008, 1.08], [0, 1.08]], 1.0 * W, .665 * W, 20), shade(tc, .85), tw, null, { tile: FAB.canvas });
   if (kind === 'blazer' || kind === 'peacoat') for (const s of [-1, 1]) B.add(G.box, shade(tc, .8), tw, TF(V(s * .06, 1.36, fz(1.36) + .006), [0, 0, s * .45], V(.05, .16, .01)), { tile: clothTile });
@@ -506,11 +561,6 @@ function buildPerson(L, o = {}){
     B.add(G.plane, '#ffffff', tw, TF(V(0, 1.02, fz(1.05) + .02), [0, 0, 0], V(.16, .16, 1)), { tile: LOGOS.hotak });
     for (const s of [-1, 1]) B.add(G.box, o.apron, tw, TF(V(s * .085, 1.42, fz(1.4) - .01), [0, 0, 0], V(.018, .1, .01)));
   }
-  if (top.brand && !o.apron){
-    const big = ['hoodie', 'sweatshirt'].includes(kind) || (kind === 'track' && chance(.5));
-    const y = big ? 1.3 : 1.36, x = big ? 0 : L.scarf ? -.075 : .075;   // the small chest logo moves to the other side when a scarf end hangs there
-    B.add(G.plane, '#ffffff', tw, TF(V(x, y, fz(y) + .012), [0, x ? .25 : 0, 0], V(big ? .13 : .065, big ? .13 : .065, 1)), { tile: logo(top.brand, darkTop) });
-  }
   if (o.chestLogo != null) B.add(G.plane, '#ffffff', tw, TF(V(.075, 1.37, fz(1.37) + .014), [0, .25, 0], V(.07, .07, 1)), { tile: o.chestLogo });
   if (o.sleeveLogo != null) B.add(G.plane, '#ffffff', tw, TF(V(-.075, 1.37, fz(1.37) + .014), [0, -.25, 0], V(.06, .06, 1)), { tile: o.sleeveLogo });
   // v10.2: everything worn around the neck is fitted to what is under it, so nothing pokes through
@@ -520,6 +570,36 @@ function buildPerson(L, o = {}){
     if (hasCollar && y > 1.44 && y < 1.535){ nx = Math.max(nx, .09 * 1.1 + .004); nz = Math.max(nz, .09 + .004); }
     if (top.kind === 'turtleneck' && y < 1.57){ nx = Math.max(nx, .066); nz = Math.max(nz, .066); }
     return [nx, nz]; };
+  // v10.20 brand prints: every candidate spot is tested against what else sits on the chest (zip, pull, pockets, drawstrings,
+  // track stripes, scarf ends, cross-bag strap, collar, hem) and the first free one wins – logos never overlap anything
+  if (top.brand && !o.apron){
+    const ob = [[-1, 1, 1.415, 3], [-1, 1, -1, hem + .035]];
+    const zipped = (['puffer', 'ski', 'parka', 'track', 'vest', 'bomber'].includes(top.type) && !['denimjacket', 'flannel', 'cardigan', 'overshirt', 'shacket', 'chore', 'hunting'].includes(kind)) || zipK.includes(kind);
+    if (zipped) ob.push([-.013, .013, hem, 1.47]);
+    if (['puffer', 'ski', 'parka', 'track', 'vest', 'bomber'].includes(top.type)) ob.push([-.006, .02, 1.39, 1.46]);
+    if (['puffer', 'parka', 'coat', 'bomber', 'ski', 'wool'].includes(top.type)){ const y = Math.max(hem + .07, 1.1); for (const sd of [-1, 1]) ob.push([sd * .085 - .045, sd * .085 + .045, y - .075, y + .015]); }
+    if (kind === 'hoodie' || kind === 'ziphoodie'){ ob.push([-.11, .11, 1.0, 1.12]); for (const sd of [-1, 1]) ob.push([sd * .035 - .009, sd * .035 + .009, 1.29, 1.43]); }
+    if (kind === 'track' || kind === 'softshell') for (const sd of [-1, 1]) ob.push([sd * .1 - .011, sd * .1 + .011, .9, 1.47]);
+    if (['cardigan', 'denimjacket', 'flannel', 'overshirt', 'shacket', 'chore', 'hunting'].includes(kind)) ob.push([-.006, .018, hem, 1.4]);
+    if (L.scarf){ ob.push([.018, .118, 1.185, 1.52]); ob.push([-.006, .066, 1.26, 1.52]); }
+    if (L.bag === 'cross') for (let t = -.24; t <= .24; t += .02){ const x = -.68 * t, y = 1.24 + .73 * t; ob.push([x - .018, x + .018, y - .018, y + .018]); }
+    if (L.headphones && !L.scarf) ob.push([-.11, .11, 1.4, 1.6]);
+    const free = (x, y, sz) => { const h = sz / 2 + .004, rx = torsoR(y)[0];
+      return Math.abs(x) + sz / 2 < rx * .74 && ob.every(([a, b, c, d]) => x + h < a || x - h > b || y + h < c || y - h > d); };
+    const wantBig = ['hoodie', 'sweatshirt', 'rugby', 'halfzip'].includes(kind) || (kind === 'track' && top.bigLogo !== false);
+    const C = (wantBig ? [[0, 1.27, .13], [0, 1.2, .12], [0, 1.17, .1]] : []).concat([[.078, 1.345, .078], [-.078, 1.345, .078], [.074, 1.29, .072], [-.074, 1.29, .072], [.066, 1.22, .066], [-.066, 1.22, .066], [0, 1.2, .07], [.05, 1.33, .058], [-.05, 1.33, .058], [.05, 1.25, .056], [-.05, 1.25, .056]]);
+    const spot = C.find(([x, y, sz]) => free(x, y, sz));
+    if (spot){ const [x, y, sz] = spot, dz = puffy ? .02 : .013;
+      B.add(G.plane, logoC(top.brand, darkTop), tw, TF(V(x, y, fz(y) + dz), [0, x * 3.2, 0], V(sz, sz, 1)), { tile: logo(top.brand, darkTop) }); }
+    // a second, smaller print on the left upper sleeve (turned a bit to the front so it clears a track stripe)
+    if (top.sleeveLogo){ const pb = puffy ? .018 : top.type === 'parka' ? .01 : 0, r = .059 + pb + .007, th = .75, sl = top.type === 'vest' ? shade(tc2, .9) : (raglan ? tp[1] : kind === 'varsity' ? tc2 : tc);
+      const ax = SH + Math.cos(th) * r, az = Math.sin(th) * r * .95, y = 1.31;
+      B.add(G.plane, logoC(top.brand, lum(sl) < .45), (px, py) => [[BI.armL, 1]], TF(V(ax, y, az), [0, Math.PI / 2 - th, 0], V(.05, .05, 1)), { tile: logo(top.brand, lum(sl) < .45) }); }
+    // a big back print when nothing hangs over the back (hood, backpack, long hair)
+    const longHair = ['long', 'wavy', 'braids', 'ponytail', 'mullet', 'curlymullet'].includes(L.hair.style);
+    if (top.backLogo && !hooded && L.bag !== 'backpack' && !longHair){ const y = 1.27, sz = Math.min(.16, torsoR(y)[0] * 1.05);
+      B.add(G.plane, logoC(top.brand, darkTop), tw, TF(V(0, y, -fz(y) - (puffy ? .02 : .013)), [0, Math.PI, 0], V(sz, sz, 1)), { tile: logo(top.brand, darkTop) }); }
+  }
   let neckOuter = .07;
   if (L.scarf){
     B.defTile = LOGOS.knit; B.defPat = L.scarfPat;
@@ -730,12 +810,13 @@ function furry(B, L, HC, HR, P){
 }
 
 function hair(B, L, HC, HR, headDeform){
-  const s = L.hair.style, c = L.hair.color, dk = shade(c, .72), lt = shade(c, 1.3), head = BI.head;
+  const s = L.hair.style, c = L.hair.color, dk = shade(c, .72), lt = shade(c, 1.3), head = BI.head, HI = CHAR_Q.hairHi;
   if (s === 'bald'){ B.add(G.tor, c, head, TF(V(0, HC.y - .01, -.035), [Math.PI / 2 - .2, 0, 0], V(HR * .92, HR * .85, .06)), { jit: .2 }); return; }
-  const cap = (k, low, jit = .25, noise = .03) => B.add(G.sphHi, c, head, TF(HC, [0, 0, 0], V(HR * k, HR * k * 1.15, HR * k * 1.07)), { jit, deform: v => {
+  const cap = (k, low, jit = .25, noise = .03) => B.add(HI ? G.sphXL : G.sphHi, c, head, TF(HC, [0, 0, 0], V(HR * k, HR * k * 1.15, HR * k * 1.07)), { jit, deform: v => {
     const front = v.z > 0 ? v.z : 0; const lim = low + front * front * .75;
     if (v.y < lim) v.y = lim + (v.y - lim) * .05;
     const n = Math.sin(v.x * 23) * Math.cos(v.z * 19) * Math.sin(v.y * 17); v.multiplyScalar(1 + n * noise);
+    if (HI){ const az = Math.atan2(v.x, v.z), k = Math.max(0, 1 - v.y) * .8 + .2; v.multiplyScalar(1 + (Math.sin(az * 28 + v.y * 6) * .007 + Math.sin(az * 61 - v.y * 11) * .0035) * k); }   // fine combed ridges running down from the crown
     headDeform(v); } });
   // keeps every hair piece off the eyes/brows (face window in front of the head)
   const hatted = L.hat && !['none', 'headband', 'earmuffs'].includes(L.hat.type), hatLine = HC.y + .045;
@@ -745,33 +826,61 @@ function hair(B, L, HC, HR, headDeform){
   const tufts = () => {};   // v10.3: the little bumps looked like dots – strand locks give the texture now
   // v10.3 strand locks: thin flattened strands laid on the hair volume, combed from the crown down (detail + shading)
   const _X = new THREE.Vector3(), _Y = new THREE.Vector3(), _Z = new THREE.Vector3(), _M = new THREE.Matrix4();
-  const lock = (px, py, pz, tx, ty, tz, nx, ny, nz, len, w, col) => {
+  const lock = (px, py, pz, tx, ty, tz, nx, ny, nz, len, w, col, lo = true) => {
     if (!offFace(px, py, pz, .006) || !offFace(px + tx * len, py + ty * len, pz + tz * len, .006)) return;
     _Y.set(tx, ty, tz).normalize(); _Z.set(nx, ny, nz); _Z.addScaledVector(_Y, -_Z.dot(_Y)).normalize(); _X.crossVectors(_Y, _Z);
     _M.makeBasis(_X, _Y, _Z).scale(V(w, len, w * .4)).setPosition(px + tx * len * .5, py + ty * len * .5, pz + tz * len * .5);
-    B.add(G.cone, col, head, _M.clone(), { tile: LOGOS.hair });   // a cone tapers to the tip (a unit capsule would be 3× too long)
+    B.add(G.cone, col, head, _M.clone(), { tile: LOGOS.hair, noLo: !lo });   // a cone tapers to the tip (a unit capsule would be 3× too long)
   };
-  const crown = (n, k, low, len) => {   // over the scalp: meridians from the crown towards the hairline
+  const crown = (n, k, low, len, w = .0075) => {   // over the scalp: meridians from the crown towards the hairline
     for (let i = 0; i < n; i++){
       const az = i * 2.39996 + .3, el = .25 + (i % 7) / 7 * (1.2 - low);   // elevation from the top (rad)
       const d = V(Math.sin(el) * Math.sin(az), Math.cos(el), Math.sin(el) * Math.cos(az));
       const t = V(Math.cos(el) * Math.sin(az), -Math.sin(el), Math.cos(el) * Math.cos(az));
       const px = HC.x + d.x * HR * k * .95, py = HC.y + d.y * HR * k * 1.15, pz = HC.z + d.z * HR * k * 1.07;
       t.addScaledVector(d, -.35 - len * 2).normalize();   // bent in so the strand lies on the curved scalp
-      lock(px, py, pz, t.x, t.y * 1.1, t.z, d.x, d.y, d.z, len * (.8 + (i % 3) * .15) * (.6 + .4 * Math.min(1, el / .8)), .0075, i % 2 ? c : shade(c, .9));
+      lock(px, py, pz, t.x, t.y * 1.1, t.z, d.x, d.y, d.z, len * (.8 + (i % 3) * .15) * (.6 + .4 * Math.min(1, el / .8)), w, i % 3 === 0 ? lt : i % 2 ? c : shade(c, .88), false);
     }
   };
-  const fall = (n, rx, rz, y0, y1, a0, a1, cy = 0) => {   // hanging hair: strands down the back/sides of a long volume
-    for (let i = 0; i < n; i++){
-      const a = a0 + (a1 - a0) * (i + .5) / n, sx = Math.sin(a), sz = Math.cos(a), y = y0 - (i % 3) * .012;
-      lock(sx * rx, y, sz * rz + cy, sx * .08, -1, sz * .08 - .05, sx, 0, sz, (y0 - y1) * (.85 + (i % 4) * .05), .011, i % 2 ? c : shade(c, .9));
+  const fall = (n, rx, rz, y0, y1, a0, a1, cy = 0, tilt = .08) => {   // hanging hair: strands down the back/sides of a long volume
+    const N = HI ? n * 4 : n, w = HI ? .0075 : .011;   // v10.20: 4× the strands (finer) on high graphics
+    for (let i = 0; i < N; i++){
+      const m = HI ? .08 : 0, a = a0 + m + (a1 - a0 - 2 * m) * (i + .5) / N, sx = Math.sin(a), sz = Math.cos(a), y = y0 - (i % 3) * .012, r = HI ? .97 : 1;   // v10.20: hi strands sit just inside the outline
+      lock(sx * rx * r, y, sz * rz * r + cy, sx * tilt, -1, sz * tilt - .05, sx, 0, sz, (y0 - y1) * (.85 + (i % 4) * .05), w, i % 5 === 0 && HI ? lt : i % 2 ? c : shade(c, .9), !HI || i % 4 === 0);
     }
+  };
+  // v10.20 high graphics: a soft hairline of fine strands along the forehead/temples and combed strands over the scalp
+  const hairline = (n, k, len) => {
+    for (let i = 0; i < n; i++){
+      const az = -1.25 + 2.5 * (i + .5) / n, el = 1.0 + Math.abs(az) * .18;
+      const d = V(Math.sin(el) * Math.sin(az), Math.cos(el), Math.sin(el) * Math.cos(az));
+      const px = HC.x + d.x * HR * k * .95, py = HC.y + d.y * HR * k * 1.15, pz = HC.z + d.z * HR * k * 1.07;
+      lock(px, py + len * .5, pz, d.x * .3, -1, d.z * .3, d.x, d.y, d.z, len * (.8 + (i % 3) * .2), .0045, i % 2 ? c : dk, false);
+    }
+  };
+  const hiDetail = () => {
+    if (!HI || hatted) return;
+    if (['short', 'sidepart', 'curtains', 'quiff', 'mullet', 'long', 'wavy', 'bob', 'ponytail', 'bun', 'braids'].includes(s)){
+      hairline(26, 1.05, .022);
+    }
+    if (s === 'ponytail') for (let i = 0; i < 28; i++){ const a = i * 2.39996, r = .012 + (i % 4) * .004; lock(Math.sin(a) * r, HC.y - .03, -.13 + Math.cos(a) * r * .8, Math.sin(a) * .05, -1, -.35, Math.sin(a), 0, Math.cos(a), .16 + (i % 3) * .02, .006, i % 2 ? c : lt, false); }
+    if (s === 'bun') for (let i = 0; i < 24; i++){ const a = i / 24 * Math.PI * 2; lock(Math.cos(a) * .04, HC.y + .115 + Math.sin(a * 3) * .01, -.06 + Math.sin(a) * .04, -Math.sin(a), .15, Math.cos(a), Math.cos(a), .3, Math.sin(a), .045, .006, i % 2 ? c : lt, false); }
+    if (s === 'curly' || s === 'messy' || s === 'curlymullet'){
+      const n = s === 'curly' ? 220 : 150;
+      for (let i = 0; i < n; i++){ const y = 1 - (i / (n - 1)) * (s === 'curly' ? 1.25 : .8), r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996 + .7;
+        const d = V(Math.cos(a) * r, y, Math.sin(a) * r); if (d.y < -.15 && d.z > -.3) continue; if (d.y < .62 && d.z > .35) continue;
+        const x = HC.x + d.x * HR * 1.2 * .93, yy = HC.y + d.y * HR * 1.2 * 1.12, z = HC.z + d.z * HR * 1.2 * 1.05, rr = .009 + ((i * 37) % 7) * .0012;
+        if (offFace(x, yy, z, rr)) B.add(G.sphLo, i % 3 ? c : lt, head, TF(V(x, yy, z), [i, i * .7, 0], V(rr, rr * 1.2, rr)), { jit: .25, noLo: true }); }
+    }
+    if (s === 'afro') for (let i = 0; i < 340; i++){ const y = 1 - (i / 339) * 1.7, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996;
+      const d = V(Math.cos(a) * r, y, Math.sin(a) * r); if (d.z > .25 && d.y < .45) continue;
+      const rr = .017 + ((i * 13) % 5) * .0025; B.add(G.sphLo, i % 4 ? c : (i % 8 ? lt : dk), head, TF(V(d.x * .15, HC.y + .03 + d.y * .154, -.012 + d.z * .142), [i, i * .3, 0], V(rr, rr, rr)), { jit: .3, noLo: true }); }
   };
   const strandLocks = () => {
     if (['bald', 'buzz', 'afro', 'curly', 'curlymullet', 'messy'].includes(s)) return;
     // (strands on the scalp itself looked like flakes – the scalp gets the strand texture + sheen instead)
     if (s === 'long' || s === 'wavy') fall(18, .112, .082, HC.y - .0, HC.y - .23, Math.PI * .5, Math.PI * 1.5, -.05);
-    if (s === 'bob') fall(16, .126, .12, HC.y + .01, HC.y - .08, Math.PI * .38, Math.PI * 1.62, -.01);
+    if (s === 'bob' && !HI) fall(16, .12, .114, HC.y + .02, HC.y - .058, Math.PI * .38, Math.PI * 1.62, -.01, -.22);   // tilted in, following the rounded bob
   };
   const sideburns = () => { if (L.female) return; for (const sd of [-1, 1]) B.add(G.box, dk, head, TF(V(sd * HR * .94, 1.655, .03), [0, sd * .3, 0], V(.008, .04, .016)), { jit: .1 }); };
   switch (s){
@@ -789,7 +898,7 @@ function hair(B, L, HC, HR, headDeform){
         const d = V(Math.cos(a) * r, y, Math.sin(a) * r);
         if (d.y < -.15 && d.z > -.3) continue;
         if (d.y < .62 && d.z > .35) continue;
-        clump(d, .019 + Math.random() * .014, c, 1.13 + Math.random() * .12);
+        clump(d, (.019 + Math.random() * .014) * (HI ? .8 : 1), c, 1.13 + Math.random() * .12);
       }
       for (let i = 0; i < 9; i++){ const x = -.06 + i * .015; B.add(G.sphLo, c, head, TF(V(x, HC.y + .088 - Math.abs(x) * .2 - Math.random() * .008, .088 - Math.abs(x) * .25), [0, 0, 0], V(.014, .016, .013)), { jit: .2 }); }   // fringe sits on the forehead, above the brows
       break;
@@ -830,11 +939,13 @@ function hair(B, L, HC, HR, headDeform){
       } else if (s === 'bun'){
         B.add(G.sph, c, head, TF(V(0, HC.y + .115, -.06), [0, 0, 0], V(.045, .04, .045)), { jit: .3 });
       } else {
-        for (const sd of [-1, 1]) for (let i = 0; i < 6; i++) B.add(G.sphLo, i % 2 ? c : dk, head, TF(V(sd * .085, HC.y - .04 - i * .032, -.02), [0, 0, 0], V(.02, .02, .02)));
+        if (HI) for (const sd of [-1, 1]) for (let i = 0; i < 24; i++){ const t = i * .008, tw = (i % 2 ? 1 : -1) * .006;   // v10.20: braided plaits – 4× the twisted segments
+          B.add(G.sph, i % 2 ? c : dk, head, TF(V(sd * .085 + tw * .8, HC.y - .03 - t * 1.0, -.02 - t * .12), [0, 0, (i % 2 ? .5 : -.5)], V(.0105, .019, .0105)), { noLo: i % 4 !== 0 }); }
+        else for (const sd of [-1, 1]) for (let i = 0; i < 6; i++) B.add(G.sphLo, i % 2 ? c : dk, head, TF(V(sd * .085, HC.y - .04 - i * .032, -.02), [0, 0, 0], V(.02, .02, .02)));
       }
     }
   }
-  strandLocks();
+  strandLocks(); hiDetail();
 }
 
 function hat(B, L, HC, HR, logo){
@@ -845,7 +956,7 @@ function hat(B, L, HC, HR, logo){
     dome(HR * 1.12, HR * 1.32, HR * 1.18, c, .12, .1);
     B.add(G.tor, c2 === c ? shade(c, .8) : c2, head, TF(V(0, y0 + .02, -.004), [Math.PI / 2 - .12, 0, 0], V(HR * 1.08, HR * 1.13, .11)), { jit: .1 });
     if (t === 'pompom') B.add(G.sph, c2, head, TF(V(0, y0 + HR * 1.38, -.03), [0, 0, 0], V(.036, .036, .036)), { jit: .35 });
-    if (L.hat.brand) B.add(G.plane, '#ffffff', head, TF(V(0, y0 + .022, HR * 1.13 + .008), [-.1, 0, 0], V(.045, .045, 1)), { tile: logo(L.hat.brand, lum(c2) < .45) });
+    if (L.hat.brand) B.add(G.plane, WHITE_LOGOS.has(L.hat.brand) && !(lum(c2) < .45) ? '#161618' : '#ffffff', head, TF(V(0, y0 + .022, HR * 1.13 + .008), [-.1, 0, 0], V(.045, .045, 1)), { tile: logo(L.hat.brand, lum(c2) < .45) });
   } else if (t === 'santa'){
     B.add(G.cyl, '#c8101e', head, TF(V(.02, y0 + .12, -.03), [-.4, 0, -.5], V(.09, .2, .09)), { deform: v => { const k = .5 - v.y; v.x *= k; v.z *= k; } });
     B.add(G.tor, '#ffffff', head, TF(V(0, y0 + .035, -.004), [Math.PI / 2 - .12, 0, 0], V(HR * 1.08, HR * 1.13, .14)), { jit: .2 });
@@ -862,7 +973,7 @@ function hat(B, L, HC, HR, logo){
   } else if (t === 'cap'){
     dome(HR * 1.08, HR * 1.12, HR * 1.12, c, 0, .04);
     B.add(G.cyl, c2, head, TF(V(0, y0 + .04, HR * 1.12), [.15, 0, 0], V(.07, .006, .06)));
-    if (L.hat.brand) B.add(G.plane, '#ffffff', head, TF(V(0, y0 + .07, HR * 1.07), [-.3, 0, 0], V(.04, .04, 1)), { tile: logo(L.hat.brand, lum(c) < .45) });
+    if (L.hat.brand) B.add(G.plane, WHITE_LOGOS.has(L.hat.brand) && !(lum(c) < .45) ? '#161618' : '#ffffff', head, TF(V(0, y0 + .07, HR * 1.07), [-.3, 0, 0], V(.04, .04, 1)), { tile: logo(L.hat.brand, lum(c) < .45) });
   } else if (t === 'bucket'){
     dome(HR * 1.1, HR * 1.18, HR * 1.12, c, .05, .05);
     B.add(G.cyl, c, head, TF(V(0, y0 + .01, 0), [-.06, 0, 0], V(HR * 1.5, .012, HR * 1.5)));
