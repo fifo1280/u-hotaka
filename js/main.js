@@ -5,7 +5,7 @@ import { buildWorld, makeSnow, Bulbs, mergeStatic } from './world.js';
 import { buildStall } from './stall.js';
 import { loadModels } from './models.js';
 import { Tables } from './tables.js';
-import { Character, loadFaces, randomLook, makeHotak, makeDawid, makeFPArms, HOTAK_LOOK, LOD_CAM, LOD_CFG } from './characters.js';
+import { Character, loadFaces, randomLook, makeHotak, makeDawid, makeFPArms, HOTAK_LOOK, LOD_CAM, LOD_CFG, CHAR_Q } from './characters.js';
 import { Game, RECIPES } from './game.js';
 import { Player } from './player.js';
 import { DAYS, epilogue } from './story.js';
@@ -23,6 +23,7 @@ const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in win
 document.body.classList.toggle('touch', isTouch);
 for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });   // iOS pinch-zoom of the page
 const ic = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
+const hairHiFor = q => ['high', 'extreme', 'rt'].includes(q) || (q === 'custom' && !isTouch);   // v10.20: 4× hair detail on Vysoká and up
 const isPhone = isTouch && Math.min(screen.width, screen.height) < 520;
 const DEFAULTS = {
   quality: isTouch ? 'medium' : 'high', ...PRESETS[isTouch ? 'medium' : 'high'], autoRes: true, snow: true, snowAmt: PRESETS[isTouch ? 'medium' : 'high'].snow, fov: 68, tod: 'night', fps: false,
@@ -83,6 +84,7 @@ function applyPR(){ const pr = Math.max(app.settings.quality === 'potato' ? .4 :
 let gfxJob = 0;
 async function applyGfx(){
   const s = app.settings, q = s.quality, job = ++gfxJob;
+  CHAR_Q.hairHi = hairHiFor(q);   // people built from now on
   const pot = q === 'potato' || s.res < .7; Object.assign(LOD_CFG, pot ? { near: 20, out: 16, half: 144 } : { near: 64, out: 49, half: 576 });
   camera.far = pot ? 80 : 900; camera.updateProjectionMatrix(); app.updDist = pot ? 400 : 900;
   const o = { res: s.res, shadows: s.shadows, ao: s.ao, ssr: s.ssr, bloom: s.bloom, aa: s.aa, grade: s.grade, lampShadows: s.lampShadows, aniso: s.aniso };
@@ -106,6 +108,7 @@ addEventListener('resize', () => { pendingPR = true; });   // v10.4: applied in 
 
 // ---------- world ----------
 app.solids = [];
+CHAR_Q.hairHi = hairHiFor(app.settings.quality);
 const ctx = app.ctx = { animated: [], colliders: app.colliders, solids: app.solids, firs: [], quality: app.settings.quality, glow: [], glowSprites: [] };
 let bulbs, stall, game, hotak, dawid, player;
 const peds = [];

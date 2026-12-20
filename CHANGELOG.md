@@ -2,6 +2,16 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.20 – značkové oblečení, 419 druhů oblečení a detailnější vlasy
+- **Loga bez překrývání:** každé logo si hledá volné místo na hrudi – nesmí zasahovat do zipu, kapes, šňůrek mikiny, pruhů teplákovky, konců šály, popruhu tašky přes rameno ani límce. Bílá loga se na světlém oblečení tisknou tmavě, takže jsou vždycky vidět.
+- **Loga i na rukávu a na zádech:** malé logo na levém rukávu a velký potisk na zádech (jen když tam nevisí kapuce, batoh nebo dlouhé vlasy).
+- **12 nových značek** (vymyšlené, ale vypadají jako opravdové): Alpenwolf, Summit 8848, Nordkapp, Orbit, Kraken, Fjell, Tatra Outdoor, Boreal, Vertex, Blauberg, Street Lab, Aurora. Skutečná loga (Nike, North Face…) ve hře být nemůžou, jsou to chráněné ochranné známky.
+- **419 druhů oblečení:** 48 střihů bund a svetrů (nově softshell, vesta, overshirt, harrington, coach, half-zip, teddy, dlouhá péřovka, rugby, vánoční svetr, sherpa, crop péřovka, pracovní bunda, chore, lovecká, quarter-zip, shacket, kombinéza) × vzory, plus kalhoty, čepice, šály a rukavice.
+- **12 nových vzorů:** puntíky, cik-cak, harlekýn, leopard, vločky, vlnky, ombré, batika, šachovnice, vánoční stromky, zebra, madras.
+- **Víc barev:** bundy 42, pletené věci 26, kalhoty 20, boty 13.
+- **Vlasy na vysoké grafice (Vysoká / Extrémní / RT):** jemnější hlava vlasů s česanými pramínky, 4× víc pramenů u dlouhých vlasů, afro a kudrny ze stovek malých kudrlinek, copánky ze spletených článků, culík a drdol z pramenů. Na nižší grafice zůstávají vlasy jako dřív. Vzdálení lidé používají jednodušší verzi, aby hra neztratila výkon.
+- **Oprava:** přihlašování přes Firebase zase používá správnou adresu (od v10.13 jela hra jen s lokálními účty) a jeden stolek je zpátky na svém místě.
+
 ## v10.19
 - **Postavy mají nové části z Blenderu**: ruce se skutečnými prsty a palcem (zvlášť levá a pravá), palčáky s palcem, tenisky s gumovou podrážkou a tkaničkami, zimní boty s vroubkovanou podrážkou, šněrováním a kožíškem.
 - Barvy bot, rukavic a pleti se pořád losují jako dřív, oblečení zůstává stejné.
