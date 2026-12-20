@@ -2,6 +2,10 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.5.2
+- **Táta pomáhá na kase**: když zrovna nemá co vařit (nebo máš vaření táty vypnuté), jde ke kase a zkasíruje zákazníka, který čeká na placení. Když u kasy čekají dva a víc lidí, jde tam i místo vaření. Na lístku zákazníka je pak „Kasíruje táta“ a toho, koho máš sám otevřeného na kase, ti nikdy nevezme
+- **Víc placení mobilem**: Apple Pay a Google Pay jsou teď častější než karta (zhruba 2 ze 3 bezhotovostních plateb)
+
 ## v10.5.1
 - **Fronta se už nezasekne**: ke stánku jde vždycky ten, kdo stojí ve frontě nejblíž, takže se nikdo nemusí prodírat ostatními. Kdo se přesto zasekne, po chvíli projde mezi lidmi, a kdo se zasekne cestou pryč, prostě zmizí v davu
 - **Dramatičtější placení kartou**:

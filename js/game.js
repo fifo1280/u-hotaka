@@ -62,7 +62,7 @@ function payMethod(c){
   const pool = Math.random() < .2 ? pick(Object.values(BANKS)) : BANKS[lang];
   const [bank, a, b, ink] = pick(pool), net = bank === 'Revolut' || bank === 'Wise' || bank === 'N26' || bank === 'Monzo' ? pick(['VISA', 'Mastercard']) : pick(NETS);
   const num = String(1000 + Math.floor(Math.random() * 9000));
-  if (r < .42) return { kind: 'phone', os: Math.random() < .55 ? 'ios' : 'android', bank, a, b, ink: ink || '#fff', net, num };
+  if (r < .68) return { kind: 'phone', os: Math.random() < .55 ? 'ios' : 'android', bank, a, b, ink: ink || '#fff', net, num };
   return { kind: 'card', bank, a, b, ink: ink || '#fff', net, num };
 }
 const netHTML = n => n === 'Mastercard' ? '<span class="mc"><i></i><i></i></span>' : `<span class="nt nt-${n.toLowerCase()}">${n}</span>`;
@@ -765,7 +765,8 @@ export class Game {
   }
   posCustomer(){ return this.posC && this.customers.includes(this.posC) ? this.posC : null; }
   openPOS(c){
-    c = c || this.customers.find(x => x.state === 'topay'); if (!c || c.state !== 'topay') return this.app.toast('Nikdo zatím neplatí', 'gold');
+    c = c || this.customers.find(x => x.state === 'topay' && !x.dadPay); if (!c || c.state !== 'topay') return this.app.toast('Nikdo zatím neplatí', 'gold');
+    if (c.dadPay) return this.app.toast(`👨 ${c.name} už kasíruje táta`, 'gold');
     this.posC = c; this.tray = []; this.rung = []; this.posStage = 'ring'; this.cardStage = 0; this.termPh = ''; this.termWait = false; this.termEx = {}; this._payTok = null; clearTimeout(this._cardT); this.stall.setCard?.('idle'); this.app.uiOpen?.(); Audio.play('click'); $('pos').classList.remove('hidden'); this.player.locked = true; this.posMsg('');
     if (c.insta && !c.instaDone){ const [t, tr] = c.crush ? mix(CRUSH_ASK, 'crush_ask', c.lang) : mix(INSTA_ASK, 'insta_ask', c.lang); this.customerSay(c, t, tr); c.char.setEmote(c.crush ? 'think' : 'happy', 2); }
     $('posInstaQ').textContent = c.crush ? `💌 ${c.name} chce tvůj osobní Instagram (líbíš se ${c.look.female ? 'jí' : 'mu'})` : '📸 „Máte Instagram?“';
@@ -996,7 +997,7 @@ export class Game {
       const d = document.createElement('div'); d.className = 'order' + (c.special || c.rare ? ' special' : ''); d.dataset.id = c.id;
       d.innerHTML = `<div class="who"><span>${FLAGS[c.lang]} ${esc(c.name)}</span><span>${c.rare ? c.rare.emoji : c.kind === 'rude' ? '😠' : c.special ? '⭐' : ''}</span></div>` +
         c.order.map((o, i) => `<div class="item${c.got[i] ? ' got' : ''}">${MENU[o.type].icon} ${itemLabel(o)}</div>`).join('') +
-        `<div class="pat"><i></i></div>` + (c.state === 'wait' ? '<div class="obtns"><button class="serve">✋ Podat</button></div>' : c.state === 'topay' ? '<div class="obtns"><button class="serve pay">💶 Zaplatit</button></div>' : '<div class="ordering">objednává…</div>');
+        `<div class="pat"><i></i></div>` + (c.state === 'wait' ? '<div class="obtns"><button class="serve">✋ Podat</button></div>' : c.state === 'topay' ? (c.dadPay ? '<div class="obtns"><button class="serve pay" disabled>👨 Kasíruje táta…</button></div>' : '<div class="obtns"><button class="serve pay">💶 Zaplatit</button></div>') : '<div class="ordering">objednává…</div>');
       d.querySelector('.serve')?.addEventListener('click', e => { e.stopPropagation(); c.state === 'topay' ? this.openPOS(c) : this.serve(c); });
       box.appendChild(d);
     }
@@ -1242,16 +1243,20 @@ export class Game {
   // dad cooks the orders on his own (co-op): picks an unserved order, works at the right station and leaves the dish at the pass
   dawidCooking(dt){
     const d = this.dawid, K = this.k;
-    if (!this.dawidCook || this.restocking > 0 || K.jam > 0){ this.dadPress = null; if (this.job){ this.job = null; d.working = false; d.goal = d.home.clone(); } return; }
+    if (this.restocking > 0 || K.jam > 0){ this.dadPress = null; this.dadTillStop(); if (this.job){ this.job = null; d.working = false; d.goal = d.home.clone(); } return; }
+    if (this.dadTill){ this.dawidTill(dt); return; }
+    if (!this.dawidCook){ this.dadPress = null; if (this.job){ this.job = null; d.working = false; } this.dadIdle = (this.dadIdle || 0) + dt; if (this.dadIdle > .8) this.dadTillStart(); if (!this.dadTill && this.dadIdle > 1.5) d.goal = d.home.clone(); return; }
     if (!this.job){
       // between jobs: try the next order right away; only after a moment with nothing to do he walks back to his spot (away from the till)
       this.dadIdle = (this.dadIdle || 0) + dt; if (this.dadIdle > 1.5 && d.goal.distanceTo(d.home) > .01){ d.goal = d.home.clone(); d.working = false; }
       this.jobT = (this.jobT || 0) - dt; if (this.jobT > 0) return;
+      // a line forming at the till beats cooking: with 2+ people waiting to pay he goes to the till first
+      if (this.customers.filter(x => x.state === 'topay' && !x.walkPay && x !== this.posC && !x.dadPay).length >= 2){ this.dadTillStart(); if (this.dadTill) return; }
       const free = this.slots.findIndex(x => !x); if (free < 0) return;
       const have = this.slots.filter(Boolean); if (this.held) have.push(this.held);
       let want = null;
       for (const c of this.customers) if (c.state === 'wait') c.order.forEach((o, i) => { if (want || c.got[i]) return; const ix = have.findIndex(x => matches(x, o)); if (ix >= 0) have.splice(ix, 1); else want = o; });
-      if (!want || (want.type === 'apfelkrapfen' && K.krapfen < 3)) return;
+      if (!want || (want.type === 'apfelkrapfen' && K.krapfen < 3)){ if (this.dadIdle > .8) this.dadTillStart(); return; }
       const st = { churros: 'fryer', poffertjes: 'pan', apfelkrapfen: 'krapfen', kakao: 'kakao' }[want.type], S = this.stall.stations[st];
       if (want.type === 'churros') K.fryOn = true; else if (want.type === 'poffertjes') K.panOn = true;
       const fromStock = want.type === 'churros' && K.stock?.n > 0;
@@ -1280,6 +1285,30 @@ export class Game {
       this.slots[free] = { type: o.type, v: o.v, sugar: true, cone: true, q, size, dad: true }; this.syncSlotMeshes();
       Audio.play('click'); this.app.toast(`👨 Táta dodal na výdej: ${MENU[o.type].icon} ${itemLabel(o).replace(/<[^>]+>/g, '')}`, 'good');
       this.job = null; this.jobT = .25; this.dadIdle = 0; d.working = false; this._sig = '';
+    }
+  }
+  // nothing to cook → dad takes a paying customer at the till (never the one you have open)
+  dadTillStart(){
+    const c = this.customers.find(x => x.state === 'topay' && !x.walkPay && x !== this.posC && !x.dadPay); if (!c) return;
+    c.dadPay = true; this.dadTill = { c, t: 0, dur: c.card ? 4 + Math.random() * 2 : 6 + Math.random() * 3 };
+    this.dawid.goal = new THREE.Vector3(2.55, 0, .45); this.dawid.working = false; this.renderOrders();
+    if (Math.random() < .5) this.dawidSay(['Ja skasuję!', 'Já to zkasíruju!']);
+  }
+  dadTillStop(){ const T = this.dadTill; if (!T) return; T.c.dadPay = false; this.dadTill = null; this.renderOrders(); }
+  dawidTill(dt){
+    const T = this.dadTill, c = T.c, d = this.dawid, f = v => v.toFixed(2).replace('.', ',') + ' €';
+    if (c.state !== 'topay' || !this.customers.includes(c)){ this.dadTillStop(); return; }
+    const near = Math.hypot(d.group.position.x - d.goal.x, d.group.position.z - d.goal.z) < .25; if (!near) return;
+    const fx = !this.posC;   // the 3D till shows dad's work only while you are not at it
+    if (!T.t && fx){ this.stall.setPosText?.(f(c.price), c.card ? (c.pay?.kind === 'phone' ? 'PLATBA MOBILEM' : 'PLATBA KARTOU') : 'HOTOVĚ'); if (!c.card) this.animDrawer(true); else this.stall.setCard?.(f(c.price)); }
+    T.t += dt; d.working = true;
+    if (c.card && T.t > 1.2 && !T.read){ T.read = 1; if (fx) this.stall.setCard?.('read'); }
+    if (c.card && T.t > 2.2 && !T.beep){ T.beep = 1; Audio.play('tapbeep'); if (c.pay?.kind === 'phone') setTimeout(() => Audio.play(c.pay.os === 'ios' ? 'applepay' : 'gpay'), 120); if (fx) this.stall.setCard?.('proc'); }
+    if (T.t >= T.dur){
+      if (fx){ if (c.card){ this.stall.setCard?.('ok'); setTimeout(() => !this.posC && this.stall.setCard?.('idle'), 1500); } else this.animDrawer(false); this.stall.setPosText?.(''); this.animReceipt(); }
+      if (c.card) Audio.play('approved'); this.dadTill = null; d.working = false; this.dadIdle = 0; this.jobT = .25;
+      this.app.toast(`👨 Táta zkasíroval ${c.name} (${f(c.price)}${c.card ? (c.pay?.kind === 'phone' ? ', mobilem' : ', kartou') : ', hotově'})`, 'good');
+      c.perfectChange = true; this.settle(c, {});
     }
   }
   moveDawid(dt){
