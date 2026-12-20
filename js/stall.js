@@ -59,9 +59,13 @@ export function buildStall(scene, ctx){
   box(.02, EAVE - .2, .7, orangeNarrow, -W / 2 + .06, EAVE / 2 + .05, D / 2 - .45, g).castShadow = false;
   box(W - .1, .05, D, mat('#3a2418'), 0, EAVE - .05, 0, g);
   // ---------- BACK work counter (stainless) ----------
-  box(W - .2, BACK_Y - .05, .62, stainless, 0, (BACK_Y - .05) / 2 + .1, BACK_Z, g);
-  box(W - .16, .05, .66, mat('#d8dce0', { metalness: .7, roughness: .25 }), 0, BACK_Y + .02, BACK_Z, g);
-  for (let i = 0; i < 6; i++) box(.02, .5, .01, mat('#8a8e94', { metalness: .7 }), -2.6 + i * 1.04, .55, BACK_Z + .315, g); // cabinet seams
+  const CM = model('counter');   // v10.11: Blender cabinets – framed doors, bar handles, toe kick, rolled worktop lip, upstand
+  if (CM){ CM.root.traverse(o => { if (!o.isMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material]; const nm = ms.map(m => m.name === 'Brushed' ? stainless : m); o.material = Array.isArray(o.material) ? nm : nm[0]; o.castShadow = o.receiveShadow = true; }); g.add(CM.root); }
+  else {
+    box(W - .2, BACK_Y - .05, .62, stainless, 0, (BACK_Y - .05) / 2 + .1, BACK_Z, g);
+    box(W - .16, .05, .66, mat('#d8dce0', { metalness: .7, roughness: .25 }), 0, BACK_Y + .02, BACK_Z, g);
+    for (let i = 0; i < 6; i++) box(.02, .5, .01, mat('#8a8e94', { metalness: .7 }), -2.6 + i * 1.04, .55, BACK_Z + .315, g); // cabinet seams
+  }
   // shelf with supplies (only above the right part so the press fits)
   box(4.6, .03, .26, dark, .75, 2.12, -D / 2 + .17, g);
   const sup = ['#f2e2b0', '#c8202f', '#f7f1e3', '#2a6fb3', '#7a4a2a'];
@@ -175,9 +179,11 @@ export function buildStall(scene, ctx){
   tiles.position.set(0, BACK_Y + .33, -D / 2 + .078); det.add(tiles);
   box(W - .38, .025, .02, mat('#c8ccd2', { metalness: .7, roughness: .3 }), 0, BACK_Y + .62, -D / 2 + .08, det);
   // under-counter fridge doors: handles, vent grille, thermometer
-  for (const x of [-2.08, -1.04, 0, 1.04, 2.08]){ box(.34, .02, .02, chrome(), x, .84, BACK_Z + .33, det); for (const sx of [-.16, .16]) box(.02, .02, .03, chrome(), x + sx, .84, BACK_Z + .322, det); }
-  for (let i = 0; i < 4; i++) box(W - .4, .012, .01, mat('#2a2c30'), 0, .16 + i * .025, BACK_Z + .316, det);
-  const thermo = new THREE.Mesh(new THREE.PlaneGeometry(.1, .045), new THREE.MeshBasicMaterial({ map: T.labelTexture('❄ 4°C', '#0c1a14', '#5aff8a', 128, 56, '700 30px monospace'), toneMapped: false })); thermo.position.set(1.4, .72, BACK_Z + .316); det.add(thermo);
+  if (!CM){
+    for (const x of [-2.08, -1.04, 0, 1.04, 2.08]){ box(.34, .02, .02, chrome(), x, .84, BACK_Z + .33, det); for (const sx of [-.16, .16]) box(.02, .02, .03, chrome(), x + sx, .84, BACK_Z + .322, det); }
+    for (let i = 0; i < 4; i++) box(W - .4, .012, .01, mat('#2a2c30'), 0, .16 + i * .025, BACK_Z + .316, det);
+  }
+  const thermo = new THREE.Mesh(new THREE.PlaneGeometry(.1, .045), new THREE.MeshBasicMaterial({ map: T.labelTexture('❄ 4°C', '#0c1a14', '#5aff8a', 128, 56, '700 30px monospace'), toneMapped: false })); thermo.position.set(1.4, .72, BACK_Z + (CM ? .336 : .316)); det.add(thermo);
   // utensil rail with hanging tools
   cyl(.008, .008, 2.3, chrome(), 8, -.45, BACK_Y + .74, -D / 2 + .1, det).rotation.z = Math.PI / 2;
   for (const x of [-1.6, .7]) box(.02, .04, .05, chrome(), x, BACK_Y + .74, -D / 2 + .085, det);
