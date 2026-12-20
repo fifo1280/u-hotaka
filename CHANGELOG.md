@@ -2,6 +2,11 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.18
+- **Domy kolem náměstí mají 3D fasády z Blenderu**: každé okno má vystouplé ostění se špaletou, parapet s konzolkami a nadokenní římsu (rovnou, trojúhelníkový fronton nebo oblouk s klenákem podle stylu domu).
+- Patra oddělují vystouplé profilované římsy, nahoře je hlavní korunní římsa se zubořezem, vchody mají portál s pilastry, hlavicemi a klenákem.
+- Všechno sedí přesně na okna z textury fasády a má barvu ozdob daného domu.
+
 ## v10.17
 - **Nový vánoční strom a jedličky z Blenderu**: kmen a 40 přeslenů prohnutých větví (u jedliček 15), každá větev s bočními větvičkami a sněhem nahoře, hustý vnitřek, aby nebylo vidět skrz.
 
