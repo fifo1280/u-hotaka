@@ -2,6 +2,9 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.14
+- **Nové pouliční lampy z Blenderu**: litinová patka s drážkováním, sloup se zdobnými prstenci, příčka na žebřík se zlatými koncovkami, zatočené konzoly, šestiboká lucerna se skly a rámečky, korunka s hroty a zlatou špičkou.
+
 ## v10.13
 - **Nové trhové budky z Blenderu** (všech 11 na náměstí): stěny z prken s lištami, rohové sloupky, přední stěna z vodorovných prken, pult s podpěrami, šindelová střecha s nerovným sněhem, sněhovým hřebenem a rampouchy.
 - Vyřezávané štíty se zdobnými lištami a červenými špičkami, vyřezávaný lambrekýn pod okapem, girlanda z chvojí s červenými kuličkami.

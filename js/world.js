@@ -337,13 +337,15 @@ function lampPost(ctx){
 function lampPost0(ctx){
   const g = new THREE.Group();
   const iron = ironMat();
-  cyl(.12, .18, .4, iron, 8, 0, .2, 0, g); cyl(.05, .07, 3.6, iron, 8, 0, 2, 0, g);
-  const lan = new THREE.Group(); lan.position.y = 4;
   const lm = new THREE.MeshStandardMaterial({ color: '#ffe2a8', emissive: '#ffc070', emissiveIntensity: 2.5, transparent: true, opacity: .9 }); ctx.glow?.push({ m: lm, night: 2.5, day: .15 });
-  cyl(.25, .12, .6, lm, 6, 0, 0, 0, lan);
+  const LM = model('lamp');   // v10.14: Blender cast-iron lamp (fluted base, ringed column, ladder bar, hexagonal lantern with crown)
+  const lan = new THREE.Group(); lan.position.y = 4;
+  if (LM){ LM.root.traverse(o => { if (!o.isMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material]; const nm = ms.map(x => x.name === 'LampGlass' ? lm : x.name === 'Iron' ? iron : x); o.material = Array.isArray(o.material) ? nm : nm[0]; }); g.add(LM.root); }
+  else { cyl(.12, .18, .4, iron, 8, 0, .2, 0, g); cyl(.05, .07, 3.6, iron, 8, 0, 2, 0, g);
+  cyl(.25, .12, .6, lm, 6, 0, 0, 0, lan); }
   const wr = new THREE.Mesh(new THREE.TorusGeometry(.22, .05, 6, 16), mat('#1f4a2a', { roughness: 1 })); wr.position.y = 3.1; wr.rotation.x = Math.PI / 2; g.add(wr);
   const bow = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), mat('#c8202f')); bow.position.set(0, 3.1, .22); g.add(bow);
-  const cap = new THREE.Mesh(new THREE.ConeGeometry(.34, .3, 6), iron); cap.position.y = .44; lan.add(cap);
+  if (!LM){ const cap = new THREE.Mesh(new THREE.ConeGeometry(.34, .3, 6), iron); cap.position.y = .44; lan.add(cap); }
   g.add(lan);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctx.glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .55 })); glow.scale.set(2.2, 2.2, 1); glow.position.y = 4; g.add(glow); ctx.glowSprites?.push({ s: glow, night: .55, day: 0 });
   return g;
