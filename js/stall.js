@@ -74,7 +74,7 @@ export function buildStall(scene, ctx){
   box(W + .5, .32, .1, darker, 0, EAVE + .08, D / 2 + .32, g);
   box(W + .5, .05, .45, darker, 0, EAVE - .06, D / 2 + .12, g);
   const SM = model('stall');
-  if (SM){   // v10.8: Blender roof – wood shakes, snow, icicles, carved gables + valance, knee brackets, lanterns
+  if (SM){   // v10.9: Blender roof – wood shakes, snow, icicles, carved gables + valance, knee brackets, lanterns
     const shake = new THREE.MeshStandardMaterial({ map: ctx.woodDark, color: '#9a6a4e', roughness: .85, emissive: '#3a2418', emissiveMap: ctx.woodDark, emissiveIntensity: .25 }), shake2 = shake.clone(); shake2.color.set('#74503c');
     const swap = { Shingle: shake, ShingleDark: shake2, Wood: dark, WoodDark: darker };
     SM.root.traverse(o => { if (!o.isMesh) return; const mats = Array.isArray(o.material) ? o.material : [o.material];
