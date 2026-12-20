@@ -2,6 +2,13 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.6
+- **Nová pánev na lívanečky z Blenderu**: nerezová skříň s větráním, ovládací panel se 3 knoflíky, litinová deska se 3 porcemi po 12 důlcích (36 skutečných vyhloubených důlků), madla, plameny pod deskou.
+- **Nový způsob lívanečků**: jedna várka = 3 porce. Hotové porce se sundají do papírových lodiček na ohřívací tácek vedle pánve a odtud se berou po jedné. Dokud je tácek plný, další várka se sundat nedá.
+- **Nové animace**: vidlička obrací kuličky jednu po druhé (každá vyskočí a přetočí se), konvička s těstem se naklání a lije z hubičky přímo do důlku, jemná pára nad pánví, lodičky se plní a ubývají.
+- Táta taky bere porce z tácku a čerstvou várku tam odkládá.
+- Modely se načítají jako GLB (nový `js/models.js`), když se model nenačte, hra použije původní model.
+
 ## v10.5.2
 - **Táta pomáhá na kase**: když zrovna nemá co vařit (nebo máš vaření táty vypnuté), jde ke kase a zkasíruje zákazníka, který čeká na placení. Když u kasy čekají dva a víc lidí, jde tam i místo vaření. Na lístku zákazníka je pak „Kasíruje táta“ a toho, koho máš sám otevřeného na kase, ti nikdy nevezme
 - **Víc placení mobilem**: Apple Pay a Google Pay jsou teď častější než karta (zhruba 2 ze 3 bezhotovostních plateb)
