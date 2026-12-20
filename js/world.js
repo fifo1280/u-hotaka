@@ -235,6 +235,9 @@ function christmasTree(ctx, h = 13, off = new THREE.Vector3()){
   const sp = T.sprucePhoto([5, 2.5]);
   const needle = new THREE.MeshStandardMaterial({ color: sp ? '#a8c8a8' : '#1b3a26', map: sp, roughness: .9, flatShading: !sp });
   const dark = new THREE.MeshStandardMaterial({ color: sp ? '#5f8060' : '#12291b', map: sp, roughness: .95, flatShading: !sp });
+  const BT = modelPart('trees', 'BigTree');   // v10.17: Blender spruce – whorls of drooping branches with twigs and snow
+  if (BT){ swapMats(BT, { Needles: needle, NeedlesDark: dark, Bark: barkMat() }); BT.scale.setScalar(h / 13.5); g.add(BT); }
+  else {
   cyl(.25, .35, 1.4, barkMat(), 8, 0, .7, 0, g);
   const layers = 9;
   for (let i = 0; i < layers; i++){
@@ -246,6 +249,7 @@ function christmasTree(ctx, h = 13, off = new THREE.Vector3()){
     const m = new THREE.Mesh(geo, i % 2 ? needle : dark); m.position.y = y + ch / 2; m.castShadow = true; g.add(m);
     // inner fill to hide holes
     const fill = new THREE.Mesh(new THREE.ConeGeometry(r * .85, ch, 10), dark); fill.position.y = y + ch / 2; g.add(fill);
+  }
   }
   // lights spiral + red gift ornaments (like the photo)
   const giftT = T.photo('giftwrap', [.5, .5]); const giftMat = new THREE.MeshStandardMaterial({ color: giftT ? '#ffffff' : '#b5121b', map: giftT, roughness: .45 });
@@ -272,10 +276,13 @@ function christmasTree(ctx, h = 13, off = new THREE.Vector3()){
 
 let _bark = null;
 function barkMat(){ if (_bark) return _bark; const t = T.photo('bark', [2, 1]); _bark = t ? new THREE.MeshStandardMaterial({ map: t, color: '#b0a49a', roughness: .95 }) : mat('#4a3020'); return _bark; }
+let _firDark = null;
 export function smallFir(h = 2.2){
   const g = new THREE.Group();
   const sp = T.sprucePhoto([2, 1.5]);
   const m = new THREE.MeshStandardMaterial({ color: sp ? '#8fb08f' : '#244a2e', map: sp, roughness: .9, flatShading: !sp });
+  const FT = modelPart('trees', 'Fir');   // v10.17: Blender fir
+  if (FT){ _firDark ||= new THREE.MeshStandardMaterial({ color: sp ? '#5f8060' : '#173522', map: sp, roughness: .95 }); swapMats(FT, { Needles: m, NeedlesDark: _firDark, Bark: barkMat() }); FT.scale.setScalar(h); g.add(FT); FT.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g; }
   for (let i = 0; i < 4; i++){ const c = new THREE.Mesh(new THREE.ConeGeometry(h * .34 * (1 - i * .2), h * .45, 9), m); c.position.y = h * .25 + i * h * .2; c.castShadow = true; g.add(c); }
   cyl(.06, .08, .3, barkMat(), 6, 0, .1, 0, g);
   return g;

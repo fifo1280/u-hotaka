@@ -2,6 +2,9 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.17
+- **Nový vánoční strom a jedličky z Blenderu**: kmen a 40 přeslenů prohnutých větví (u jedliček 15), každá větev s bočními větvičkami a sněhem nahoře, hustý vnitřek, aby nebylo vidět skrz.
+
 ## v10.16
 - **Nový Neptun na kašně z Blenderu**: postava vymodelovaná z metaballů má plynulé tvary těla, svaly na hrudi, vousy a kudrny, plisovanou drapérii kolem boků, plášť na zádech, zlatou korunu a trojzubec se zlatými hroty.
 - **Nové bronzové delfíny**: štíhlá prohnutá těla, hlava dole u vody, ocasní ploutve nahoře u sloupu a zlaté oči.

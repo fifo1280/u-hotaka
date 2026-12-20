@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { modelPart, swapMats } from './models.js';
 
 const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .7, ...o });
-const SPOTS = [[6.2, 2.6], [-4.6, 6.4], [8.4, 7.6], [9.4, 10.16]];
+const SPOTS = [[6.2, 2.6], [-4.6, 6.4], [8.4, 7.6], [9.4, 10.17]];
 
 export class Tables {
   constructor(scene, ctx){
