@@ -25,7 +25,7 @@ export const Audio = {
     this.sizzleGain = ctx.createGain(); this.sizzleGain.gain.value = 0; sz.connect(hp); hp.connect(this.sizzleGain); this.sizzleGain.connect(this.sfx); sz.start();
     // recorded payment sounds (wallet chimes + terminal beep); synth fallbacks stay until they load
     this.samples = {}; for (const [k, v] of [['applepay', 1], ['gpay', 1], ['tapbeep', .8]]){
-      fetch('./assets/sfx/' + k + '.mp3?v=10.12.1').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no))).then(buf => { this.samples[k] = { buf, vol: v }; }).catch(() => {}); }
+      fetch('./assets/sfx/' + k + '.mp3?v=10.13.1').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no))).then(buf => { this.samples[k] = { buf, vol: v }; }).catch(() => {}); }
     this.started = true; this.musicLoop();
   },
   setVolumes(s){ if (!this.ctx) return; this.music.gain.value = s.musicVol * .5; this.sfx.gain.value = s.sfxVol; },

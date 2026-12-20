@@ -2,6 +2,11 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.13
+- **Nové trhové budky z Blenderu** (všech 11 na náměstí): stěny z prken s lištami, rohové sloupky, přední stěna z vodorovných prken, pult s podpěrami, šindelová střecha s nerovným sněhem, sněhovým hřebenem a rampouchy.
+- Vyřezávané štíty se zdobnými lištami a červenými špičkami, vyřezávaný lambrekýn pod okapem, girlanda z chvojí s červenými kuličkami.
+- Dřevo budek je teď v noci líp vidět.
+
 ## v10.12
 - **Živější stánek**: nářadí na liště (naběračka, obracečka, kleště, metla, cedník, utěrka) se rozhoupe, když kolem něj projdeš, a pak se pomalu uklidní.
 - Svíčky v kovaných lucernách na rozích stánku se mihotají.

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .7, ...o });
-const SPOTS = [[6.2, 2.6], [-4.6, 6.4], [8.4, 7.6], [9.4, 10.12]];
+const SPOTS = [[6.2, 2.6], [-4.6, 6.4], [8.4, 7.6], [9.4, 10.13]];
 
 export class Tables {
   constructor(scene, ctx){

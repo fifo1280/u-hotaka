@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as T from './textures.js';
+import { model } from './models.js';
 
 const M = {}; // material cache
 export function mat(color, o = {}){
@@ -281,21 +282,32 @@ export function smallFir(h = 2.2){
 }
 
 // Generic market hut (other vendors around the square)
+let _hutShake = null, _hutDark = null;
+function hutShake(ctx){ if (_hutShake) return _hutShake; const a = new THREE.MeshStandardMaterial({ map: ctx.woodDark, color: '#a8785a', roughness: .85, emissive: '#4a3020', emissiveMap: ctx.woodDark, emissiveIntensity: .45 }), b = a.clone(); b.color.set('#74503c'); return (_hutShake = [a, b]); }
+function hutDark(ctx){ return _hutDark ||= new THREE.MeshStandardMaterial({ map: ctx.woodLight || ctx.woodDark, color: '#9a6a4c', roughness: .85, emissive: '#5a3826', emissiveMap: ctx.woodLight || ctx.woodDark, emissiveIntensity: .45 }); }
 export function marketHut(ctx, o){
   const g = new THREE.Group();
   const w = o.w || 3.6, d = 2.4, h = 2.4;
   const wood = new THREE.MeshStandardMaterial({ map: o.light ? ctx.woodLight : ctx.woodDark, roughness: .85 });
-  box(w, .15, d, wood, 0, .08, 0, g);
-  box(w, h, .1, wood, 0, h / 2, -d / 2, g);
-  box(.1, h, d, wood, -w / 2, h / 2, 0, g); box(.1, h, d, wood, w / 2, h / 2, 0, g);
-  box(w, 1.05, .1, wood, 0, .52, d / 2, g);
-  box(w + .1, .08, .5, wood, 0, 1.1, d / 2, g);
+  const HM = model('hut');   // v10.13: Blender hut – plank walls with battens, propped shutter, shake roof with snow + icicles, carved boards, garland
+  if (HM){ HM.root.scale.x = w / 3.6; const shake = hutShake(ctx);
+    const wE = wood.clone(); wE.map = ctx.woodLight || wE.map; wE.color.set('#c89a78'); wE.emissive = new THREE.Color('#7a4e34'); wE.emissiveMap = wE.map; wE.emissiveIntensity = .5;
+    const swap = { Wood: wE, WoodDark: hutDark(ctx), Shingle: shake[0], ShingleDark: shake[1] };
+    HM.root.traverse(m => { if (!m.isMesh) return; const ms = Array.isArray(m.material) ? m.material : [m.material]; const nm = ms.map(x => swap[x.name] || x); m.material = Array.isArray(m.material) ? nm : nm[0]; });
+    g.add(HM.root);
+  } else {
+    box(w, .15, d, wood, 0, .08, 0, g);
+    box(w, h, .1, wood, 0, h / 2, -d / 2, g);
+    box(.1, h, d, wood, -w / 2, h / 2, 0, g); box(.1, h, d, wood, w / 2, h / 2, 0, g);
+    box(w, 1.05, .1, wood, 0, .52, d / 2, g);
+    box(w + .1, .08, .5, wood, 0, 1.1, d / 2, g);
+  }
   const HUTPH = { 'Glühwein': 'gluehwein', 'Bratwurst': 'bratwurst', 'Lebkuchen': 'lebkuchen', 'Langos': 'langos', 'Crêpes': 'crepes', 'Kunsthandwerk': 'kunst', 'Pulsnitzer': 'pulsnitzer', 'Feuerzangenbowle': 'bowle', 'Oberlausitzer Käse': 'kaese', 'Pyramide & Räuchermann': 'pyramide' };
   const hp = !o.light && HUTPH[o.label] ? T.photo('hut_' + HUTPH[o.label]) : null;   // v8.3: photo of the stall's back wall with its goods
   const inside = hp ? new THREE.MeshStandardMaterial({ map: hp, color: '#ffffff', emissive: '#ffffff', emissiveMap: hp, emissiveIntensity: .55, roughness: .9 })
     : new THREE.MeshStandardMaterial({ color: o.inner || '#f0a050', emissive: o.inner || '#f0a050', emissiveIntensity: .45 });
   box(w - .25, h - .2, .02, inside, 0, h / 2 + .1, -d / 2 + .07, g);
-  const roof = gableRoof(w, d, .9, .35, o.snowRoof ? mat('#e8eef8', { roughness: .9 }) : ctx.roof || ctx.slate); roof.position.y = h; g.add(roof);
+  if (!HM){ const roof = gableRoof(w, d, .9, .35, o.snowRoof ? mat('#e8eef8', { roughness: .9 }) : ctx.roof || ctx.slate); roof.position.y = h; g.add(roof); }
   if (o.light){ // pale hut (photo left) closed shutters
     box(w - .2, h - 1.1, .06, wood, 0, 1.7, d / 2 - .02, g);
   } else {
