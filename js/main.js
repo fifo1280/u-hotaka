@@ -123,7 +123,7 @@ async function build(){
   { const gm = W?.ground?.material?.map, refl = []; scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && gm && o.material?.map === gm) refl.push(o); }); if (W?.ground?.parent) refl.push(W.ground); gfx.setReflective([...new Set(refl)]); }
   setLoad(65, 'Hoťák a Dawid se oblékají…'); await frame();
   hotak = makeHotak(); hotak.group.position.set(-1.2, .18, .4); scene.add(hotak.group);
-  dawid = makeDawid(); dawid.group.position.set(2.85, .18, .35); scene.add(dawid.group);
+  dawid = makeDawid(); dawid.group.position.set(1.4, .18, .05); scene.add(dawid.group);
   player = app.player = new Player(hotak, ctx.solids);
   player.fp = makeFPArms(HOTAK_LOOK); for (const a of [player.fp.R, player.fp.L]){ a.mesh.visible = false; } /* hands hidden; pivots stay so held items still show */ fpScene.add(player.fp.group); player.fp.group.visible = false; player.mode = isTouch ? 'fp' : 'fp';
   setLoad(80, 'Na trh přicházejí lidé…'); await frame();
@@ -406,7 +406,7 @@ function enterMenu(){
   app.view = 'menu'; show('menu'); $('hud').classList.add('hidden'); $('chat').classList.add('hidden'); $('book').classList.add('hidden'); game?.stop();
   for (const c of [...game.customers]) game.dropCustomer(c); game.customers = [];
   unlockPtr(); syncLockHint();
-  hotak.group.visible = true; hotak.group.position.set(-1.2, .18, .4); hotak.group.rotation.y = 0; hotak.walk = 0; dawid.group.position.set(2.85, .18, .35); dawid.group.rotation.y = 0;
+  hotak.group.visible = true; hotak.group.position.set(-1.2, .18, .4); hotak.group.rotation.y = 0; hotak.walk = 0; dawid.group.position.set(1.4, .18, .05); dawid.group.rotation.y = 0;
   { const nm = String(Auth.user?.name || 'Host').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     $('menuUser').innerHTML = `${ic('user')}<span><b>${nm}</b><small>${cloudLine()}</small></span>`; $('btnLogout').querySelector('span').textContent = Auth.user?.uid === 'guest' ? 'Přihlásit' : 'Odhlásit';
     const S = app.save?.story, d = S?.day; $('mmStoryInfo').textContent = S?.done && !d ? 'Příběh dokončen ✓ · hrát znovu' : d ? `Pokračovat · večer ${Math.min(DAYS.length, d + 1)} z ${DAYS.length}` : `${DAYS.length} večerů u stánku s tátou`; }
@@ -489,7 +489,7 @@ function showControls(){
 let skip = false;
 async function cutscene(lines){
   app.view = 'story'; show(null); $('hud').classList.add('hidden'); $('story').classList.remove('hidden');
-  hotak.group.visible = true; hotak.group.position.set(-1.2, .18, .4); dawid.group.position.set(2.85, .18, .35);
+  hotak.group.visible = true; hotak.group.position.set(-1.2, .18, .4); dawid.group.position.set(1.4, .18, .05);
   for (const [who, lang, text, tr] of lines){
     const name = who === 'dawid' ? 'Dawid Kazimierski' : who === 'hotak' ? 'Hoťák' : '';
     if (who === 'dawid'){ cam.storyPos = new THREE.Vector3(3.9, 1.95, 3.5); cam.storyLook = new THREE.Vector3(2.7, 1.55, .35); dawid.say(4); dawid.group.rotation.y = .45; }

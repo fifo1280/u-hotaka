@@ -2,6 +2,10 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.4.3
+- **Táta pracuje plynule**: když dodělá jídlo a položí ho na výdej, hned jde na další objednávku. Na své místo se vrací, jen když už nic nečeká
+- **Táta už nestojí u kasy**: jeho výchozí místo je uprostřed stánku, dál od pokladny, takže ti nepřekáží
+
 ## v10.4.2
 - **Tlačítko „Načíst novou verzi“ v menu**: obejde mezipaměť prohlížeče a načte nejnovější hru. Menu samo zkontroluje, jestli je na internetu novější verze, a když ano, tlačítko se zvýrazní a napíše, kterou verzi máš a která je nová
 

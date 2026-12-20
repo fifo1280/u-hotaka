@@ -181,7 +181,7 @@ export class Game {
     this.buildUI();
     this.dadTalk = new DadTalk(this);
   }
-  setStaff(hotak, dawid, player){ this.hotak = hotak; this.dawid = dawid; this.player = player; dawid.home = new THREE.Vector3(2.85, 0, .35); dawid.goal = dawid.home.clone(); }
+  setStaff(hotak, dawid, player){ this.hotak = hotak; this.dawid = dawid; this.player = player; dawid.home = new THREE.Vector3(1.4, 0, .05); dawid.goal = dawid.home.clone(); }
   start(mode, dayCfg){
     this.mode = mode; this.day = dayCfg; this.running = true; this.ended = false;
     this.menu = dayCfg.menu;
@@ -196,7 +196,7 @@ export class Game {
     this.k = { dough: 0, fryer: null, pan: null, krapfen: 12, jam: 0, busy: 0, stock: null, fryOn: false, temp: 20, panOn: false, heat: 0 };
     this.restocking = 0; this.hold = null; this.rolling = false; this.endCrank(); this.target = null; this._sig = ''; this._objSig = '';
     this.player.reset(-1.2, -.1, Math.PI); this.player.locked = false; this.player.focus = null; this.tws = []; this.cutting = false; this.lifting = false;
-    this.dawid.group.position.set(2.85, .18, .35); this.dawid.goal = this.dawid.home.clone();
+    this.dawid.group.position.set(1.4, .18, .05); this.dawid.goal = this.dawid.home.clone();
     this.stall.door.open = false; this.stall.door.t = 0;
     this.renderHeld(); this.renderOrders(); this.closeChat(); this.updateKrapfen();
     $('hDay').textContent = mode === 'story' ? dayCfg.title.split('·')[0].trim() : 'Volná hra';
@@ -1195,6 +1195,8 @@ export class Game {
     const d = this.dawid, K = this.k;
     if (!this.dawidCook || this.restocking > 0 || K.jam > 0){ this.dadPress = null; if (this.job){ this.job = null; d.working = false; d.goal = d.home.clone(); } return; }
     if (!this.job){
+      // between jobs: try the next order right away; only after a moment with nothing to do he walks back to his spot (away from the till)
+      this.dadIdle = (this.dadIdle || 0) + dt; if (this.dadIdle > 1.5 && d.goal.distanceTo(d.home) > .01){ d.goal = d.home.clone(); d.working = false; }
       this.jobT = (this.jobT || 0) - dt; if (this.jobT > 0) return;
       const free = this.slots.findIndex(x => !x); if (free < 0) return;
       const have = this.slots.filter(Boolean); if (this.held) have.push(this.held);
@@ -1207,7 +1209,7 @@ export class Game {
       this.job = { o: want, t: 0, dur: fromStock ? 6 : { churros: 22, poffertjes: 20, apfelkrapfen: 7, kakao: 9 }[want.type] * (this.k.jam > 0 ? 2 : 1), out: false, fromStock };
       d.goal = new THREE.Vector3(THREE.MathUtils.clamp(fromStock ? this.stall.stations.sugar.x : S.x, -2.9, 2.9), 0, -.5);
       if (want.type === 'churros' && !fromStock){ this.job.press = 0; d.goal = new THREE.Vector3(-2.55, 0, -.5); }   // first the press
-      if (Math.random() < .5) this.dawidSay(['Robię, robię!', 'Dělám, dělám!']);
+      this.dadIdle = 0; if (Math.random() < .35) this.dawidSay(['Robię, robię!', 'Dělám, dělám!']);
       return;
     }
     const j = this.job; j.t += dt;
@@ -1228,7 +1230,7 @@ export class Game {
       else if (o.type === 'churros'){ if (K.stock) K.stock.n += 2; else K.stock = { n: 2, q, size }; }   // a batch is 3 portions: 1 to the pass, 2 stay in the sugar
       this.slots[free] = { type: o.type, v: o.v, sugar: true, cone: true, q, size, dad: true }; this.syncSlotMeshes();
       Audio.play('click'); this.app.toast(`👨 Táta dodal na výdej: ${MENU[o.type].icon} ${itemLabel(o).replace(/<[^>]+>/g, '')}`, 'good');
-      this.job = null; this.jobT = rand(2, 4); d.working = false; d.goal = d.home.clone(); this._sig = '';
+      this.job = null; this.jobT = .25; this.dadIdle = 0; d.working = false; this._sig = '';
     }
   }
   moveDawid(dt){
