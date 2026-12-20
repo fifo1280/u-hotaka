@@ -1,10 +1,10 @@
-// v10.7: equipment modelled in Blender (assets/models/*.glb), preloaded before the stall is built
+// v10.8: equipment modelled in Blender (assets/models/*.glb), preloaded before the stall is built
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 export const MODELS = {};
-const LIST = ['pan', 'stall'];
+const LIST = ['pan', 'stall', 'fryer'];
 export async function loadModels(){
   const L = new GLTFLoader();
-  await Promise.all(LIST.map(n => L.loadAsync(`./assets/models/${n}.glb?v=10.7`).then(g => {
+  await Promise.all(LIST.map(n => L.loadAsync(`./assets/models/${n}.glb?v=10.8`).then(g => {
     g.scene.traverse(o => { if (o.isMesh){ o.castShadow = o.receiveShadow = true; } }); MODELS[n] = g.scene;
   }).catch(e => console.warn('model', n, e))));
 }

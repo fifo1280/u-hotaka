@@ -116,20 +116,25 @@ export function churrosPress(){
 // ---------- deep fryer ----------
 export function fryer(){
   const g = new THREE.Group(), S = steel(), K = black();
-  rbox(.64, .25, .52, .025, brushed(), 0, .125, 0, g);
-  for (const [w, d, x, z] of [[.66, .05, 0, -.245], [.66, .05, 0, .245], [.05, .54, -.305, 0], [.05, .54, .305, 0]]) rbox(w, .03, d, .01, S, x, .265, z, g);   // rim frame – the oil vat stays open
-  for (const x of [-.27, .27]) for (const z of [-.2, .2]) cyl(.02, .025, .03, rubber(), 8, x, .01, z, g);
-  for (const x of [-.25, .25]) box(.08, .012, .02, chrome(), x, .17, .262, g);                  // carry handles
+  const FM = model('fryer');   // v10.8: Blender body + wire basket, the live parts (oil, display, switch, knob) stay in JS
+  if (FM) g.add(FM.root); else {
+    rbox(.64, .25, .52, .025, brushed(), 0, .125, 0, g);
+    for (const [w, d, x, z] of [[.66, .05, 0, -.245], [.66, .05, 0, .245], [.05, .54, -.305, 0], [.05, .54, .305, 0]]) rbox(w, .03, d, .01, S, x, .265, z, g);   // rim frame – the oil vat stays open
+    for (const x of [-.27, .27]) for (const z of [-.2, .2]) cyl(.02, .025, .03, rubber(), 8, x, .01, z, g);
+    for (const x of [-.25, .25]) box(.08, .012, .02, chrome(), x, .17, .262, g);                  // carry handles
+  }
   const oilMap = T.oilPhoto([1, 1]);
   const oil = new THREE.Mesh(new THREE.PlaneGeometry(.58, .46), new THREE.MeshStandardMaterial({ map: oilMap, color: oilMap ? '#ffffff' : '#c88a1a', roughness: .08, metalness: .2, emissive: '#5a3a08', emissiveMap: oilMap, emissiveIntensity: .6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   oil.rotation.x = -Math.PI / 2; oil.position.y = .252; g.add(oil);
-  box(.66, .14, .06, S, 0, .34, -.25, g);                           // splash guard
-  for (const x of [-.22, .22]){ cyl(.008, .008, .12, chrome(), 8, x, .47, -.25, g); }   // basket hanger posts
-  cyl(.007, .007, .46, chrome(), 8, 0, .53, -.25, g).rotation.z = Math.PI / 2;
-  box(.2, .03, .004, mat('#c8202f'), 0, .37, -.218, g);
-  plate(g, '⚠ HEISS · 180°C', .18, .024, 0, .37, -.215, 0, '#c8202f', '#fff');
+  if (!FM){
+    box(.66, .14, .06, S, 0, .34, -.25, g);                           // splash guard
+    for (const x of [-.22, .22]){ cyl(.008, .008, .12, chrome(), 8, x, .47, -.25, g); }   // basket hanger posts
+    cyl(.007, .007, .46, chrome(), 8, 0, .53, -.25, g).rotation.z = Math.PI / 2;
+    box(.2, .03, .004, mat('#c8202f'), 0, .37, -.218, g);
+  }
+  plate(g, '⚠ HEISS · 180°C', .18, .024, 0, .37, FM ? -.243 : -.215, 0, '#c8202f', '#fff');
   // front control panel: power rocker, digital thermostat, ready lamp, temperature knob
-  box(.5, .09, .012, mat('#1d1f24', { roughness: .4, metalness: .4 }), 0, .2, .258, g);
+  if (!FM) box(.5, .09, .012, mat('#1d1f24', { roughness: .4, metalness: .4 }), 0, .2, .258, g);
   const scr = canvasTex(128, 64, () => {});
   const setTemp = (t, on) => { const c = scr.image.getContext('2d'); c.fillStyle = '#120404'; c.fillRect(0, 0, 128, 64); if (on){ c.fillStyle = t >= 175 ? '#5aff7a' : '#ff5a2a'; c.font = 'bold 40px monospace'; c.textAlign = 'center'; c.fillText(Math.round(t) + '°', 64, 46); } else { c.fillStyle = '#3a1a14'; c.font = 'bold 40px monospace'; c.textAlign = 'center'; c.fillText('---', 64, 46); } scr.needsUpdate = true; };
   setTemp(20, false);
@@ -148,15 +153,18 @@ export function fryer(){
   for (let i = 0; i < 7; i++){ const a = -2.2 + i * (4.4 / 6); box(.002, .007, .002, mat('#aaa'), .16 + Math.sin(a) * .038, .2 + Math.cos(a) * .038, .2655, g).rotation.z = -a; }
   plate(g, 'TEMP', .04, .012, .16, .157, .2655, 0, '#1d1f24', '#ddd');
   // frying basket (wire mesh) – lowered into the oil while churros fry
-  const basket = new THREE.Group(); basket.position.set(0, .38, .02); g.add(basket);
-  const wire = mat('#9a9ea4', { metalness: .9, roughness: .3 });
-  for (let i = 0; i < 9; i++) box(.003, .003, .28, wire, -.16 + i * .04, -.06, 0, basket);
-  for (let i = 0; i < 7; i++) box(.34, .003, .003, wire, 0, -.06, -.135 + i * .045, basket);
-  for (const z of [-.14, .14]){ box(.34, .005, .005, wire, 0, 0, z, basket); for (let i = 0; i < 9; i++) box(.003, .06, .003, wire, -.16 + i * .04, -.03, z, basket); }
-  for (const x of [-.17, .17]){ box(.005, .005, .28, wire, x, 0, 0, basket); for (let i = 0; i < 7; i++) box(.003, .06, .003, wire, x, -.03, -.135 + i * .045, basket); }
-  const hd = cyl(.006, .006, .2, wire, 8, 0, .03, .23, basket); hd.rotation.x = Math.PI / 2 - .3;
-  cyl(.014, .014, .11, K, 10, 0, .075, .36, basket).rotation.x = Math.PI / 2 - .3;
-  box(.02, .03, .006, wire, 0, .02, -.145, basket);                                       // hook
+  let basket;
+  if (FM) basket = FM.get('Basket'); else {
+    basket = new THREE.Group(); basket.position.set(0, .38, .02); g.add(basket);
+    const wire = mat('#9a9ea4', { metalness: .9, roughness: .3 });
+    for (let i = 0; i < 9; i++) box(.003, .003, .28, wire, -.16 + i * .04, -.06, 0, basket);
+    for (let i = 0; i < 7; i++) box(.34, .003, .003, wire, 0, -.06, -.135 + i * .045, basket);
+    for (const z of [-.14, .14]){ box(.34, .005, .005, wire, 0, 0, z, basket); for (let i = 0; i < 9; i++) box(.003, .06, .003, wire, -.16 + i * .04, -.03, z, basket); }
+    for (const x of [-.17, .17]){ box(.005, .005, .28, wire, x, 0, 0, basket); for (let i = 0; i < 7; i++) box(.003, .06, .003, wire, x, -.03, -.135 + i * .045, basket); }
+    const hd = cyl(.006, .006, .2, wire, 8, 0, .03, .23, basket); hd.rotation.x = Math.PI / 2 - .3;
+    cyl(.014, .014, .11, K, 10, 0, .075, .36, basket).rotation.x = Math.PI / 2 - .3;
+    box(.02, .03, .006, wire, 0, .02, -.145, basket);                                       // hook
+  }
   const spiral = new THREE.Group(); spiral.position.y = -.035; basket.add(spiral);
   const pts = []; for (let i = 0; i < 60; i++){ const a = i * .32, r = .02 + i * .0022; pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r)); }
   const chm = T.churrosPhoto([14, 1]); const dough = new THREE.MeshStandardMaterial({ map: chm, color: chm ? '#fff0cc' : '#f4dca0', roughness: .6 });
@@ -225,7 +233,7 @@ export function coneDipStation(){
 }
 
 // ---------- poffertjes pan ----------
-// v10.7 poffertjes station: cast-iron plate with 3 portions × 12 dimples, batter jug, flipping fork, heated tray with 3 paper boats
+// v10.8 poffertjes station: cast-iron plate with 3 portions × 12 dimples, batter jug, flipping fork, heated tray with 3 paper boats
 // hole layout shared with the game (pour / flip sweeps): [x, z, portion]
 export const PAN_HOLES = (() => { const a = []; for (let s = 0; s < 3; s++) for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) a.push([(s - 1) * .165 + (c - 1) * .041, -.105 + r * .07, s]); return a; })();
 export const BOAT_POS = [[-.43, -.12], [-.43, 0], [-.43, .12]];

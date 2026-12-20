@@ -2,6 +2,11 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.8
+- **Nová fritéza na churros z Blenderu**: zaoblené nerezové tělo se spodním pruhem a větráním, chromované rolované okraje vany, topná spirála v oleji, boční madla, vypouštěcí ventil s červenou pákou, zástěna s chromovou hranou a věšák na koš.
+- **Nový drátěný koš**: hustá síť z drátů, rám, dvě ramena do černé rukojeti s chromovým kroužkem a háček.
+- Displej teploty, vypínač, kontrolka, knoflík, olej s bublinkami a spirála těsta fungují jako dřív.
+
 ## v10.7
 - **Nová střecha stánku z Blenderu**: dřevěné šindele v řadách (každý trochu jinak natočený), nerovná vrstva sněhu s rozedraným okrajem, sněhový hřeben, rampouchy podél okapů.
 - Vyřezávané štíty z prken, ozdobné lišty se zlatými špičkami, trám hřebene.
