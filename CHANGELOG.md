@@ -2,6 +2,10 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.12
+- **Živější stánek**: nářadí na liště (naběračka, obracečka, kleště, metla, cedník, utěrka) se rozhoupe, když kolem něj projdeš, a pak se pomalu uklidní.
+- Svíčky v kovaných lucernách na rozích stánku se mihotají.
+
 ## v10.11
 - **Nová zadní pracovní linka z Blenderu**: nerezové skříňky s rámovanými dvířky a zapuštěnou výplní, dlouhá chromová madla, mřížky větrání na chladicích dvířkách, zapuštěný černý sokl, pracovní deska se zaobleným předním okrajem a zadní lištou u zdi.
 

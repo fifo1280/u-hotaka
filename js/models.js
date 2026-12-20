@@ -4,7 +4,7 @@ export const MODELS = {};
 const LIST = ['pan', 'stall', 'fryer', 'kakao', 'krapfen', 'counter'];
 export async function loadModels(){
   const L = new GLTFLoader();
-  await Promise.all(LIST.map(n => L.loadAsync(`./assets/models/${n}.glb?v=10.11`).then(g => {
+  await Promise.all(LIST.map(n => L.loadAsync(`./assets/models/${n}.glb?v=10.12`).then(g => {
     g.scene.traverse(o => { if (o.isMesh){ o.castShadow = o.receiveShadow = true; } }); MODELS[n] = g.scene;
   }).catch(e => console.warn('model', n, e))));
 }
