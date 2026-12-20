@@ -2,6 +2,12 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.22 – ochrana uložení v cloudu
+- Příčina vynulovaných peněz: když přihlášení nefungovalo (v10.13–v10.19), hra začala jako host od nuly. Ve v10.20 se hostovský postup při automatickém přihlášení sloučil s účtem a jako „novější“ přepsal peníze v cloudu.
+- Jednorázová oprava na každém zařízení: při prvním spuštění se porovná uložení v zařízení s cloudem a vezme se to s víc penězi. Kdo hrál dřív i na jiném zařízení (třeba na počítači), dostane peníze zpátky, jakmile tam hru otevře.
+- Hra už nikdy nepřepíše cloud, dokud ho jednou úspěšně nenačte (při výpadku sítě se uloží jen do zařízení).
+- Postup hosta už nikdy nesníží peníze účtu (od v10.21).
+
 ## v10.21 – vrácené peníze po opravě přihlašování
 - Od v10.13 do v10.19 se kvůli chybné adrese Firebase ukládal postup jen do lokálního účtu v prohlížeči. Po opravě ve v10.20 se načetl starší cloudový postup a vypadalo to, že se peníze vynulovaly.
 - Hra teď při přihlášení najde lokální uložení z té doby na stejném zařízení a sloučí ho s cloudem. Peníze a reputace se vezmou z uložení, kde jich bylo nejvíc, a den příběhu z toho nejdál. Záloha starého uložení v prohlížeči zůstává.

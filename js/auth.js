@@ -87,10 +87,14 @@ export const Auth = {
       try {
         const d = await fb.F.getDoc(fb.F.doc(fb.db, 'saves', this.user.uid)), lg = await this.legacy(this.user.email), cd = d.exists() ? d.data() : null;
         let merged = this.merge(this.merge(local, lg && lg.s), cd); if (lg) merged = this.keepBest(merged, local, lg.s, cd);   // only for the one-time migration – money can legitimately go down later
+        // v10.22 one-time repair per device: v10.20 could overwrite the cloud with a fresh guest save – the bigger amount
+        // still cached on this device (or in the cloud) wins once
+        const fixK = 'uh_fix22_' + this.user.uid; if (!localStorage.getItem(fixK) && merged){ merged = this.keepBest(merged, local, cd, lg && lg.s, JSON.parse(localStorage.getItem(LS_SAVE + 'legacy_' + this.user.uid) || 'null')); localStorage.setItem(fixK, '1'); }
+        this.synced = true;
         if (lg && merged){ localStorage.setItem(LS_SAVE + 'legacy_' + this.user.uid, JSON.stringify(lg.s)); localStorage.removeItem(lg.k); }   // migrated once (a backup copy stays)
         if (merged){ localStorage.setItem(LS_SAVE + this.user.uid, JSON.stringify(merged)); if (!d.exists() || JSON.stringify(d.data()) !== JSON.stringify(merged)) this._push(merged); else this._st('cloud'); }
         return merged;
-      } catch (e){ console.warn(e); this._st('error', e.code || e.message); }
+      } catch (e){ console.warn(e); this._st('error', e.code || e.message); this.synced = false; }
     }
     return local;
   },
@@ -110,6 +114,7 @@ export const Auth = {
     if (!this.user) return; data.updated = Date.now();
     localStorage.setItem(LS_SAVE + this.user.uid, JSON.stringify(data));
     if (!this.isCloudUser()) return this._st('local');
+    if (this.synced === false) return this._st('error', 'cloud nenačten');   // v10.22: never overwrite the cloud before it was read once
     this._pending = data; clearTimeout(this._t);
     if (now) return this._push(data);
     this._st('saving'); this._t = setTimeout(() => this._pending && this._push(this._pending), 800);
