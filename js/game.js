@@ -1157,6 +1157,7 @@ export class Game {
     { // hot chocolate: lever, filling cup, stream
       const ca = st.kakao.obj.userData.anim, pour = this.hold?.kind === 'kakao';
       ca.lever.rotation.x += ((pour ? .75 : 0) - ca.lever.rotation.x) * Math.min(1, dt * 12);
+      if (ca.paddle) ca.paddle.rotation.y += dt * (pour ? 4 : 1.2);   // the stirring paddle never stops (faster while pouring)
       ca.cup.visible = pour; ca.stream.visible = pour && ca.lever.rotation.x > .4;
       if (pour){ const q = Math.min(1.1, this.hold.q), ly = .01 + q * .072; ca.liq.position.y = ly; ca.liq.scale.setScalar(.9 + q * .12); const top = .1, bot = .04 + ly; ca.stream.position.set(0, (top + bot) / 2, .205); ca.stream.scale.y = Math.max(.001, top - bot); }
     }

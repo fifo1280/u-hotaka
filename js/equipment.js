@@ -116,7 +116,7 @@ export function churrosPress(){
 // ---------- deep fryer ----------
 export function fryer(){
   const g = new THREE.Group(), S = steel(), K = black();
-  const FM = model('fryer');   // v10.8: Blender body + wire basket, the live parts (oil, display, switch, knob) stay in JS
+  const FM = model('fryer');   // v10.9: Blender body + wire basket, the live parts (oil, display, switch, knob) stay in JS
   if (FM) g.add(FM.root); else {
     rbox(.64, .25, .52, .025, brushed(), 0, .125, 0, g);
     for (const [w, d, x, z] of [[.66, .05, 0, -.245], [.66, .05, 0, .245], [.05, .54, -.305, 0], [.05, .54, .305, 0]]) rbox(w, .03, d, .01, S, x, .265, z, g);   // rim frame – the oil vat stays open
@@ -233,7 +233,7 @@ export function coneDipStation(){
 }
 
 // ---------- poffertjes pan ----------
-// v10.8 poffertjes station: cast-iron plate with 3 portions × 12 dimples, batter jug, flipping fork, heated tray with 3 paper boats
+// v10.9 poffertjes station: cast-iron plate with 3 portions × 12 dimples, batter jug, flipping fork, heated tray with 3 paper boats
 // hole layout shared with the game (pour / flip sweeps): [x, z, portion]
 export const PAN_HOLES = (() => { const a = []; for (let s = 0; s < 3; s++) for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) a.push([(s - 1) * .165 + (c - 1) * .041, -.105 + r * .07, s]); return a; })();
 export const BOAT_POS = [[-.43, -.12], [-.43, 0], [-.43, .12]];
@@ -373,22 +373,29 @@ export function krapfenDisplay(){
 
 // ---------- hot chocolate urn ----------
 export function cocoaPot(){
-  const g = new THREE.Group();
-  const body = lathe([[0, 0], [.12, 0], [.135, .02], [.135, .34], [.125, .36], [.0, .36]], brushed(), 32); body.position.y = .02; body.castShadow = true; g.add(body);
-  const lid = lathe([[0, 0], [.14, 0], [.14, .012], [.1, .03], [.02, .045], [.02, .06], [.0, .06]], chrome(), 32); lid.position.y = .38; g.add(lid);
-  cyl(.014, .014, .03, black(), 10, 0, .45, 0, g);
-  cyl(.136, .136, .012, black(), 32, 0, .3, 0, g); cyl(.136, .136, .012, black(), 32, 0, .1, 0, g);
-  for (const s of [-1, 1]){ const h = new THREE.Mesh(new THREE.TorusGeometry(.03, .007, 6, 12, Math.PI), black()); h.position.set(s * .14, .3, 0); h.rotation.z = s * -Math.PI / 2; g.add(h); }
-  // gauge glass (shows the chocolate level)
-  box(.016, .2, .008, mat('#e8f0f8', { transparent: true, opacity: .45, roughness: .1 }), -.08, .2, .118, g).rotation.y = -.55;
-  box(.01, .13, .009, mat('#3a1a0a', { roughness: .3 }), -.08, .17, .117, g).rotation.y = -.55;
-  const tap = cyl(.014, .014, .1, chrome(), 10, 0, .12, .16, g); tap.rotation.x = Math.PI / 2;
-  cyl(.01, .008, .03, chrome(), 10, 0, .1, .205, g);
+  const g = new THREE.Group(), KM = model('kakao');   // v10.9: Blender dispenser – glass bowl with chocolate and a turning paddle
+  let paddle = null;
+  if (KM){ g.add(KM.root); paddle = KM.get('Paddle');
+    KM.root.traverse(o => { if (o.isMesh && o.material.name === 'BowlGlass'){ o.material.side = THREE.DoubleSide; o.material.depthWrite = false; o.material.opacity = .1; o.material.roughness = .05; o.material.metalness = .3; o.renderOrder = 2; }
+      if (o.isMesh && /^Lamp/.test(o.material.name)){ o.material.emissiveIntensity = 2.5; o.material.toneMapped = false; } });
+    plate(g, 'Heiße Schoko', .16, .028, 0, .135, .1305, 0, '#3a1a0a', '#fff');
+  } else {
+    const body = lathe([[0, 0], [.12, 0], [.135, .02], [.135, .34], [.125, .36], [.0, .36]], brushed(), 32); body.position.y = .02; body.castShadow = true; g.add(body);
+    const lid = lathe([[0, 0], [.14, 0], [.14, .012], [.1, .03], [.02, .045], [.02, .06], [.0, .06]], chrome(), 32); lid.position.y = .38; g.add(lid);
+    cyl(.014, .014, .03, black(), 10, 0, .45, 0, g);
+    cyl(.136, .136, .012, black(), 32, 0, .3, 0, g); cyl(.136, .136, .012, black(), 32, 0, .1, 0, g);
+    for (const s of [-1, 1]){ const h = new THREE.Mesh(new THREE.TorusGeometry(.03, .007, 6, 12, Math.PI), black()); h.position.set(s * .14, .3, 0); h.rotation.z = s * -Math.PI / 2; g.add(h); }
+    // gauge glass (shows the chocolate level)
+    box(.016, .2, .008, mat('#e8f0f8', { transparent: true, opacity: .45, roughness: .1 }), -.08, .2, .118, g).rotation.y = -.55;
+    box(.01, .13, .009, mat('#3a1a0a', { roughness: .3 }), -.08, .17, .117, g).rotation.y = -.55;
+    const tap = cyl(.014, .014, .1, chrome(), 10, 0, .12, .16, g); tap.rotation.x = Math.PI / 2;
+    cyl(.01, .008, .03, chrome(), 10, 0, .1, .205, g);
+  }
   const lever = new THREE.Group(); lever.position.set(0, .135, .2); g.add(lever);       // tap lever – pulled while pouring
   box(.014, .075, .014, black(), 0, .04, 0, lever); const kn = new THREE.Mesh(new THREE.SphereGeometry(.014, 10, 8), red()); kn.position.y = .08; lever.add(kn);
-  rbox(.14, .015, .1, .004, brushed(), 0, .03, .2, g);
-  for (let i = 0; i < 5; i++) box(.12, .003, .004, mat('#555'), 0, .039, .165 + i * .018, g);   // drip grate
-  plate(g, 'Heiße Schoko', .2, .06, 0, .22, .137, 0, '#3a1a0a', '#fff');
+  if (!KM){ rbox(.14, .015, .1, .004, brushed(), 0, .03, .2, g);
+    for (let i = 0; i < 5; i++) box(.12, .003, .004, mat('#555'), 0, .039, .165 + i * .018, g);   // drip grate
+    plate(g, 'Heiße Schoko', .2, .06, 0, .22, .137, 0, '#3a1a0a', '#fff'); }
   // cup that fills under the tap
   const cup = new THREE.Group(); cup.position.set(0, .04, .205); cup.visible = false; g.add(cup);
   const cm = lathe([[0, 0], [.034, 0], [.038, .085], [.033, .085], [.03, .006], [0, .006]], mat('#c8202f', { roughness: .4, side: THREE.DoubleSide }), 16); cup.add(cm);
@@ -397,7 +404,7 @@ export function cocoaPot(){
   const mug = new THREE.Group();
   for (let i = 0; i < 4; i++){ const m = lathe([[0, 0], [.036, 0], [.04, .1], [.034, .1], [.0, .008]], ceramicMat(['#c8202f', '#f7f1e3'][i % 2]), 14); m.position.set(-.26 + (i % 2) * .09, 0, i > 1 ? .08 : -.04); mug.add(m); }
   g.add(mug);
-  g.userData.anim = { lever, cup, liq, stream };
+  g.userData.anim = { lever, cup, liq, stream, paddle };
   return g;
 }
 

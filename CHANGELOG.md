@@ -2,6 +2,10 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.9
+- **Nový automat na horkou čokoládu z Blenderu**: nerezový podstavec s ovládací lištou (zelená a červená kontrolka, vypínače), chromovaný kohoutek, odkapávací miska s mřížkou, nožičky.
+- **Skleněná nádoba s čokoládou** a chromovou poklicí. Uvnitř se pořád točí míchací lopatka, a když točíš kakao, točí se rychleji.
+
 ## v10.8
 - **Nová fritéza na churros z Blenderu**: zaoblené nerezové tělo se spodním pruhem a větráním, chromované rolované okraje vany, topná spirála v oleji, boční madla, vypouštěcí ventil s červenou pákou, zástěna s chromovou hranou a věšák na koš.
 - **Nový drátěný koš**: hustá síť z drátů, rám, dvě ramena do černé rukojeti s chromovým kroužkem a háček.
