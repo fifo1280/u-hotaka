@@ -2,6 +2,15 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.5.1
+- **Fronta se už nezasekne**: ke stánku jde vždycky ten, kdo stojí ve frontě nejblíž, takže se nikdo nemusí prodírat ostatními. Kdo se přesto zasekne, po chvíli projde mezi lidmi, a kdo se zasekne cestou pryč, prostě zmizí v davu
+- **Dramatičtější placení kartou**:
+  - částku na terminálu potvrzuješ ty, zeleným ✓ přímo na 3D klávesnici (nebo tlačítkem)
+  - někdy terminál kartu nepřečte („CHYBA ČTENÍ“) a zákazník ji přiloží znovu
+  - někdy chce PIN a vidíš, jak ho zákazník ťuká na klávesnici
+  - během spojení s bankou bliká světlo, tiká to a kamera se pomalu přibližuje; občas to trvá déle
+  - občas karta neprojde („ZAMÍTNUTO“, terminál se otřese a zčervená), zákazník se lekne a zaplatí jinou kartou nebo mobilem
+
 ## v10.5
 - **Víc zákazníků**: chodí častěji a u stánku jich může být až šest najednou, ostatní čekají ve frontě
 - **Školní třída**: občas (ne první den) přijede celá třída s učitelem, 7 až 11 lidí, a před stánkem se udělá dlouhá fronta. Táta tě varuje
