@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import * as T from './textures.js';
 import { mat, box, rbox, cyl, mergeLocal } from './world.js';
+import { model } from './models.js';
 export { mergeLocal };
 
 let _stm = null; const steelMap = () => (_stm ??= T.steelPhoto([2, 2]));
@@ -224,40 +225,99 @@ export function coneDipStation(){
 }
 
 // ---------- poffertjes pan ----------
+// v10.6 poffertjes station: cast-iron plate with 3 portions × 12 dimples, batter jug, flipping fork, heated tray with 3 paper boats
+// hole layout shared with the game (pour / flip sweeps): [x, z, portion]
+export const PAN_HOLES = (() => { const a = []; for (let s = 0; s < 3; s++) for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) a.push([(s - 1) * .165 + (c - 1) * .041, -.105 + r * .07, s]); return a; })();
+export const BOAT_POS = [[-.43, -.12], [-.43, 0], [-.43, .12]];
 export function poffertjesPan(){
+  const M = model('pan'); if (M) return poffertjesPanGLB(M);
   const g = new THREE.Group();
-  rbox(.58, .13, .44, .025, brushed(), 0, .065, 0, g);
-  box(.5, .05, .006, mat('#1d1f24', { roughness: .4 }), 0, .085, .222, g);
+  // stainless burner cabinet with vents and a gas front panel
+  rbox(.6, .13, .46, .02, brushed(), 0, .065, 0, g);
+  for (let i = 0; i < 9; i++) box(.004, .05, .004, mat('#2a2c30'), -.2 + i * .05, .06, .231, g);
+  box(.52, .045, .006, mat('#1d1f24', { roughness: .35 }), 0, .1, .232, g);
   const knobs = new THREE.Group(); g.add(knobs);
-  for (const x of [-.18, -.06, .06, .18]){ const k = new THREE.Group(); k.position.set(x, .085, .228); knobs.add(k); cyl(.018, .02, .016, black(), 14, 0, 0, 0, k).rotation.x = Math.PI / 2; box(.004, .022, .003, mat('#fff'), 0, .006, .009, k); }
-  plate(g, 'GAS', .05, .016, .235, .085, .2255, 0, '#1d1f24', '#f2a03a');
-  const iron = new THREE.MeshStandardMaterial({ color: '#1c1c1e', roughness: .5, metalness: .6 });
-  box(.52, .035, .38, iron, 0, .148, 0, g);
-  // blue gas flames licking out under the cast iron plate
+  for (const x of [-.165, 0, .165]){ const k = new THREE.Group(); k.position.set(x, .1, .238); knobs.add(k);
+    cyl(.022, .024, .014, mat('#d8dce2', { metalness: .6, roughness: .3 }), 18, 0, 0, 0, k).rotation.x = Math.PI / 2;
+    cyl(.017, .019, .02, black(), 16, 0, 0, .012, k).rotation.x = Math.PI / 2; box(.005, .026, .004, mat('#f2a03a'), 0, .006, .023, k); }
+  plate(g, 'GAS', .05, .016, .25, .1, .2355, 0, '#1d1f24', '#f2a03a');
+  // cast iron plate: thick slab with a raised rim and ridges between the three portions
+  const iron = new THREE.MeshStandardMaterial({ color: '#202022', roughness: .55, metalness: .55 });
+  rbox(.54, .034, .4, .012, iron, 0, .147, 0, g);
+  for (const z of [-.2, .2]) box(.54, .014, .012, iron, 0, .17, z, g);
+  for (const x of [-.27, .27]) box(.012, .014, .4, iron, x, .17, 0, g);
+  for (const x of [-.0825, .0825]) box(.008, .01, .36, iron, x, .168, 0, g);
+  // handles
+  for (const sx of [-1, 1]){ cyl(.011, .011, .1, black(), 10, sx * .33, .155, 0, g).rotation.z = Math.PI / 2; box(.03, .012, .05, iron, sx * .285, .155, 0, g); }
+  // blue gas flames under the plate
   const flames = new THREE.Group(); flames.position.y = .131; flames.visible = false; g.add(flames);
-  const fm = new THREE.InstancedMesh(new THREE.ConeGeometry(.01, .035, 6, 1, true), new THREE.MeshBasicMaterial({ color: '#5ab0ff', transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), 30);
-  { const m = new THREE.Matrix4(); let k = 0; for (const z of [-.197, .197]) for (let i = 0; i < 13; i++){ m.makeTranslation(-.24 + i * .04, .017, z); fm.setMatrixAt(k++, m); } for (const x of [-.267, .267]) for (const z of [-.08, .08]){ m.makeTranslation(x, .017, z); fm.setMatrixAt(k++, m); } }
+  const fm = new THREE.InstancedMesh(new THREE.ConeGeometry(.01, .035, 6, 1, true), new THREE.MeshBasicMaterial({ color: '#5ab0ff', transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), 34);
+  { const m = new THREE.Matrix4(); let k = 0; for (const z of [-.2, .2]) for (let i = 0; i < 14; i++){ m.makeTranslation(-.26 + i * .04, .017, z); fm.setMatrixAt(k++, m); } for (const x of [-.275, .275]) for (const z of [-.1, 0, .1]){ m.makeTranslation(x, .017, z); fm.setMatrixAt(k++, m); } }
   flames.add(fm);
-  const holes = new THREE.InstancedMesh(new THREE.SphereGeometry(.022, 12, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat('#0a0a0a', { roughness: .4, metalness: .5 }), 35);
-  const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(.021, 12, 8), new THREE.MeshStandardMaterial({ map: T.foodPhoto('poff', [1, 1]), color: '#f6e2b0', roughness: .7 }), 35);
-  const m = new THREE.Matrix4(); let k = 0;
-  for (let r = 0; r < 5; r++) for (let c = 0; c < 7; c++){ m.makeTranslation(-.18 + c * .06, .166, -.12 + r * .06); holes.setMatrixAt(k, m); m.makeScale(1, .55, 1).setPosition(-.18 + c * .06, .166, -.12 + r * .06); balls.setMatrixAt(k++, m); }
-  g.add(holes); g.add(balls); balls.visible = false;
-  cyl(.012, .012, .16, black(), 8, .34, .16, 0, g).rotation.z = Math.PI / 2; cyl(.012, .012, .16, black(), 8, -.34, .16, 0, g).rotation.z = Math.PI / 2;
-  // batter squeeze bottle (animated pour)
+  // dimples and batter balls (per-ball tint for an uneven, homemade look)
+  const N = PAN_HOLES.length;
+  const holes = new THREE.InstancedMesh(new THREE.SphereGeometry(.019, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat('#0b0b0c', { roughness: .35, metalness: .55 }), N);
+  const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(.0185, 14, 10), new THREE.MeshStandardMaterial({ map: T.foodPhoto('poff', [1, 1]), color: '#f6e2b0', roughness: .65 }), N);
+  const m = new THREE.Matrix4(), tint = new THREE.Color();
+  PAN_HOLES.forEach(([x, z], k) => { m.makeTranslation(x, .165, z); holes.setMatrixAt(k, m); m.makeScale(1, .6, 1).setPosition(x, .167, z); balls.setMatrixAt(k, m); tint.setHSL(.09 + Math.random() * .02, .3, .82 + Math.random() * .18); balls.setColorAt(k, tint); });
+  balls.instanceColor.needsUpdate = true; g.add(holes); g.add(balls); balls.visible = false;
+  // steam wisps over the plate while it bakes
+  const steam = new THREE.Group(); g.add(steam); steam.visible = false;
+  const puff = canvasTex(64, 64, (c, w, h) => { const gr = c.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
+  for (let i = 0; i < 9; i++){ const w = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, transparent: true, opacity: .0, depthWrite: false })); w.scale.set(.09, .09, 1); w.userData = { x: -.22 + (i % 5) * .11, z: (i % 3 - 1) * .09, ph: i / 9 }; steam.add(w); }
+  // batter jug (pours from the spout)
   const bottle = new THREE.Group(); bottle.position.set(.36, 0, .12); g.add(bottle);
-  const bt = lathe([[0, 0], [.04, 0], [.042, .12], [.02, .17], [.012, .19], [0, .19]], mat('#f8f4ea', { roughness: .35, transparent: true, opacity: .88 }), 18); bottle.add(bt);
-  cyl(.01, .005, .04, red(), 8, 0, .21, 0, bottle);
-  const batter = cyl(.036, .036, .09, mat('#f2d690', { roughness: .6 }), 14, 0, .05, 0, bottle);
+  const jugM = mat('#eef2f4', { roughness: .25, metalness: .2, transparent: true, opacity: .9 });
+  const bt = lathe([[0, 0], [.045, 0], [.05, .03], [.048, .13], [.04, .16], [0, .16]], jugM, 22); bottle.add(bt);
+  const spout = cyl(.008, .014, .06, jugM, 10, -.045, .15, 0, bottle); spout.rotation.z = Math.PI / 2.6;
+  const hdl = new THREE.Mesh(new THREE.TorusGeometry(.035, .007, 8, 16, Math.PI), mat('#2a2c30')); hdl.position.set(.05, .09, 0); hdl.rotation.z = -Math.PI / 2; bottle.add(hdl);
+  const batter = cyl(.043, .043, .1, mat('#f2d690', { roughness: .6 }), 18, 0, .055, 0, bottle);
   const pstream = cyl(.004, .004, 1, mat('#f2d690', { roughness: .5 }), 6, 0, 0, 0); pstream.visible = false; g.add(pstream);
-  // flipping fork lying in front of the pan
-  const fork = new THREE.Group(); fork.position.set(-.02, .006, .29); fork.rotation.y = .15; g.add(fork);
+  // flipping fork
+  const fork = new THREE.Group(); fork.position.set(.05, .006, .3); fork.rotation.y = .15; g.add(fork);
   cyl(.007, .008, .11, mat('#5a3420', { roughness: .6 }), 8, .07, 0, 0, fork).rotation.z = Math.PI / 2;
   cyl(.003, .003, .06, steel(), 6, -.01, 0, 0, fork).rotation.z = Math.PI / 2;
   for (const z of [-.006, .006]) cyl(.0018, .0012, .035, steel(), 5, -.055, 0, z, fork).rotation.z = Math.PI / 2;
-  rbox(.08, .03, .06, .006, mat('#f6e8a8', { roughness: .5 }), -.34, .015, .14, g);
-  const sh = lathe([[0, 0], [.025, 0], [.028, .08], [.02, .1], [0, .1]], chrome(), 16); sh.position.set(-.34, 0, -.1); g.add(sh);
-  g.userData.anim = { balls, flames, knobs, bottle, pstream, fork };
+  // heated holding tray with three paper boats (= ready portions)
+  rbox(.13, .03, .4, .008, brushed(), -.43, .015, 0, g); box(.11, .004, .38, mat('#9aa0a8', { metalness: .6, roughness: .3 }), -.43, .032, 0, g);
+  const boats = new THREE.Group(); g.add(boats);
+  const paper = mat('#f7f3ea', { roughness: .85 }), stripe = mat('#c8202f', { roughness: .7 });
+  for (const [x, z] of BOAT_POS){ const b = new THREE.Group(); b.position.set(x, .034, z); boats.add(b);
+    box(.09, .003, .055, paper, 0, .0015, 0, b);
+    for (const sz of [-1, 1]){ const w = box(.09, .022, .002, paper, 0, .011, sz * .029, b); w.rotation.x = sz * .35; }
+    for (const sx of [-1, 1]){ const w = box(.002, .022, .055, paper, sx * .047, .011, 0, b); w.rotation.z = -sx * .35; }
+    box(.094, .004, .002, stripe, 0, .02, .034, b); }
+  const boatBalls = new THREE.InstancedMesh(new THREE.SphereGeometry(.013, 10, 8), new THREE.MeshStandardMaterial({ map: T.foodPhoto('poff', [1, 1]), color: '#c98a3a', roughness: .65 }), 36);
+  { let k = 0; BOAT_POS.forEach(([bx, bz]) => { for (let i = 0; i < 12; i++){ const lay = i < 8 ? 0 : 1, a = (i % 8) / 8 * Math.PI * 2;
+      const x = bx + (lay ? (i - 9.5) * .016 : (i % 4 - 1.5) * .019), z = bz + (lay ? 0 : (i < 4 ? -.011 : .011)), y = .045 + lay * .014;
+      m.makeScale(1, .7, 1).setPosition(x, y, z); boatBalls.setMatrixAt(k, m); tint.setHSL(.08, .5, .75 + Math.random() * .25); boatBalls.setColorAt(k++, tint); } }); }
+  boatBalls.instanceColor.needsUpdate = true; boatBalls.count = 0; boatBalls.frustumCulled = false; g.add(boatBalls);
+  g.userData.anim = { balls, flames, knobs, bottle, pstream, fork, steam, boatBalls, holes: PAN_HOLES };
+  return g;
+}
+
+function poffertjesPanGLB(M){
+  const g = new THREE.Group(); g.add(M.root);
+  const knobs = { children: [0, 1, 2].map(i => M.get('Knob' + i)) }, bottle = M.get('Jug'), fork = M.get('Fork');
+  bottle.traverse(o => { if (o.isMesh && o.material.transparent){ o.material = o.material.clone(); o.material.side = THREE.DoubleSide; o.material.opacity = .72; o.material.depthWrite = false; o.renderOrder = 2; } });
+  const flames = new THREE.Group(); flames.position.y = .131; flames.visible = false; g.add(flames);
+  const fm = new THREE.InstancedMesh(new THREE.ConeGeometry(.007, .022, 6, 1, true), new THREE.MeshBasicMaterial({ color: '#5ab0ff', transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), 34);
+  { const m = new THREE.Matrix4(); let k = 0; for (const z of [-.2, .2]) for (let i = 0; i < 14; i++){ m.makeTranslation(-.26 + i * .04, .009, z * 1.02); fm.setMatrixAt(k++, m); } for (const x of [-.275, .275]) for (const z of [-.1, 0, .1]){ m.makeTranslation(x, .017, z); fm.setMatrixAt(k++, m); } }
+  flames.add(fm);
+  const N = PAN_HOLES.length, m = new THREE.Matrix4(), tint = new THREE.Color();
+  const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(.0185, 14, 10), new THREE.MeshStandardMaterial({ map: T.foodPhoto('poff', [1, 1]), color: '#f6e2b0', roughness: .65 }), N);
+  PAN_HOLES.forEach(([x, z], k) => { m.makeScale(1, .6, 1).setPosition(x, .167, z); balls.setMatrixAt(k, m); tint.setHSL(.09 + Math.random() * .02, .3, .82 + Math.random() * .18); balls.setColorAt(k, tint); });
+  balls.instanceColor.needsUpdate = true; g.add(balls); balls.visible = false;
+  const steam = new THREE.Group(); g.add(steam); steam.visible = false;
+  const puff = canvasTex(64, 64, (c, w, h) => { const gr = c.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
+  for (let i = 0; i < 9; i++){ const w = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, transparent: true, opacity: 0, depthWrite: false })); w.scale.set(.09, .09, 1); w.userData = { x: -.22 + (i % 5) * .11, z: (i % 3 - 1) * .09, ph: i / 9 }; steam.add(w); }
+  const pstream = cyl(.004, .004, 1, mat('#f2d690', { roughness: .5 }), 6, 0, 0, 0); pstream.visible = false; g.add(pstream);
+  const boatBalls = new THREE.InstancedMesh(new THREE.SphereGeometry(.013, 10, 8), new THREE.MeshStandardMaterial({ map: T.foodPhoto('poff', [1, 1]), color: '#c98a3a', roughness: .65 }), 36);
+  { let k = 0; BOAT_POS.forEach(([bx, bz]) => { for (let i = 0; i < 12; i++){ const lay = i < 8 ? 0 : 1;
+      const x = bx + (lay ? (i - 9.5) * .016 : (i % 4 - 1.5) * .019), z = bz + (lay ? 0 : (i < 4 ? -.011 : .011)), y = .047 + lay * .014;
+      m.makeScale(1, .7, 1).setPosition(x, y, z); boatBalls.setMatrixAt(k, m); tint.setHSL(.08, .5, .75 + Math.random() * .25); boatBalls.setColorAt(k++, tint); } }); }
+  boatBalls.instanceColor.needsUpdate = true; boatBalls.count = 0; boatBalls.frustumCulled = false; g.add(boatBalls);
+  g.userData.anim = { balls, flames, knobs, bottle, pstream, fork, steam, boatBalls, holes: PAN_HOLES };
   return g;
 }
 

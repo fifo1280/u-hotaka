@@ -3,6 +3,7 @@ import { createGfx, PRESETS, GFX_KEYS } from './gfx.js';
 import { initLayout, initHeldIcon, buildSettings, Helper, Tour, ic as icon } from './ui.js';
 import { buildWorld, makeSnow, Bulbs, mergeStatic } from './world.js';
 import { buildStall } from './stall.js';
+import { loadModels } from './models.js';
 import { Tables } from './tables.js';
 import { Character, loadFaces, randomLook, makeHotak, makeDawid, makeFPArms, HOTAK_LOOK, LOD_CAM, LOD_CFG } from './characters.js';
 import { Game, RECIPES } from './game.js';
@@ -112,7 +113,7 @@ const peds = [];
 async function build(){
   setLoad(10, 'Dláždíme Untermarkt…'); await frame();
   bulbs = ctx.bulbs = new Bulbs(scene, 6000);
-  await Promise.all([T_loadPhotos(), loadFaces()]);
+  await Promise.all([T_loadPhotos(), loadFaces(), loadModels()]);
   T_setTexScale(app.settings.quality === 'potato' ? .4 : isTouch ? .6 : app.settings.quality === 'low' ? .6 : 1); T_setPersist(isTouch);
   const W = buildWorld(scene, ctx);
   setLoad(45, 'Stavíme stánek U Hoťáka…'); await frame();
