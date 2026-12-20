@@ -2,6 +2,10 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.19
+- **Postavy mají nové části z Blenderu**: ruce se skutečnými prsty a palcem (zvlášť levá a pravá), palčáky s palcem, tenisky s gumovou podrážkou a tkaničkami, zimní boty s vroubkovanou podrážkou, šněrováním a kožíškem.
+- Barvy bot, rukavic a pleti se pořád losují jako dřív, oblečení zůstává stejné.
+
 ## v10.18
 - **Domy kolem náměstí mají 3D fasády z Blenderu**: každé okno má vystouplé ostění se špaletou, parapet s konzolkami a nadokenní římsu (rovnou, trojúhelníkový fronton nebo oblouk s klenákem podle stylu domu).
 - Patra oddělují vystouplé profilované římsy, nahoře je hlavní korunní římsa se zubořezem, vchody mají portál s pilastry, hlavicemi a klenákem.

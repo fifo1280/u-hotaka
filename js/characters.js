@@ -4,6 +4,9 @@
 import * as THREE from 'three';
 import { PH } from './textures.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { MODELS } from './models.js';
+// v10.19: Blender body parts (hands with fingers, mittens, sneakers, winter boots) – [geometry, material name] lists
+const _bp = {}; const BP = name => { if (_bp[name] !== undefined) return _bp[name]; const o = MODELS.body?.getObjectByName(name); if (!o) return null; const out = []; o.traverse(m => { if (m.isMesh) out.push([m.geometry, m.material.name]); }); return (_bp[name] = out.length ? out : null); };
 
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const chance = p => Math.random() < p;
@@ -416,6 +419,13 @@ function buildPerson(L, o = {}){
   // ----- shoes -----
   for (const [side, sx] of [['L', 1], ['R', -1]]){
     const b = BI['foot' + side], x = sx * HX, sc = L.shoes.color, st = L.shoes.type;
+    const bpU = BP(st === 'sneakers' ? 'SneakerUpper' : 'BootUpper'), bpS = BP(st === 'sneakers' ? 'SneakerSole' : 'BootSole');
+    if (bpU && bpS){ const bc = st === 'sneakers' ? sc : st === 'winter' ? '#2a2420' : sc, wm = st === 'sneakers' && sc === '#f2f2f2' ? '#e4e4e4' : '#f4f4f4';
+      const tf = TF(V(x, 0, .02), [0, 0, 0], V(1, st === 'sneakers' ? 1 : .92, 1));
+      for (const [g] of bpU) B.add(g, bc, b, tf, { tile: st === 'sneakers' ? null : LOGOS.leather });
+      for (const [g, mn] of bpS){ if (mn === 'Fur' && st !== 'winter') continue; B.add(g, mn === 'Fur' ? '#e8e0d0' : mn === 'Lace' ? (st === 'sneakers' ? '#f4f4f4' : shade(bc, .6)) : (st === 'sneakers' ? wm : '#1a1614'), b, tf, { tile: mn === 'Sole' ? LOGOS.rubber : null }); }
+      if (st === 'sneakers' && L.shoes.brand) B.add(G.plane, '#ffffff', b, TF(V(x + sx * .047, .05, .03), [0, sx * Math.PI / 2, 0], V(.08, .08, 1)), { tile: logo('tick', lum(sc) < .5) });
+      continue; }
     if (st === 'sneakers'){
       B.add(G.sph, sc, b, TF(V(x, .055, .045), [0, 0, 0], V(.05, .04, .12)));
       B.add(G.box, sc === '#f2f2f2' ? '#e4e4e4' : '#f4f4f4', b, TF(V(x, .018, .045), [0, 0, 0], V(.1, .032, .25)), { tile: LOGOS.rubber });
@@ -563,7 +573,9 @@ function buildPerson(L, o = {}){
     if (top.type === 'parka' && top.fur) B.add(G.tor, '#d8ccb4', f, TF(V(x, .94, 0), [Math.PI / 2, 0, 0], V(.05, .05, .1)), { jit: .2 });
     const hc = L.gloves || skin, hx = x + sx * .004;
     if (L.gloves){ B.defTile = LOGOS.knit; B.defPat = L.glovesPat; }
-    if (L.gloves && L.mittens){
+    const bpH = BP((L.gloves && L.mittens ? 'Mitten' : 'Hand') + side);
+    if (bpH){ for (const [g] of bpH) B.add(g, hc, h, TF(V(hx, .885, .004), [0, 0, 0], V(.92, .92, .92))); }
+    else if (L.gloves && L.mittens){
       B.add(G.sph, hc, h, TF(V(hx, .845, .005), [0, 0, 0], V(.032, .062, .042)), { jit: .08 });
       B.add(G.sph, hc, h, TF(V(hx - sx * .005, .86, .04), [.4, 0, 0], V(.016, .03, .016)));
     } else {
