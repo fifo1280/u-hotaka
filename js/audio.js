@@ -25,7 +25,7 @@ export const Audio = {
     this.sizzleGain = ctx.createGain(); this.sizzleGain.gain.value = 0; sz.connect(hp); hp.connect(this.sizzleGain); this.sizzleGain.connect(this.sfx); sz.start();
     // recorded payment sounds (wallet chimes + terminal beep); synth fallbacks stay until they load
     this.samples = {}; for (const [k, v] of [['applepay', 1], ['gpay', 1], ['tapbeep', .8]]){
-      fetch('./assets/sfx/' + k + '.mp3?v=10.5.1').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no))).then(buf => { this.samples[k] = { buf, vol: v }; }).catch(() => {}); }
+      fetch('./assets/sfx/' + k + '.mp3?v=10.5.1.1').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no))).then(buf => { this.samples[k] = { buf, vol: v }; }).catch(() => {}); }
     this.started = true; this.musicLoop();
   },
   setVolumes(s){ if (!this.ctx) return; this.music.gain.value = s.musicVol * .5; this.sfx.gain.value = s.sfxVol; },
@@ -48,6 +48,8 @@ export const Audio = {
       // phone wallets: a soft bell chime (iOS style) and a bright two-note chirp (Android style), plus the Face ID unlock tick
       case 'applepay': [[1568, 0, .55, .11], [3136, 0, .3, .025], [2093, .085, .7, .1], [4186, .085, .35, .02]].forEach(([f, d, du, v]) => this.tone(f, t + d, du, 'sine', v)); break;
       case 'gpay': [[1319, 0, .12, .09], [1976, .09, .35, .1], [3951, .09, .2, .015]].forEach(([f, d, du, v]) => this.tone(f, t + d, du, 'sine', v)); break;
+      case 'tick': this.tone(1500, t, .025, 'square', .025); break;
+      case 'decline': [0, .22].forEach(d => { this.tone(220, t + d, .2, 'sawtooth', .06); this.tone(233, t + d, .2, 'square', .03); }); this.tone(155, t + .46, .5, 'sawtooth', .06); break;
       case 'tapbeep': this.play('beep'); break;
       case 'faceid': this.tone(1700, t, .05, 'sine', .05); this.tone(2200, t + .05, .07, 'sine', .04); break;
       case 'key': this.tone(1950, t, .05, 'square', .035); this.tone(1950, t, .05, 'sine', .05); break;

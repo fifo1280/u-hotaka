@@ -70,6 +70,7 @@ const cardHTML = p => `<span class="pc-bank">${p.bank}</span><span class="pc-chi
 const PAY_CARD = { de: ['Mit Karte, bitte.', 'Kartou, prosím.'], pl: ['Kartą, proszę.', 'Kartou, prosím.'], cs: ['Kartou, prosím.', null], en: ['By card, please.', 'Kartou, prosím.'] };
 const PAY_CASH = { de: ['Ich zahle bar.', 'Platím hotově.'], pl: ['Płacę gotówką.', 'Platím hotově.'], cs: ['Platím hotově.', null], en: ['I\'ll pay cash.', 'Platím hotově.'] };
 const PAY_WRONG = { de: ['Moment, das habe ich nicht bestellt.', 'Moment, tohle jsem neobjednal/a.'], pl: ['Chwila, tego nie zamawiałem.', 'Moment, tohle jsem neobjednal/a.'], cs: ['Počkejte, tohle jsem neobjednal/a.', null], en: ['Wait, that\'s not what I ordered.', 'Počkejte, tohle jsem neobjednal/a.'] };
+const PAY_DECLINE = { de: ['Was?! Das kann nicht sein… Moment, ich versuch was anderes.', 'Cože?! To nemůže být… Moment, zkusím něco jiného.'], pl: ['Co?! Niemożliwe… Chwila, spróbuję czegoś innego.', 'Cože?! To nemůže být… Moment, zkusím něco jiného.'], cs: ['Cože?! To nemůže být… Moment, zkusím něco jiného.', null], en: ['What?! That can\'t be right… Hang on, let me try something else.', 'Cože?! To nemůže být… Moment, zkusím něco jiného.'] };
 const okey = o => o.type + '|' + o.v;
 const INSTA_ASK = {
   de: [['Habt ihr eigentlich Instagram? Ich würde euch gern markieren!', 'Máte vlastně Instagram? Rád/a bych vás označil/a!'], ['Sag mal, hast du Insta? Der Stand ist so cool!', 'Hele, máš Insta? Stánek je skvělý!']],
@@ -684,8 +685,10 @@ export class Game {
   assign(){
     const taken = new Set(this.customers.filter(c => c.spot != null).map(c => c.spot));
     let q = 0;
-    for (const c of this.customers){
-      if (c.state === 'leaving' || c.state === 'topay' || c.state === 'paid' || c.spot != null) continue;
+    // whoever stands closest to the counter goes first, so nobody has to squeeze through the line
+    const line = this.customers.filter(c => !(c.state === 'leaving' || c.state === 'topay' || c.state === 'paid' || c.spot != null))
+      .sort((a, b) => Math.hypot(a.char.group.position.x, a.char.group.position.z - 2.4) - Math.hypot(b.char.group.position.x, b.char.group.position.z - 2.4));
+    for (const c of line){
       const free = [0, 1].find(i => !taken.has(i));
       if (free != null){ c.spot = free; taken.add(free); c.target = SPOTS[free].clone(); if (c.state === 'queue') c.state = 'walkin'; }
       else { c.target = new THREE.Vector3(q % 2 ? 1 : -1, 0, 3.9 + Math.floor(q / 2) * .9); q++; }
@@ -763,7 +766,7 @@ export class Game {
   posCustomer(){ return this.posC && this.customers.includes(this.posC) ? this.posC : null; }
   openPOS(c){
     c = c || this.customers.find(x => x.state === 'topay'); if (!c || c.state !== 'topay') return this.app.toast('Nikdo zatím neplatí', 'gold');
-    this.posC = c; this.tray = []; this.rung = []; this.posStage = 'ring'; this.cardStage = 0; this.termPh = ''; clearTimeout(this._cardT); this.stall.setCard?.('idle'); this.app.uiOpen?.(); Audio.play('click'); $('pos').classList.remove('hidden'); this.player.locked = true; this.posMsg('');
+    this.posC = c; this.tray = []; this.rung = []; this.posStage = 'ring'; this.cardStage = 0; this.termPh = ''; this.termWait = false; this.termEx = {}; this._payTok = null; clearTimeout(this._cardT); this.stall.setCard?.('idle'); this.app.uiOpen?.(); Audio.play('click'); $('pos').classList.remove('hidden'); this.player.locked = true; this.posMsg('');
     if (c.insta && !c.instaDone){ const [t, tr] = c.crush ? mix(CRUSH_ASK, 'crush_ask', c.lang) : mix(INSTA_ASK, 'insta_ask', c.lang); this.customerSay(c, t, tr); c.char.setEmote(c.crush ? 'think' : 'happy', 2); }
     $('posInstaQ').textContent = c.crush ? `💌 ${c.name} chce tvůj osobní Instagram (líbíš se ${c.look.female ? 'jí' : 'mu'})` : '📸 „Máte Instagram?“';
     $('posGive').textContent = c.crush ? '💌 Dát svůj IG @hotak.kaz' : '📸 Dát @u_hotaka';
@@ -773,19 +776,41 @@ export class Game {
   // card payment: type the amount into the terminal → the customer taps the card → approved
   posTerminal(){
     const c = this.posC; if (!c || !c.card || this.cardStage) return;
-    const f = v => v.toFixed(2).replace('.', ',') + ' €', phone = c.pay?.kind === 'phone';
-    // phases: amt (waiting) → tap (card / phone moves in) → read (LEDs; phone: Face ID / unlock) → proc (spinner) → ok
-    const step = (ph, ms, fn) => { this._cardT = setTimeout(() => { if (this.posC !== c) return; this.termPh = ph; fn?.(); this.renderPOS(); }, ms); };
-    this.cardStage = 1; this.termPh = 'amt'; Audio.play('click'); this.stall.setCard?.(f(c.price)); this.renderPOS();
-    clearTimeout(this._cardT);
-    step('tap', 700 + Math.random() * 900, () => {
-      step('read', phone ? 650 : 550, () => {
-        this.stall.setCard?.('read'); if (phone) Audio.play('faceid');
-        step('proc', phone ? 900 : 750, () => { Audio.play('tapbeep'); if (phone) setTimeout(() => Audio.play(c.pay.os === 'ios' ? 'applepay' : 'gpay'), 120); this.stall.setCard?.('proc');
-          step('ok', (phone ? 700 : 1100) + Math.random() * 800, () => { this.cardStage = 2; Audio.play('approved'); this.stall.setCard?.('ok'); c.char.setEmote('happy', 1); });
-        });
-      });
-    });
+    const f = v => v.toFixed(2).replace('.', ',') + ' €';
+    // the amount is on the terminal – the player confirms it with the green ✓ (on the 3D keypad or the button)
+    this.cardStage = 1; this.termPh = 'amt'; this.termEx = {}; this.termWait = true; Audio.play('click'); this.stall.setCard?.(f(c.price)); this.renderPOS();
+  }
+  termConfirm(){ if (!this.termWait || !this.posC) return; this.termWait = false; this.t3d?.press(11); Audio.play('key'); this.posCardRun(this.posC); }
+  // the card / phone payment, with things that can go wrong: read error, PIN, slow bank, declined card (then another card or the phone)
+  async posCardRun(c){
+    const tok = this._payTok = {}, live = () => this.posC === c && this._payTok === tok;
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const ph = (p, ex) => { this.termPh = p; this.termEx = ex || {}; this.renderPOS(); };
+    const phone = () => c.pay?.kind === 'phone';
+    const sc = c._sc || (c._sc = { err: Math.random() < .2, pin: Math.random() < .3, dec: Math.random() < .12, slow: Math.random() < .25 });
+    let declined = false;
+    for (;;){
+      ph('tap'); await wait(700 + Math.random() * 700); if (!live()) return;
+      ph('read'); this.stall.setCard?.('read'); if (phone()) Audio.play('faceid'); await wait(phone() ? 650 : 600); if (!live()) return;
+      if (sc.err && !sc.errDone && !phone()){ sc.errDone = 1; ph('err'); Audio.play('error'); c.char.setEmote('think', 1.2); this.posMsg('Chyba čtení – zákazník přikládá kartu znovu', 'bad');
+        await wait(1500); if (!live()) return; this.posMsg(''); ph('tap'); await wait(650); if (!live()) return; ph('read'); await wait(600); if (!live()) return; }
+      Audio.play('tapbeep'); if (phone()) setTimeout(() => Audio.play(c.pay.os === 'ios' ? 'applepay' : 'gpay'), 120);
+      if (!phone() && sc.pin && !sc.pinDone){ sc.pinDone = 1; ph('pin', { pin: 0 }); await wait(800);
+        for (let n = 1; n <= 4; n++){ if (!live()) return; this.t3d?.press(Math.floor(Math.random() * 9)); Audio.play('key'); ph('pin', { pin: n }); await wait(300 + Math.random() * 350); }
+        this.t3d?.press(11); Audio.play('key'); await wait(350); if (!live()) return; }
+      this.stall.setCard?.('proc');
+      const stages = sc.slow && !declined ? ['Spojení s bankou…', 'Spojení s bankou…', 'Autorizace…', 'Ověřování…'] : ['Spojení s bankou…', 'Autorizace…'];
+      for (const st of stages){ ph('proc', { sub: st }); for (let k = 0; k < 3; k++){ await wait(260 + (sc.slow ? 120 : 0)); if (!live()) return; Audio.play('tick'); } }
+      if (sc.dec && !declined){ declined = true;
+        ph('dec', { sub: pick(['Nedostatek prostředků', 'Transakce zamítnuta bankou', 'Překročen limit karty']) }); Audio.play('decline'); this.stall.setCard?.('idle');
+        c.char.setEmote('think', 2.5); { const [t, tr] = mix(PAY_DECLINE, 'x', c.lang); this.customerSay(c, t, tr); } this.posMsg('❌ Zamítnuto! Zákazník zkusí něco jiného…', 'bad');
+        await wait(2800); if (!live()) return; this.posMsg('');
+        let np; do { np = payMethod(c); } while (np.bank === c.pay?.bank);
+        if (c.pay?.kind !== 'phone' && Math.random() < .5){ np.kind = 'phone'; np.os = np.os || (Math.random() < .55 ? 'ios' : 'android'); } else if (c.pay?.kind === 'phone'){ np.kind = 'card'; }
+        c.pay = np; continue; }
+      break;
+    }
+    this.cardStage = 2; ph('ok'); Audio.play('approved'); this.stall.setCard?.('ok'); c.char.setEmote('happy', 1);
   }
   animReceipt(){ const p = this.stall.stations.register?.obj.userData.anim.paper; if (!p) return; Audio.play('print'); this.tween(2.2, k => { p.scale.y = k < .45 ? .15 + seg(k, 0, .45) * 1.25 : k < .8 ? 1.4 : .15 + (1 - seg(k, .8, 1)) * 1.25; }); }
   closePOS(){ if (!this.posC) return; this.posC = null; clearTimeout(this._cardT); this.t3d?.stop(); this.stall.setPosText?.(''); setTimeout(() => this.stall.setCard?.('idle'), 1500); if (this.posStage === 'cash') this.animDrawer(false); this.posStage = ''; $('pos').classList.add('hidden'); this.player.locked = false; this.app.uiClose?.(); }
@@ -851,15 +876,15 @@ export class Game {
     $('posInsta').style.display = c.insta && !c.instaDone ? '' : 'none';
     // 3D card terminal
     const ph = this.cardStage === 2 ? 'ok' : this.cardStage ? this.termPh : '';
-    if (st === 'card'){ if (!this.t3d) try { this.t3d = new Term3D($('t3d')); } catch (e) { console.warn('term3d', e); }
-      this.t3d?.set(ph, c.price, c.pay || null); this.t3d?.start(); } else this.t3d?.stop();
+    if (st === 'card'){ if (!this.t3d) try { this.t3d = new Term3D($('t3d')); this.t3d.onKey = i => { if (i === 11) this.termConfirm(); else Audio.play('key'); }; } catch (e) { console.warn('term3d', e); }
+      this.t3d?.set(ph, c.price, c.pay || null, this.termEx || {}); this.t3d?.start(); } else this.t3d?.stop();
     // buttons
     $('posStorno').style.display = ring ? '' : 'none'; $('posPayCash').style.display = ring ? '' : 'none'; $('posPayCard').style.display = ring ? '' : 'none';
     $('posPayCash').disabled = $('posPayCard').disabled = !this.rung.length;
     $('posStorno').disabled = !this.rung.length;
     $('posCfm').style.display = ring ? 'none' : '';
-    $('posCfm').textContent = st === 'card' ? (this.cardStage === 2 ? '✔ Vytisknout účtenku' : (ph0 ? '⏳ Čeká se na mobil' : '⏳ Čeká se na kartu')) : c.keep ? '✔ Nechat si zbytek' : due > 0 ? '✔ Vydat drobné' : '✔ Hotovo';
-    $('posCfm').disabled = st === 'card' && this.cardStage !== 2;
+    $('posCfm').textContent = st === 'card' ? (this.cardStage === 2 ? '✔ Vytisknout účtenku' : this.termWait ? '✓ Potvrdit částku na terminálu' : ph === 'dec' ? '❌ Zamítnuto…' : ph === 'pin' ? '🔢 Zákazník zadává PIN…' : (ph0 ? '⏳ Čeká se na mobil' : '⏳ Čeká se na kartu')) : c.keep ? '✔ Nechat si zbytek' : due > 0 ? '✔ Vydat drobné' : '✔ Hotovo';
+    $('posCfm').disabled = st === 'card' && this.cardStage !== 2 && !this.termWait;
     $('posClear').style.display = need ? '' : 'none';
     this.stall.setPosText?.(f(ring ? tot : c.price), ring ? 'MARKOVÁNÍ' : st === 'card' ? (ph0 ? 'PLATBA MOBILEM' : 'PLATBA KARTOU') : 'HOTOVĚ');
   }
@@ -891,6 +916,7 @@ export class Game {
     const c = this.posC; if (!c) return;
     if (this.posStage === 'ring') return this.posMsg('Nejdřív zvol HOTOVĚ nebo KARTOU', 'bad');
     if (c.insta && !c.instaDone) return this.posMsg('📸 Nejdřív odpověz na Instagram', 'bad');
+    if (c.card && this.termWait) return this.termConfirm();
     if (c.card && this.cardStage !== 2) return this.posMsg(this.cardStage ? '⏳ Zákazník ještě přikládá kartu…' : '💳 Nejdřív zadej částku do terminálu', 'bad');
     const due = Math.round((c.tendered - c.price) * 100), given = Math.round(this.trayTotal() * 100); let tip = c.posTip || 0, loss = 0;
     if (c.card || c.keep || due <= 0){ if (c.keep) tip += due / 100; }
@@ -1172,9 +1198,13 @@ export class Game {
         const d = aim.clone().sub(p); d.y = 0; const dist = d.length();
         if (dist > .08){
           const steer = d.normalize();
-          for (const col of this.app.colliders){ if (col.r){ const ox = p.x - col.x, oz = p.z - col.z, l = Math.hypot(ox, oz); if (l < col.r + .5 && l > 0){ steer.x += ox / l * (col.r + .5 - l) * 2; steer.z += oz / l * (col.r + .5 - l) * 2; } } else if (col.box){ const [x0, x1, z0, z1] = col.box; if (p.x > x0 - .3 && p.x < x1 + .3 && p.z > z0 - .3 && p.z < z1 + .3) steer.z += 2; } }
-          for (const o of this.customers) if (o !== c){ const vx = p.x - o.char.group.position.x, vz = p.z - o.char.group.position.z, l = Math.hypot(vx, vz); if (l < .6 && l > 0){ steer.x += vx / l * (.6 - l) * 3; steer.z += vz / l * (.6 - l) * 3; } }
-          { const P = this.player.pos, vx = p.x - P.x, vz = p.z - P.z, l = Math.hypot(vx, vz); if (l < .7 && l > 0){ steer.x += vx / l * (.7 - l) * 3; steer.z += vz / l * (.7 - l) * 3; } }
+          if (c.state === 'leaving' && (c.stuck || 0) >= 3){ c.gone = true; continue; }   // stuck on the way out → just slip away into the crowd
+          if ((c.stuck || 0) < 4) for (const col of this.app.colliders){ if (col.r){ const ox = p.x - col.x, oz = p.z - col.z, l = Math.hypot(ox, oz); if (l < col.r + .5 && l > 0){ steer.x += ox / l * (col.r + .5 - l) * 2; steer.z += oz / l * (col.r + .5 - l) * 2; } } else if (col.box){ const [x0, x1, z0, z1] = col.box; if (p.x > x0 - .3 && p.x < x1 + .3 && p.z > z0 - .3 && p.z < z1 + .3) steer.z += 2; } }
+          // stuck guard: somebody who has not moved for a while walks through the others instead of pushing forever
+          c.stk = c.stk || { t: 0, x: p.x, z: p.z }; c.stk.t += dt;
+          if (c.stk.t > 1.2){ c.stuck = Math.hypot(p.x - c.stk.x, p.z - c.stk.z) < .25 ? (c.stuck || 0) + 1 : 0; c.stk = { t: 0, x: p.x, z: p.z }; }
+          if ((c.stuck || 0) < 2) for (const o of this.customers) if (o !== c){ const vx = p.x - o.char.group.position.x, vz = p.z - o.char.group.position.z, l = Math.hypot(vx, vz); if (l < .6 && l > 0){ steer.x += vx / l * (.6 - l) * 3; steer.z += vz / l * (.6 - l) * 3; } }
+          if ((c.stuck || 0) < 3){ const P = this.player.pos, vx = p.x - P.x, vz = p.z - P.z, l = Math.hypot(vx, vz); if (l < .7 && l > 0){ steer.x += vx / l * (.7 - l) * 3; steer.z += vz / l * (.7 - l) * 3; } }
           steer.y = 0; steer.normalize();
           const sp = c.state === 'leaving' ? 1.5 : 1.3;
           p.addScaledVector(steer, Math.min(dist, sp * dt)); ch.walk = Math.min(1, ch.walk + dt * 4);
