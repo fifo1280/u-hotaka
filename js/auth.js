@@ -2,7 +2,7 @@
 // otherwise falls back to local accounts on this device + export/import save codes.
 import { firebaseConfig } from './firebase-config.js';
 
-const FB = 'https://www.gstatic.com/firebasejs/10.18.2/';
+const FB = 'https://www.gstatic.com/firebasejs/10.19.2/';
 let fb = null; // {auth, db, mods}
 const LS_USERS = 'uh_users', LS_SESSION = 'uh_session', LS_SAVE = 'uh_save_';
 
