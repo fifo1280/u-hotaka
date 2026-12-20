@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as T from './textures.js';
-import { model } from './models.js';
+import { model, modelPart, swapMats } from './models.js';
 
 const M = {}; // material cache
 export function mat(color, o = {}){
@@ -610,14 +610,18 @@ function decorate(scene, ctx){
   const benchM = new THREE.MeshStandardMaterial({ map: ctx.woodDark, color: '#9a6a44', roughness: .8 }), iron = ironMat();
   for (const [x, z, ry] of [[11.2, 13.4, Math.PI / 2], [-6.5, 13.4, 0], [3.2, 7.4, Math.PI], [-12.4, 1.5, -Math.PI / 2]]){
     const b = new THREE.Group(); b.position.set(x, 0, z); b.rotation.y = ry;
-    box(1.6, .06, .42, benchM, 0, .46, 0, b); box(1.6, .38, .05, benchM, 0, .75, -.2, b);
-    for (const dx of [-.7, .7]) box(.06, .46, .4, iron, dx, .23, 0, b);
+    const BP = modelPart('props', 'Bench');   // v10.15: Blender bench with cast-iron sides
+    if (BP) b.add(swapMats(BP, { Wood: benchM, Iron: iron }));
+    else { box(1.6, .06, .42, benchM, 0, .46, 0, b); box(1.6, .38, .05, benchM, 0, .75, -.2, b);
+    for (const dx of [-.7, .7]) box(.06, .46, .4, iron, dx, .23, 0, b); }
     scene.add(b); ctx.solids.push({ x, z, r: .6 });
   }
   // --- fire barrels with glow
   for (const [x, z] of [[-4.5, 7.8], [8.3, 9.2]]){
-    const brT = T.photo('barrel', [2, 1]); const bm = brT ? new THREE.MeshStandardMaterial({ map: brT, color: '#d0c8c0', metalness: .35, roughness: .75 }) : mat('#3a2a22', { metalness: .4, roughness: .7 }); cyl(.36, .32, .85, bm, 14, x, .42, z, scene);
-    for (const yy of [.2, .65]) cyl(.37, .37, .04, mat('#1b1d22', { metalness: .7 }), 14, x, yy, z, scene);
+    const brT = T.photo('barrel', [2, 1]); const bm = brT ? new THREE.MeshStandardMaterial({ map: brT, color: '#d0c8c0', metalness: .35, roughness: .75 }) : mat('#3a2a22', { metalness: .4, roughness: .7 }); const BR = modelPart('props', 'Barrel');   // v10.15: Blender fire drum with hoops, glowing holes and a grate
+    if (BR){ BR.position.set(x, 0, z); BR.traverse(o => { if (o.isMesh && o.material.name === 'Ember'){ o.material.emissiveIntensity = 3; o.material.toneMapped = false; o.material.side = THREE.DoubleSide; } }); scene.add(swapMats(BR, { Drum: bm })); }
+    else { cyl(.36, .32, .85, bm, 14, x, .42, z, scene);
+    for (const yy of [.2, .65]) cyl(.37, .37, .04, mat('#1b1d22', { metalness: .7 }), 14, x, yy, z, scene); }
     const fmap = T.firePhoto([1, 1]); const fl = new THREE.Mesh(new THREE.ConeGeometry(.2, .5, 7), new THREE.MeshBasicMaterial({ map: fmap, color: new THREE.Color(fmap ? '#ffc890' : '#ff8a2a').multiplyScalar(fmap ? 1.6 : 2.2), toneMapped: false, transparent: true, opacity: .92 })); fl.position.set(x, 1.05, z); fl.userData.dynamic = true; scene.add(fl);
     const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctx.glowTex, color: '#ff8a40', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .8 })); gl.scale.set(4, 4, 1); gl.position.set(x, 1.2, z); scene.add(gl); ctx.glowSprites?.push({ s: gl, night: .8, day: .15 });
     ctx.animated.push(t => { fl.scale.set(1 + Math.sin(t * 13 + x) * .12, 1 + Math.sin(t * 9 + z) * .2, 1); if (fmap){ fmap.offset.y = -t * .35; fmap.offset.x = Math.sin(t + x) * .05; } });

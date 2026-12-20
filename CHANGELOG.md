@@ -2,6 +2,11 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.15
+- **Nové lavičky z Blenderu**: dřevěné latě sedáku i opěradla, litinové boky se zahnutou nohou, područky se zlatou koncovkou.
+- **Nové stojací stolky**: litinová křížová patka, sloup s prstenci, dřevěná deska s profilovaným okrajem.
+- **Nové ohnivé sudy**: plechový sud s obručemi, žhnoucí otvory po obvodu a mřížka nahoře.
+
 ## v10.14
 - **Nové pouliční lampy z Blenderu**: litinová patka s drážkováním, sloup se zdobnými prstenci, příčka na žebřík se zlatými koncovkami, zatočené konzoly, šestiboká lucerna se skly a rámečky, korunka s hroty a zlatou špičkou.
 
