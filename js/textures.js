@@ -134,6 +134,8 @@ export function facadeTexture(o){
   const dg = g.createLinearGradient(0, H, 0, 0); dg.addColorStop(0, 'rgba(40,30,20,.35)'); dg.addColorStop(.25, 'rgba(0,0,0,0)'); g.fillStyle = dg; g.fillRect(0, 0, W, H);
   const floors = o.floors, gh = (o.ground || 1.25) / (floors + .25), fh = H / (floors + .25);
   const cols = o.cols, cw = W / cols;
+  const sxm = o.w / W, sym = o.h / H, lay = { wins: [], doors: [], bands: [] };   // v10.18: layout in metres for the 3D facade kit
+  const rect = (x, y, w, h) => ({ x: (x + w / 2) * sxm - o.w / 2, y: (H - (y + h / 2)) * sym, w: w * sxm, h: h * sym });
   // corner pilasters / quoins
   g.fillStyle = o.trim;
   if (o.quoins){ for (let y = 0; y < H; y += 26){ const ww = (y / 26) % 2 ? 22 : 34; g.fillRect(0, y, ww, 22); g.fillRect(W - ww, y, ww, 22); } }
@@ -141,6 +143,7 @@ export function facadeTexture(o){
   // cornices
   for (let f = 1; f <= floors; f++){
     const y = H - f * fh;
+    if (f < floors) lay.bands.push((H - y) * sym);
     g.fillStyle = o.trim; g.fillRect(0, y - 4, W, f === floors ? 18 : 8);
     g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, y + (f === floors ? 14 : 4), W, 4);
   }
@@ -166,6 +169,7 @@ export function facadeTexture(o){
       if (f === 0 && i % 3 === 1 && o.shop){
         // door
         const dw = cw * .45, dh = fh * .78, x = cx - dw / 2, y = yBase - dh;
+        lay.doors.push(rect(x, y, dw, dh));
         g.fillStyle = o.trim; g.fillRect(x - 8, y - 10, dw + 16, dh + 10);
         if (PH.door) g.drawImage(PH.door, 18, 0, 220, 500, x, y, dw, dh);
         else { g.fillStyle = '#3b2418'; g.fillRect(x, y, dw, dh);
@@ -173,6 +177,7 @@ export function facadeTexture(o){
         continue;
       }
       const ww = Math.min(cw * .46, 60), wh = Math.min(fh * .58, 92), x = cx - ww / 2, y = yBase - fh * .5 - wh / 2 + 6;
+      lay.wins.push(rect(x, y, ww, wh));
       // frame + sill + header
       g.fillStyle = o.trim; g.fillRect(x - 7, y - 7, ww + 14, wh + 14);
       g.fillRect(x - 11, y + wh + 6, ww + 22, 7);
@@ -212,7 +217,7 @@ export function facadeTexture(o){
     g.fillStyle = '#e8c070'; g.fillText(o.sign, W / 2, H - fh + fh * .14);
     e.font = g.font; e.textAlign = 'center'; e.fillStyle = '#806020'; e.fillText(o.sign, W / 2, H - fh + fh * .14);
   }
-  return { map: tex(c), emissive: tex(ec) };
+  return { map: tex(c), emissive: tex(ec), lay };
 }
 
 export function slateTexture(){

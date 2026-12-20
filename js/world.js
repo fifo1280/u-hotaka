@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as T from './textures.js';
-import { model, modelPart, swapMats } from './models.js';
+import { model, modelPart, swapMats, MODELS } from './models.js';
+const MODELS_OK = () => !!MODELS.facade;
 
 const M = {}; // material cache
 export function mat(color, o = {}){
@@ -171,8 +172,14 @@ export function building(o, ctx){
   const body = new THREE.Mesh(new THREE.BoxGeometry(o.w, o.h, d), [side, side, side, side, fm, side]);
   body.position.y = o.h / 2; body.receiveShadow = true; g.add(body);
   g.userData.noShadow = true;
-  // cornice moulding
-  box(o.w + .3, .35, .5, mat(o.trim), 0, o.h - .1, d / 2, g);
+  // v10.18: 3D facade kit from Blender – window surrounds, sills and heads, storey bands, main cornice, door portals
+  if (MODELS_OK() && fac.lay){ const tm = mat(o.trim), Z = d / 2 + .005, H0 = o.windowStyle === 'pediment' ? 'HeadPed' : o.windowStyle === 'arch' ? 'HeadArch' : 'HeadFlat';
+    const put = (part, x, y, sx, sy, sxz = 1) => { const p = modelPart('facade', part); if (!p) return; swapMats(p, { Trim: tm, Stone: tm }); p.position.set(x, y, Z); p.scale.set(sx, sy, sxz); g.add(p); };
+    for (const w of fac.lay.wins){ const sx = w.w / 1.25, sy = w.h / 1.9; put('WinFrame', w.x, w.y, sx, sy); put('WinSill', w.x, w.y, sx, sy); put(H0, w.x, w.y, sx, sy); }
+    for (const dd of fac.lay.doors) put('Portal', dd.x, 0, dd.w / 1.1, dd.h / 2.4);
+    for (const y of fac.lay.bands) put('Band', 0, y - .1, o.w + .1, 1);
+    put('Cornice', 0, o.h - .45, o.w + .5, 1, 1.2);
+  } else box(o.w + .3, .35, .5, mat(o.trim), 0, o.h - .1, d / 2, g);
   box(o.w + .1, .5, .2, mat('#5a5048'), 0, .25, d / 2 + .05, g); // plinth
   const roofH = o.roofH ?? 4.5;
   const roof = gableRoof(o.w, d, roofH, .35, ctx.roof || ctx.slate); roof.position.y = o.h; g.add(roof);
