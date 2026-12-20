@@ -43,6 +43,7 @@ export function routeAround(p, t){
   if (Math.abs(p.x) < 4.3) return _wp.set(side * 4.5, 0, p.z < 0 ? -2.6 : 2.6);
   return _wp.set(side * 4.5, 0, t.z);
 }
+const PAY_SPOT = (i) => new THREE.Vector3(2.45 + (i % 2) * .15, 0, 2.35 + i * .8);   // line at the till
 const SPOTS = [new THREE.Vector3(-1.5, 0, 2.4), new THREE.Vector3(1.5, 0, 2.4)];
 const SPAWNS = [[-15, 6], [15, 6], [-6, 19], [7, 20], [16, -2], [-16, -2], [0, 20]];
 const spawnPoint = () => pick(SPAWNS);
@@ -631,11 +632,16 @@ export class Game {
     return best || pick(peds);
   }
   spawnCustomer(special){
-    const busy = this.customers.filter(c => c.state !== 'leaving').length; if (!special && busy >= 2) return;
+    const busy = this.customers.filter(c => c.state !== 'leaving').length; if (!special && busy >= 6) return;
     if (!special && !this.claimPed()) return;
     const langs = this.settings.langs?.length ? this.settings.langs : ['de', 'pl', 'cs', 'en'];
     let c, ped = null;
-    if (special){
+    if (special && typeof special === 'object'){   // school class member
+      const k = special, lang = k.lang, look = randomLook({ age: k.teacher ? 'adult' : pick(['child', 'child', 'teen']) });
+      const nm = pick(NAMES[lang][look.female ? 'f' : 'm']); const t = pickMenu(this.menu);
+      c = { name: nm, lang, persona: k.teacher ? 'teacher with a school class on a trip, tired but kind' : 'excited school kid on a class trip', kind: 'friendly', patienceF: 1.5, order: [{ type: t, v: pick(MENU[t].variants) }], look, school: true };
+      special = null;
+    } else if (special){
       const S = SPECIALS[special];
       const look = randomLook(S.look);
       if (special === 'inspector'){ look.top = { type: 'coat', color: '#3a3a40', color2: '#2a2a2a', brand: null }; look.hat = { type: 'flatcap', color: '#2a2a2a', color2: '#5a5a5a' }; look.glasses = '#1a1a1a'; look.bag = 'tote'; look.scarf = '#8a8a8a'; }
@@ -669,16 +675,23 @@ export class Game {
     c.voice = { female: c.look.female, seed: c.seed, pitch: c.look.age === 'senior' ? .85 : c.look.age === 'teen' ? 1.2 : c.look.age === 'child' ? 1.35 : (c.look.female ? 1.1 : .92) + rand(-.05, .05), rate: c.kind === 'drunk' ? .85 : 1.02 };
     this.customers.push(c); this.assign();
   }
+  schoolClass(){
+    const lang = pick(this.settings.langs?.length ? this.settings.langs : ['de', 'pl', 'cs', 'en']), n = 6 + Math.floor(Math.random() * 5);
+    this.schoolQ = [{ lang, teacher: true }, ...Array.from({ length: n }, () => ({ lang }))]; this.schoolT = 240; this.schoolT2 = 0;
+    this.app.toast(`🏫 Přijela školní třída (${n + 1} lidí)! Bude fronta…`, 'gold', 5);
+    this.dawidSay(['O nie, wycieczka szkolna! Do roboty!', 'Ale ne, školní výlet! Do práce!']);
+  }
   assign(){
     const taken = new Set(this.customers.filter(c => c.spot != null).map(c => c.spot));
     let q = 0;
     for (const c of this.customers){
-      if (c.state === 'leaving' || c.spot != null) continue;
+      if (c.state === 'leaving' || c.state === 'topay' || c.state === 'paid' || c.spot != null) continue;
       const free = [0, 1].find(i => !taken.has(i));
       if (free != null){ c.spot = free; taken.add(free); c.target = SPOTS[free].clone(); if (c.state === 'queue') c.state = 'walkin'; }
       else { c.target = new THREE.Vector3(q % 2 ? 1 : -1, 0, 3.9 + Math.floor(q / 2) * .9); q++; }
     }
   }
+  assignPay(){ let i = 0; for (const c of this.customers) if (c.state === 'topay' || c.state === 'paid'){ const t = PAY_SPOT(i++); if (!c.target || c.target.distanceTo(t) > .05){ c.target = t; c.walkPay = true; } } }
   async arrive(c){
     c.state = 'order'; c.char.walk = 0; c.char.group.rotation.y = Math.PI; this.renderOrders();
     c.char.lookTarget = new THREE.Vector3(c.char.group.position.x, 1.6, 0);
@@ -736,9 +749,9 @@ export class Game {
   takeFrom(s){ let it; if (s[0] === 'held'){ it = this.held; this.held = null; this.renderHeld(); } else { it = this.slots[s[1]]; this.slots[s[1]] = null; this.syncSlotMeshes(); } return it; }
   // ---------- cash register / POS ----------
   startCheckout(c){
-    c.state = 'topay'; c.patience = c.patienceMax;
+    c.state = 'topay'; c.patience = c.patienceMax; c.spot = null; c.walkPay = true; c.char.lookTarget = null; this.assign(); this.assignPay();
     const price = c.order.reduce((a, o) => a + itemPrice(o), 0) - (c.discount || 0); c.price = Math.max(0, Math.round(price * 100) / 100);
-    c.card = Math.random() < .62 && !c.special; c.pay = c.card ? payMethod(c) : null;
+    c.card = Math.random() < .8 && !c.special; c.pay = c.card ? payMethod(c) : null;
     const notes = [5, 10, 20, 50]; let t = notes.find(n => n >= c.price) || 100; if (Math.random() < .25 && notes.indexOf(t) < 3 && t < 50) t = notes[notes.indexOf(t) + 1];
     if (Math.random() < .2) t = Math.ceil(c.price);                           // pays almost exact with coins
     c.tendered = c.card ? c.price : t; c.keep = !c.card && c.tendered - c.price > 0 && c.tendered - c.price <= 2.5 && Math.random() < .12;
@@ -920,8 +933,8 @@ export class Game {
     else { const [sx, sz] = spawnPoint(); c.target = new THREE.Vector3(sx, 0, sz); }
     if (angry){ this.stats.lost++; if (c.special && this.mode === 'story'){ this.specialsLeft.unshift(c.special); this.specialNext = { served: 0, t: this.dayT + 40 }; } }
     if (this.chatWith === c) setTimeout(() => this.closeChat(), 1500);
-    this.spawnT = rand(6, 11);
-    this.assign(); this.renderOrders(); this.updateHud();
+    this.spawnT = rand(4, 8);
+    this.assign(); this.assignPay(); this.renderOrders(); this.updateHud();
   }
   updateHud(){
     const st = this.stats;
@@ -1124,10 +1137,15 @@ export class Game {
       const regular = this.customers.filter(c => c.state !== 'leaving' && !c.special).length;
       const chatLeft = this.goals.some(g => g.k === 'chat' && !g.done);
       const more = this.mode === 'sandbox' || (!this.closeT && (this.stats.served + regular < this.quota + 1 || (chatLeft && active === 0)));
-      if (more && active < 3){
+      if (more && active < 6){
         this.spawnT -= dt;
-        if (this.spawnT <= 0){ this.spawnT = rand(6, 11); this.spawnCustomer(); }
+        if (this.spawnT <= 0){ this.spawnT = rand(4, 8);
+          // now and then a whole school class turns up → a long queue
+          if (active <= 2 && !this.schoolT && Math.random() < (this.mode === 'sandbox' ? .07 : .05) && this.day !== this.app.days?.[0]) this.schoolClass();
+          else this.spawnCustomer(); }
       }
+      if (this.schoolQ?.length){ this.schoolT2 = (this.schoolT2 || 0) - dt; if (this.schoolT2 <= 0){ this.schoolT2 = .7; this.spawnCustomer(this.schoolQ.shift()); } }
+      if (this.schoolT > 0) this.schoolT -= dt;
       if (this.specialsLeft.length && !this.closeT && (this.stats.served >= this.specialNext.served || this.dayT > this.specialNext.t) && active < 2){
         const s = this.specialsLeft.shift(); this.specialNext = { served: this.stats.served + 2, t: this.dayT + 90 };
         if (s === 'jam'){ K.jam = 20; this.app.toast('Lis se zasekl! ⚙️', 'bad'); this.dawidSay(['Kurde! Maszyna się zacięła! Daj mi chwilę.', 'Sakra! Lis se zasekl! Dej mi chvilku.']); this.dawid.goal = new THREE.Vector3(-2.2, 0, -.35); this.dawid.working = true; }
@@ -1149,7 +1167,7 @@ export class Game {
     // customers
     for (const c of this.customers){
       const ch = c.char, p = ch.group.position;
-      if (c.target && (c.state === 'walkin' || c.state === 'queue' || c.state === 'leaving')){
+      if (c.target && (c.state === 'walkin' || c.state === 'queue' || c.state === 'leaving' || (c.state === 'topay' && c.walkPay))){
         const aim = routeAround(p, c.target), final = aim === c.target;
         const d = aim.clone().sub(p); d.y = 0; const dist = d.length();
         if (dist > .08){
@@ -1164,6 +1182,7 @@ export class Game {
         } else if (!final){ ch.walk = Math.min(1, ch.walk + dt * 4); p.addScaledVector(d.normalize(), .1);
         } else {
           ch.walk = Math.max(0, ch.walk - dt * 5);
+          if (c.state === 'topay'){ c.walkPay = false; ch.group.rotation.y = Math.PI; c.char.lookTarget = new THREE.Vector3(2.55, 1.2, 1.4); }
           if (c.state === 'walkin' && c.spot != null) this.arrive(c);
           else if (c.state === 'walkin') c.state = 'queue';
           else if (c.state === 'queue'){ let dy = Math.PI - ch.group.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); ch.group.rotation.y += dy * .1; }
