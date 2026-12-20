@@ -39,7 +39,16 @@ export const Auth = {
   },
   async login(email, pass){
     email = email.trim().toLowerCase();
-    if (this.cloud){ const c = await fb.A.signInWithEmailAndPassword(fb.auth, email, pass); this.user = { uid: c.user.uid, name: c.user.displayName || email.split('@')[0], email }; return this.user; }
+    if (this.cloud){
+      let c;
+      try { c = await fb.A.signInWithEmailAndPassword(fb.auth, email, pass); }
+      catch (e){   // v10.21: an account made on this device while cloud login was broken (v10.13–v10.19) becomes a cloud account
+        const lu = JSON.parse(localStorage.getItem(LS_USERS) || '{}')[email];
+        if (!lu || lu.hash !== await sha(email + ':' + pass)) throw e;
+        try { c = await fb.A.createUserWithEmailAndPassword(fb.auth, email, pass); if (lu.name) await fb.A.updateProfile(c.user, { displayName: lu.name }); } catch { throw e; }
+      }
+      this.user = { uid: c.user.uid, name: c.user.displayName || email.split('@')[0], email }; return this.user;
+    }
     const users = JSON.parse(localStorage.getItem(LS_USERS) || '{}'); const u = users[email];
     if (!u || u.hash !== await sha(email + ':' + pass)) throw new Error('Špatný e-mail nebo heslo.');
     this.user = { uid: u.uid, name: u.name, email }; localStorage.setItem(LS_SESSION, JSON.stringify(this.user)); return this.user;
@@ -60,6 +69,13 @@ export const Auth = {
     r.updated = Math.max(a.updated || 0, b.updated || 0);
     return r;
   },
+  // v10.21: progress saved on this device under a local account while cloud login was broken (v10.13–v10.19)
+  async legacy(email){
+    if (!email) return null; const k = LS_SAVE + 'local_' + (await sha(email.trim().toLowerCase())).slice(0, 16);
+    const s = JSON.parse(localStorage.getItem(k) || 'null'); return s ? { k, s } : null;
+  },
+  // money/reputation come from whichever save earned the most, so a reset save never wins over real progress
+  keepBest(r, ...saves){ const best = saves.filter(Boolean).reduce((a, b) => (b.money || 0) > (a.money || 0) ? b : a, r); if (r && best !== r){ r.money = best.money; if (best.rep != null) r.rep = best.rep; } return r; },
   status: { state: 'local', at: 0, err: '' },   // local | saving | cloud | error
   onStatus: null,
   _st(state, err = ''){ this.status = { state, at: Date.now(), err }; this.onStatus?.(this.status); },
@@ -69,8 +85,9 @@ export const Auth = {
     const local = JSON.parse(localStorage.getItem(LS_SAVE + this.user.uid) || 'null');
     if (this.isCloudUser()){
       try {
-        const d = await fb.F.getDoc(fb.F.doc(fb.db, 'saves', this.user.uid));
-        const merged = this.merge(local, d.exists() ? d.data() : null);
+        const d = await fb.F.getDoc(fb.F.doc(fb.db, 'saves', this.user.uid)), lg = await this.legacy(this.user.email), cd = d.exists() ? d.data() : null;
+        let merged = this.merge(this.merge(local, lg && lg.s), cd); if (lg) merged = this.keepBest(merged, local, lg.s, cd);   // only for the one-time migration – money can legitimately go down later
+        if (lg && merged){ localStorage.setItem(LS_SAVE + 'legacy_' + this.user.uid, JSON.stringify(lg.s)); localStorage.removeItem(lg.k); }   // migrated once (a backup copy stays)
         if (merged){ localStorage.setItem(LS_SAVE + this.user.uid, JSON.stringify(merged)); if (!d.exists() || JSON.stringify(d.data()) !== JSON.stringify(merged)) this._push(merged); else this._st('cloud'); }
         return merged;
       } catch (e){ console.warn(e); this._st('error', e.code || e.message); }
@@ -80,7 +97,7 @@ export const Auth = {
   // a guest's progress is carried over into the account on login / registration
   adoptGuest(save){
     const g = JSON.parse(localStorage.getItem(LS_SAVE + 'guest') || 'null'); if (!g || !this.user || this.user.uid === 'guest') return save;
-    const m = this.merge(save, g); localStorage.removeItem(LS_SAVE + 'guest'); return m;
+    const m = this.keepBest(this.merge(save, g), save, g); localStorage.removeItem(LS_SAVE + 'guest'); return m;
   },
   _t: 0, _pending: null,
   _push(data){
