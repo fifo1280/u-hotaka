@@ -2,6 +2,10 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.16
+- **Nový Neptun na kašně z Blenderu**: postava vymodelovaná z metaballů má plynulé tvary těla, svaly na hrudi, vousy a kudrny, plisovanou drapérii kolem boků, plášť na zádech, zlatou korunu a trojzubec se zlatými hroty.
+- **Nové bronzové delfíny**: štíhlá prohnutá těla, hlava dole u vody, ocasní ploutve nahoře u sloupu a zlaté oči.
+
 ## v10.15
 - **Nové lavičky z Blenderu**: dřevěné latě sedáku i opěradla, litinové boky se zahnutou nohou, područky se zlatou koncovkou.
 - **Nové stojací stolky**: litinová křížová patka, sloup s prstenci, dřevěná deska s profilovaným okrajem.

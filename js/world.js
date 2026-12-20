@@ -382,14 +382,20 @@ function fountain(ctx){ // Neptunbrunnen on Untermarkt – tiered stone fountain
   // frozen water jets: icicles falling from the upper bowl to the lower bowl, and from the lower bowl into the basin
   for (let i = 0; i < 10; i++){ const a = i / 10 * Math.PI * 2, len = .55 + (i % 3) * .18; const c = S(cone, ice, Math.cos(a) * .88, 3.5 - len / 2, Math.sin(a) * .88, .05, len, .05); c.rotation.x = Math.PI; c.castShadow = false; }
   for (let i = 0; i < 20; i++){ const a = i / 20 * Math.PI * 2 + .1, len = .5 + (i % 4) * .2; const c = S(cone, ice, Math.cos(a) * 1.44, 2.66 - len / 2, Math.sin(a) * 1.44, .05, len, .05); c.rotation.x = Math.PI; c.castShadow = false; }
+  const NM = model('neptune');   // v10.16: Blender metaball Neptune + dolphins
+  if (NM){ swapMats(NM.root, { Bronze: bronze, Gold: gold }); g.add(NM.get('Dolphins')); }
+  else {
   // four dolphin-like spouts on the lower shaft
   for (let i = 0; i < 4; i++){ const a = i * Math.PI / 2 + Math.PI / 4, d = new THREE.Group(); d.position.set(Math.cos(a) * .5, 1.55, Math.sin(a) * .5); d.rotation.y = -a + Math.PI / 2; g.add(d);
     S(sph, bronze, 0, 0, .12, .11, .13, .3, d); S(sph, bronze, 0, -.2, .34, .08, .1, .22, d).rotation.x = -.8; S(cone, bronze, 0, -.42, .42, .07, .22, .03, d).rotation.x = .4;   // body, tail, fin
     S(sph, gold, .05, .03, .3, .02, .02, .02, d); S(sph, gold, -.05, .03, .3, .02, .02, .02, d); }
+  }
   // rocky plinth
   L([[0, 3.5], [.62, 3.5], [.55, 3.72], [.46, 3.95], [.36, 4.1], [0, 4.1]], stone, 12);
   // ---- Neptune ----
   const f = new THREE.Group(); f.position.y = 4.1; g.add(f);
+  if (NM){ const n = NM.get('Neptune'); n.position.set(0, 0, 0); f.add(n); }
+  else {
   S(new THREE.CylinderGeometry(.1, .08, .62, 10), bronze, -.1, .31, 0, 1, 1, 1, f); S(new THREE.CylinderGeometry(.1, .08, .6, 10), bronze, .12, .3, .04, 1, 1, 1, f).rotation.z = -.05;
   S(sph, bronze, -.1, .04, .08, .1, .05, .17, f); S(sph, bronze, .12, .03, .12, .1, .05, .17, f);                             // feet
   const cloak = L([[.1, .0], [.26, -.05], [.3, -.35], [.34, -.62], [.0, -.62]], bronze, 20); g.remove(cloak); cloak.position.set(0, .95, 0); cloak.scale.set(1, 1, .8); f.add(cloak);   // drapery at the hips
@@ -411,6 +417,7 @@ function fountain(ctx){ // Neptunbrunnen on Untermarkt – tiered stone fountain
   S(new THREE.CylinderGeometry(.022, .022, 2.3, 8), bronze, .6, 1.5, 0, 1, 1, 1, f);
   S(new THREE.BoxGeometry(.4, .04, .04), gold, .6, 2.68, 0, 1, 1, 1, f);
   for (const dx of [-.18, 0, .18]){ const hgt = dx ? .3 : .42; S(new THREE.CylinderGeometry(.012, .018, hgt, 6), gold, .6 + dx, 2.68 + hgt / 2, 0, 1, 1, 1, f); S(cone, gold, .6 + dx, 2.68 + hgt + .06, 0, .03, .14, .03, f); }
+  }
   // snow on the shoulders, head and crossbar
   S(sph, snow, -.3, 1.64, 0, .12, .04, .11, f); S(sph, snow, 0, 1.92, -.03, .1, .035, .09, f); S(sph, snow, .6, 2.71, 0, .22, .03, .04, f);
   // string lights around the lower step and the basin rim (positions in world space come from ctx._tmpOff)
