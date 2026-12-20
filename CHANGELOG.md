@@ -2,6 +2,13 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.7
+- **Nová střecha stánku z Blenderu**: dřevěné šindele v řadách (každý trochu jinak natočený), nerovná vrstva sněhu s rozedraným okrajem, sněhový hřeben, rampouchy podél okapů.
+- Vyřezávané štíty z prken, ozdobné lišty se zlatými špičkami, trám hřebene.
+- Vyřezávaný lambrekýn pod čelní deskou se zlatými cvočky, oblouková dřevěná ramena na sloupech, patky a hlavice sloupů.
+- Dvě kované lucerny se svíčkou na předních rozích stánku.
+- Zdroj modelu je v `tools/blender/stall.py`.
+
 ## v10.6
 - **Nová pánev na lívanečky z Blenderu**: nerezová skříň s větráním, ovládací panel se 3 knoflíky, litinová deska se 3 porcemi po 12 důlcích (36 skutečných vyhloubených důlků), madla, plameny pod deskou.
 - **Nový způsob lívanečků**: jedna várka = 3 porce. Hotové porce se sundají do papírových lodiček na ohřívací tácek vedle pánve a odtud se berou po jedné. Dokud je tácek plný, další várka se sundat nedá.

@@ -225,7 +225,7 @@ export function coneDipStation(){
 }
 
 // ---------- poffertjes pan ----------
-// v10.6 poffertjes station: cast-iron plate with 3 portions × 12 dimples, batter jug, flipping fork, heated tray with 3 paper boats
+// v10.7 poffertjes station: cast-iron plate with 3 portions × 12 dimples, batter jug, flipping fork, heated tray with 3 paper boats
 // hole layout shared with the game (pour / flip sweeps): [x, z, portion]
 export const PAN_HOLES = (() => { const a = []; for (let s = 0; s < 3; s++) for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) a.push([(s - 1) * .165 + (c - 1) * .041, -.105 + r * .07, s]); return a; })();
 export const BOAT_POS = [[-.43, -.12], [-.43, 0], [-.43, .12]];

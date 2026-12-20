@@ -9,6 +9,7 @@ const black = () => mat('#151515', { roughness: .5 });
 
 import { mergeLocal, churrosPress, fryer, sugarTray, paperCone, coneDipStation, poffertjesPan, toppingStation, krapfenDisplay, cocoaPot, register, scissors, doughStrand } from './equipment.js';
 export { paperCone };
+import { model } from './models.js';
 
 export function buildStall(scene, ctx){
   const g = new THREE.Group(); scene.add(g);
@@ -72,15 +73,25 @@ export function buildStall(scene, ctx){
   // fascia + roof
   box(W + .5, .32, .1, darker, 0, EAVE + .08, D / 2 + .32, g);
   box(W + .5, .05, .45, darker, 0, EAVE - .06, D / 2 + .12, g);
-  const roofG = new THREE.Group(); roofG.position.y = EAVE + .2; g.add(roofG);
-  const slopeL = Math.hypot(D / 2 + .5, .7);
-  for (const s of [1, -1]){
-    const r = new THREE.Mesh(new THREE.BoxGeometry(W + .6, .06, slopeL), ctx.slate);
-    r.position.set(0, .35, s * (D / 2 + .5) / 2); r.rotation.x = s * Math.atan2(.7, D / 2 + .5); r.castShadow = r.receiveShadow = true; roofG.add(r);
-    const sn = new THREE.Mesh(new THREE.BoxGeometry(W + .6, .015, slopeL * .9), mat('#eef2f8', { roughness: 1 })); sn.position.copy(r.position).add(new THREE.Vector3(0, .04, 0)); sn.rotation.copy(r.rotation); roofG.add(sn);
+  const SM = model('stall');
+  if (SM){   // v10.7: Blender roof – wood shakes, snow, icicles, carved gables + valance, knee brackets, lanterns
+    const shake = new THREE.MeshStandardMaterial({ map: ctx.woodDark, color: '#9a6a4e', roughness: .85, emissive: '#3a2418', emissiveMap: ctx.woodDark, emissiveIntensity: .25 }), shake2 = shake.clone(); shake2.color.set('#74503c');
+    const swap = { Shingle: shake, ShingleDark: shake2, Wood: dark, WoodDark: darker };
+    SM.root.traverse(o => { if (!o.isMesh) return; const mats = Array.isArray(o.material) ? o.material : [o.material];
+      const nm = mats.map(m => { if (swap[m.name]) return swap[m.name]; if (m.name === 'LanternGlow'){ m.emissiveIntensity = 2.2; m.toneMapped = false; } if (m.name === 'Snow'){ m.emissive = new THREE.Color('#2a3448'); } return m; });
+      o.material = Array.isArray(o.material) ? nm : nm[0]; o.castShadow = o.name !== 'Icicles'; });
+    g.add(SM.root);
+  } else {
+    const roofG = new THREE.Group(); roofG.position.y = EAVE + .2; g.add(roofG);
+    const slopeL = Math.hypot(D / 2 + .5, .7);
+    for (const s of [1, -1]){
+      const r = new THREE.Mesh(new THREE.BoxGeometry(W + .6, .06, slopeL), ctx.slate);
+      r.position.set(0, .35, s * (D / 2 + .5) / 2); r.rotation.x = s * Math.atan2(.7, D / 2 + .5); r.castShadow = r.receiveShadow = true; roofG.add(r);
+      const sn = new THREE.Mesh(new THREE.BoxGeometry(W + .6, .015, slopeL * .9), mat('#eef2f8', { roughness: 1 })); sn.position.copy(r.position).add(new THREE.Vector3(0, .04, 0)); sn.rotation.copy(r.rotation); roofG.add(sn);
+    }
+    box(W + .6, .08, .12, darker, 0, .72, 0, roofG);
+    for (const x of [-W / 2 - .02, W / 2 + .02]){ const tri = new THREE.Shape(); tri.moveTo(-D / 2, 0); tri.lineTo(0, .7); tri.lineTo(D / 2, 0); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(tri, { depth: .06, bevelEnabled: false }), dark); m.rotation.y = Math.PI / 2; m.position.set(x - .03, 0, 0); roofG.add(m); }
   }
-  box(W + .6, .08, .12, darker, 0, .72, 0, roofG);
-  for (const x of [-W / 2 - .02, W / 2 + .02]){ const tri = new THREE.Shape(); tri.moveTo(-D / 2, 0); tri.lineTo(0, .7); tri.lineTo(D / 2, 0); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(tri, { depth: .06, bevelEnabled: false }), dark); m.rotation.y = Math.PI / 2; m.position.set(x - .03, 0, 0); roofG.add(m); }
   // fascia bulbs
   for (let i = 0; i <= 26; i++) ctx.bulbs.add(new THREE.Vector3(-W / 2 - .2 + i * (W + .4) / 26, EAVE + .18, D / 2 + .39), .045, '#ffc870', .12);
   for (let i = 0; i <= 8; i++){ ctx.bulbs.add(new THREE.Vector3(W / 2 + .3, EAVE + .25 + i * .06, D / 2 + .3 - i * .25), .035, '#ffc870', .12); ctx.bulbs.add(new THREE.Vector3(-W / 2 - .3, EAVE + .25 + i * .06, D / 2 + .3 - i * .25), .035, '#ffc870', .12); }
