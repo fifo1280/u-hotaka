@@ -2,6 +2,12 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.21 – vrácené peníze po opravě přihlašování
+- Od v10.13 do v10.19 se kvůli chybné adrese Firebase ukládal postup jen do lokálního účtu v prohlížeči. Po opravě ve v10.20 se načetl starší cloudový postup a vypadalo to, že se peníze vynulovaly.
+- Hra teď při přihlášení najde lokální uložení z té doby na stejném zařízení a sloučí ho s cloudem. Peníze a reputace se vezmou z uložení, kde jich bylo nejvíc, a den příběhu z toho nejdál. Záloha starého uložení v prohlížeči zůstává.
+- Kdo si účet založil během té doby (existoval jen lokálně), se teď normálně přihlásí stejným e-mailem a heslem a účet se sám převede do cloudu.
+- Postup hosta se při přihlášení přičte tak, aby se peníze nikdy nesnížily.
+
 ## v10.20 – značkové oblečení, 419 druhů oblečení a detailnější vlasy
 - **Loga bez překrývání:** každé logo si hledá volné místo na hrudi – nesmí zasahovat do zipu, kapes, šňůrek mikiny, pruhů teplákovky, konců šály, popruhu tašky přes rameno ani límce. Bílá loga se na světlém oblečení tisknou tmavě, takže jsou vždycky vidět.
 - **Loga i na rukávu a na zádech:** malé logo na levém rukávu a velký potisk na zádech (jen když tam nevisí kapuce, batoh nebo dlouhé vlasy).
