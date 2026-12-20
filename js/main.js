@@ -577,7 +577,7 @@ function openSettings(back, tab){
   SET.refresh();
   $('sAiProv').value = s.aiProvider; $('sAiOn').checked = s.aiOn; $('sAiKey').value = s.aiKey; $('sAiModel').value = s.aiModel;
   document.querySelectorAll('.sLang').forEach(c => c.checked = s.langs.includes(c.value));
-  { const nm = String(Auth.user?.name || 'Host').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); $('accInfo').innerHTML = `<div class="opt">${icon('user')}<div class="opt-txt"><b>${nm}</b><small>${Auth.modeText()}</small></div></div>`; }
+  { const nm = String(Auth.user?.name || 'Host').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); $('restoreMoney').style.display = app.save?.restored23 ? 'none' : ''; $('accInfo').innerHTML = `<div class="opt">${icon('user')}<div class="opt-txt"><b>${nm}</b><small>${Auth.modeText()}</small></div></div>`; }
   $('gpuInfo').innerHTML = `Grafika, kterou prohlížeč používá: <b>${app.gpu}</b>` + (app.weakGpu && !isTouch ? `<br>Prohlížeč běží na <b>integrované</b> grafice. Přepni ho na dedikovanou: <b>Windows → Nastavení → Systém → Zobrazení → Grafika</b> → přidej Chrome/Edge → Možnosti → <b>Vysoký výkon</b> (u NVIDIA/AMD stejně v jejich ovládacím panelu), pak prohlížeč úplně restartuj. Ověříš na <code>chrome://gpu</code>.` : '');
   $('sGpu').value = s.gpuPref || 'high'; $('sPutModel').value = s.puterModel; $('sLocalModel').value = s.localModel || 'fast'; aiStat('AI teď mluví přes: ' + AI_NAMES[autoEngine()]); if (s.aiProvider === 'puter') puterSignedIn().then(ok => { setPuterOK(ok); $('puterState').textContent = ok ? 'přihlášen' : 'nepřihlášen'; }).catch(() => {});
   if (tab) document.querySelector(`#setTabs [data-st="${tab}"]`)?.click();
@@ -590,6 +590,16 @@ async function gpuDiag(){
 $('setClose').onclick = $('setBack').onclick = () => { readAI(); if (setBack) setBack(); else enterMenu(); };
 $('exportSave').onclick = async () => { const code = Auth.exportCode(app.save || {}); try { await navigator.clipboard.writeText(code); app.toast('Kód zkopírován', 'good'); } catch { prompt('Zkopíruj si kód:', code); } };
 $('importSave').onclick = () => { const code = prompt('Vlož kód uložení:'); if (!code) return; try { app.save = Auth.importCode(code); Auth.save(app.save); app.toast('Načteno', 'good'); } catch { app.toast('Neplatný kód', 'bad'); } };
+// v10.23: the v10.20 login outage could overwrite money with a fresh guest save – every account may restore its amount once
+$('restoreMoney').onclick = () => {
+  if (!app.save) app.save = { story: { day: 0 }, money: 0, rep: 50 };
+  if (app.save.restored23) return app.toast('Peníze už jsi jednou vrátil', 'bad');
+  const v = Math.round(parseFloat(String(prompt('Kolik peněz (€) jsi měl před výpadkem? Jde to jen jednou, max. 10 000 €.') || '').replace(',', '.').replace(/[^0-9.]/g, '')));
+  if (!(v > 0)) return; const amt = Math.min(10000, v);
+  if (amt <= (app.save.money || 0)) return app.toast('Teď už máš víc, nic se neměnilo');
+  app.save.money = amt; app.save.restored23 = true; if (game) game.money = amt;
+  Auth.save(app.save, true); $('restoreMoney').style.display = 'none'; app.toast(`Vráceno: ${amt} €`, 'good');
+};
 $('resetSave').onclick = () => { if (confirm('Opravdu smazat celý postup?')){ app.save = { story: { day: 0 }, money: 0, rep: 50 }; Auth.save(app.save); app.toast('Smazáno', 'bad'); } };
 $('resetCtrl').onclick = () => { localStorage.removeItem('uh_ctrl_seen'); localStorage.removeItem('uh_tips'); helper.tips.clear(); app.toast('Návod se znovu ukáže', 'good'); };
 $('tourBtn').onclick = () => { if (app.view !== 'game') return app.toast('Prohlídka funguje ve hře – spusť Příběh nebo Volnou hru'); $('setClose').click(); setTimeout(() => tour.start(), 300); };
