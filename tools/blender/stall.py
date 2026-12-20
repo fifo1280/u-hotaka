@@ -155,6 +155,6 @@ for sx in (1, -1):
     Lt.cyl(mat('Candle', '#f4ead2', 0, .6), .018, .018, .07, Matrix.Translation(base + Vector((0, -.05, 0))), seg=10)
 Lt.done()
 
-out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/models/stall.glb') if 'tools' in __file__ else '/home/user/u-hotaka/assets/models/stall.glb'
+out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/models/stall.glb')
 export(out)
 if '--preview' in sys.argv: preview('/tmp/blend/stall.png', eye=(5.5, 4.2, 8.5), at=(0, 2.4, 0), size=(1000, 620), lens=32)
