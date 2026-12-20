@@ -2,6 +2,10 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.10
+- **Nová vyhřívaná vitrína na Apfelkrapfen z Blenderu**: nerezový podstavec s bukovou lištou a děrovaným dnem, prohnutá skleněná dvířka s chromovou lištou a černým madlem, drátěná police na kolejničkách, boční a zadní sklo, chromové sloupky.
+- Pod stříškou svítí dvě oranžové topné lišty. Dvířka se při braní koblížků pořád otevírají nahoru.
+
 ## v10.9
 - **Nový automat na horkou čokoládu z Blenderu**: nerezový podstavec s ovládací lištou (zelená a červená kontrolka, vypínače), chromovaný kohoutek, odkapávací miska s mřížkou, nožičky.
 - **Skleněná nádoba s čokoládou** a chromovou poklicí. Uvnitř se pořád točí míchací lopatka, a když točíš kakao, točí se rychleji.
