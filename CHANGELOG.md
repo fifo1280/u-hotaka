@@ -6,7 +6,7 @@ Kompletní historie hry. Nejnovější verze nahoře.
 - 112 nových účesů: 28 nových tvarů z Blenderu, každý ve 4 střizích. Vlasy mají tmavší kořínky, světlejší konečky a někdy i barvené pramínky.
 - Na trh chodí víc dětí a teenagerů (10–15 let) s vlastní postavou, hlasem i oblečením. Školní třídy jsou teď opravdu z dětí.
 - Zákazníci můžou přijít ve dvojici: jdou vedle sebe, objednají si spolu a platí jedním účtem. Jídlo dostane do ruky každý.
-- Nový vzácný zákazník Theo v Indexu lidí.
+- Nový vzácný zákazník v Indexu lidí.
 - Přepracovaná kasa: tři kroky (Markování, Placení, Hotovo), fotka zákazníka, zvýrazněné zboží z objednávky, počty na tlačítkách, nápověda další bankovky a účtenka po zaplacení. Na počítači fungují klávesy 1–9.
 - Trička s krátkým rukávem a digitální hodinky.
 
