@@ -2,6 +2,13 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.26 – kasa úplně znovu
+- Celá kasa je nakreslená od nuly: vlevo zboží, šuplík nebo terminál, vpravo tiskárna, ze které vyjíždí účtenka. Na telefonu jsou tlačítka větší a celková částka je vždycky vidět.
+- Vlastní obrázky místo emoji: každý churros, lívaneček, Apfelkrapfen i kakao má svůj model z Blenderu s vlastní polevou. Stejné obrázky jsou i na lístcích objednávek.
+- Nové animace: zboží přeletí na účtenku, řádky se tisknou, částka se protáčí, šuplík vyjede, peníze létají do ruky a zaplacená účtenka se utrhne a dostane razítko.
+- Nové bankovky a mince, přehledné vracení (dostal jsi, účet, vrátit).
+- Nový platební terminál s velkým displejem: potvrzení částky, přiložení, PIN, ověření, schváleno i zamítnuto.
+
 ## v10.25 – noví zákazníci, 112 účesů a nová kasa
 - 112 nových účesů: 28 nových tvarů z Blenderu, každý ve 4 střizích. Vlasy mají tmavší kořínky, světlejší konečky a někdy i barvené pramínky.
 - Na trh chodí víc dětí a teenagerů (10–15 let) s vlastní postavou, hlasem i oblečením. Školní třídy jsou teď opravdu z dětí.

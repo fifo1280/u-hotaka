@@ -1,11 +1,12 @@
-// 3D card terminal shown in the till when the customer pays by card or phone.
-// Own small renderer + scene; runs only while visible. Phases: '' → amt → tap → read → proc → ok
+// 3D card terminal shown in the till when the customer pays by card or phone (v10.26: cream shell, tall display).
+// Own small renderer + scene; runs only while visible. Phases: amt → tap → read → (pin) → proc → ok / dec / err
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
 const canvasTex = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 const fmt = v => v.toFixed(2).replace('.', ',') + ' €';
+const SW = 420, SH = 760;   // the terminal's display
 const damp = (k, dt) => 1 - Math.exp(-k * dt);
 
 function drawNet(c, net, x, y, s){   // network mark, right-aligned at x
@@ -23,89 +24,77 @@ export class Term3D {
     const r = this.r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'low-power' });
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1; r.setClearColor(0, 0);
     const S = this.scene = new THREE.Scene();
-    this.cam = new THREE.PerspectiveCamera(30, 1, .1, 20); this.cam.position.set(0, .55, 3.7); this.cam.lookAt(.1, .2, 0);
-    S.add(new THREE.HemisphereLight(0xdfe8ff, 0x2a2018, 1.3));
-    const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(1.5, 2.5, 2.5); S.add(key);
-    const rim = new THREE.DirectionalLight(0x7fc8ff, 1.4); rim.position.set(-2, 1, -1.5); S.add(rim);
-    this.flash = new THREE.PointLight(0x3cff8a, 0, 3); this.flash.position.set(0, .3, .8); S.add(this.flash);
-    // --- terminal ---
-    const T = this.term = new THREE.Group(); T.rotation.set(-.32, .22, 0); S.add(T);
-    const body = new THREE.Mesh(new RoundedBoxGeometry(.84, 1.52, .2, 4, .07), new THREE.MeshStandardMaterial({ color: 0x2b2e35, roughness: .45, metalness: .25 }));
-    T.add(body);
-    const bez = new THREE.Mesh(new RoundedBoxGeometry(.74, .6, .02, 3, .04), new THREE.MeshStandardMaterial({ color: 0x0b0d10, roughness: .25 })); bez.position.set(0, .26, .1); T.add(bez);
-    this.scrTex = canvasTex(352, 270);
-    const scr = new THREE.Mesh(new THREE.PlaneGeometry(.68, .52), new THREE.MeshBasicMaterial({ map: this.scrTex, toneMapped: false })); scr.position.set(0, .26, .112); T.add(scr);
-    const slot = new THREE.Mesh(new THREE.BoxGeometry(.6, .03, .06), new THREE.MeshStandardMaterial({ color: 0x111215 })); slot.position.set(0, .755, -.01); T.add(slot);
-    const paper = new THREE.Mesh(new THREE.PlaneGeometry(.52, .3), new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: .9, side: THREE.DoubleSide })); paper.position.set(0, .76, -.01); paper.rotation.x = -.15; paper.scale.y = .01; paper.visible = false; T.add(paper); this.paper = paper;
-    // brand + LEDs
-    const bt = canvasTex(256, 48), bc = bt.image.getContext('2d'); bc.font = '800 30px Arial'; bc.fillStyle = '#9aa3b2'; bc.fillText('HOŤÁK', 4, 36); bc.fillStyle = '#5fb8ff'; bc.fillText('PAY', 4 + bc.measureText('HOŤÁK ').width, 36); bt.needsUpdate = true;
-    const brand = new THREE.Mesh(new THREE.PlaneGeometry(.36, .0675), new THREE.MeshBasicMaterial({ map: bt, transparent: true, toneMapped: false })); brand.position.set(-.17, .64, .101); T.add(brand);
-    this.leds = [0, 1, 2, 3].map(i => { const m = new THREE.Mesh(new THREE.SphereGeometry(.022, 12, 8), new THREE.MeshStandardMaterial({ color: 0x2c2f36, emissive: 0x3cff8a, emissiveIntensity: 0 })); m.position.set(.09 + i * .075, .64, .1); m.scale.z = .5; T.add(m); return m; });
-    // keypad
-    const kt = canvasTex(256, 256), kc = kt.image.getContext('2d'); kc.font = '700 34px Arial'; kc.textAlign = 'center'; kc.textBaseline = 'middle';
-    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '✕', '0', '✓']; this.keys = [];
-    keys.forEach((k, i) => { const col = i % 3, row = i / 3 | 0, x = .23 * (col - 1), y = -.14 - row * .145;
-      const m = new THREE.Mesh(new RoundedBoxGeometry(.2, .11, .04, 2, .025), new THREE.MeshStandardMaterial({ color: k === '✕' ? 0xc03a3a : k === '✓' ? 0x2f9d55 : 0x484c55, roughness: .5 }));
-      m.position.set(x, y, .105); m.userData = { i, z: .105, p: 0 }; T.add(m); this.keys.push(m);
-      kc.fillStyle = '#e8ebf0'; kc.fillText(k, 128 + (col - 1) * 85, 32 + row * 64); });
-    kt.needsUpdate = true;
-    const kl = new THREE.Mesh(new THREE.PlaneGeometry(.69, .58), new THREE.MeshBasicMaterial({ map: kt, transparent: true, toneMapped: false })); kl.position.set(0, -.358, .127); kl.scale.set(1, 1, 1); T.add(kl);
-    // contactless mark on the top bezel area above the screen is drawn on screen; add a small reader logo under the keypad
+    this.cam = new THREE.PerspectiveCamera(30, 1, .1, 20); this.cam.position.set(0, .35, 4.1); this.look = new THREE.Vector3(.08, 0, 0);
+    S.add(new THREE.HemisphereLight(0xfff1dc, 0x24423a, 1.5));
+    const key = new THREE.DirectionalLight(0xffe6c4, 2.3); key.position.set(1.8, 2.6, 2.6); S.add(key);
+    const rim = new THREE.DirectionalLight(0x8fe8c4, 1.5); rim.position.set(-2.4, 1, -1.2); S.add(rim);
+    this.flash = new THREE.PointLight(0x76e2a6, 0, 4); this.flash.position.set(0, .3, 1); S.add(this.flash);
+    // --- terminal: a cream shell with one tall glass display ---
+    const T = this.term = new THREE.Group(); T.rotation.set(-.24, .2, 0); S.add(T); this.ent = 0; this.vel = 0;
+    const M = (color, roughness, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+    const add = (geo, m, x, y, z, rx = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.x = rx; T.add(o); return o; };
+    const shell = M(0xf0e4cf, .5), dark = M(0x18211e, .45);
+    add(new RoundedBoxGeometry(.98, 1.86, .17, 6, .085), shell, 0, 0, 0); add(new RoundedBoxGeometry(.95, .62, .3, 6, .1), shell, 0, .56, -.12); add(new RoundedBoxGeometry(1.0, 1.8, .05, 4, .025), M(0xe08a3c, .45), 0, 0, -.015);
+    add(new RoundedBoxGeometry(.86, 1.66, .03, 5, .014), M(0x070b0a, .12, .2), 0, -.015, .082);
+    add(new RoundedBoxGeometry(.7, .035, .1, 3, .015), dark, 0, .87, -.13);
+    this.scrTex = canvasTex(SW, SH); this.scr = add(new THREE.PlaneGeometry(.8, .8 * SH / SW), new THREE.MeshBasicMaterial({ map: this.scrTex, toneMapped: false }), 0, -.045, .0985);
+    this.leds = [0, 1, 2, 3].map(i => add(new RoundedBoxGeometry(.12, .018, .01, 2, .005), new THREE.MeshStandardMaterial({ color: 0x24302c, emissive: 0x76e2a6, emissiveIntensity: 0 }), -.24 + i * .16, .775, .098));
+    { const pt = canvasTex(256, 200), c = pt.image.getContext('2d'); c.fillStyle = '#fffdf6'; c.fillRect(0, 0, 256, 200); c.fillStyle = '#26211b'; c.font = '800 26px Inter,Arial'; c.textAlign = 'center'; c.fillText('U HOŤÁKA', 128, 52); c.fillStyle = '#b9b0a0'; for (let i = 0; i < 4; i++){ c.fillRect(28, 80 + i * 26, 110 + i * 14, 7); c.fillRect(196, 80 + i * 26, 34, 7); } pt.needsUpdate = true;
+      const g = new THREE.PlaneGeometry(.6, .47); g.translate(0, .235, 0); this.paper = add(g, new THREE.MeshStandardMaterial({ map: pt, roughness: .9, side: THREE.DoubleSide }), 0, .86, -.13, -.18); this.paper.visible = false; }
+    { const sh = canvasTex(128, 128), c = sh.image.getContext('2d'), g = c.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, 'rgba(4,10,8,.6)'); g.addColorStop(1, 'rgba(4,10,8,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); sh.needsUpdate = true; this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 3.1), new THREE.MeshBasicMaterial({ map: sh, transparent: true, depthWrite: false })); this.shadow.position.set(.12, -.16, -.7); S.add(this.shadow); }
+    this.kp = Array(12).fill(0);
     // --- card ---
-    const C = this.card = new THREE.Group(); this.cardTex = canvasTex(344, 216); this.cardBack = canvasTex(64, 40);
+    const C = this.card = new THREE.Group(); this.cardTex = canvasTex(688, 432); this.cardBack = canvasTex(64, 40);
     const cf = new THREE.Mesh(new THREE.PlaneGeometry(.86, .54), new THREE.MeshStandardMaterial({ map: this.cardTex, roughness: .35, metalness: .15, transparent: true, alphaTest: .5 }));
     const cb = new THREE.Mesh(new THREE.PlaneGeometry(.86, .54), new THREE.MeshStandardMaterial({ map: this.cardBack, roughness: .5, transparent: true, alphaTest: .5 })); cb.rotation.y = Math.PI; cb.position.z = -.006;
     C.add(cf, cb); T.add(C);
     // --- phone ---
-    const P = this.phone = new THREE.Group(); this.phTex = canvasTex(220, 460);
+    const P = this.phone = new THREE.Group(); this.phTex = canvasTex(440, 920);
     this.phBody = new THREE.Mesh(new RoundedBoxGeometry(.5, 1.02, .055, 4, .075), new THREE.MeshStandardMaterial({ color: 0x1b1c20, roughness: .3, metalness: .7 }));
     const ps = new THREE.Mesh(new THREE.PlaneGeometry(.46, .96), new THREE.MeshBasicMaterial({ map: this.phTex, transparent: true, alphaTest: .5, toneMapped: false })); ps.position.z = .029;
     P.add(this.phBody, ps); T.add(P);
-    this.off = { p: new THREE.Vector3(1.9, 1.3, 1.2), r: new THREE.Euler(.3, -.6, .7) };
-    this.away = { p: new THREE.Vector3(-2.2, 1.2, 1.1), r: new THREE.Euler(.2, .5, -.8) };
-    this.hover = { p: new THREE.Vector3(.36, .56, .36), r: new THREE.Euler(.1, -.25, -.42) };
+    this.off = { p: new THREE.Vector3(3.4, 1.9, 1.2), r: new THREE.Euler(.3, -.6, .7) };
+    this.away = { p: new THREE.Vector3(3.6, -.9, 1.1), r: new THREE.Euler(.2, .5, -.8) };
+    this.hover = { p: new THREE.Vector3(.5, -.02, .42), r: new THREE.Euler(.1, -.25, -.42) };
     this.rest = { p: new THREE.Vector3(1.05, .15, .45), r: new THREE.Euler(.1, -.5, -.6) };
-    this.hoverPh = { p: new THREE.Vector3(.4, .36, .4), r: new THREE.Euler(.15, -.3, -.3) };
+    this.hoverPh = { p: new THREE.Vector3(.44, -.06, .42), r: new THREE.Euler(.15, -.3, -.3) };
     this.redFlash = new THREE.PointLight(0xff3030, 0, 3); this.redFlash.position.set(0, .3, .8); S.add(this.redFlash);
-    // tapping the 3D keypad (the green ✓ confirms the amount)
-    const ray = new THREE.Raycaster(), v2 = new THREE.Vector2();
-    cv.addEventListener('pointerdown', e => { const r = cv.getBoundingClientRect(); v2.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(v2, this.cam);
-      const h = ray.intersectObjects(this.keys, false)[0]; if (!h) return; const i = h.object.userData.i; this.press(i); this.onKey?.(i); });
+    this.cardTex.image.getContext('2d').scale(2, 2); this.phTex.image.getContext('2d').scale(2, 2);
+    // tapping the confirm button on the terminal's own display
+    const ray = new THREE.Raycaster(), v2 = new THREE.Vector2(), at = e => { const r = cv.getBoundingClientRect(); v2.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(v2, this.cam); const h = ray.intersectObject(this.scr, false)[0]; return this.ph === 'amt' && !!h && h.uv.y < .3; };
+    cv.addEventListener('pointerdown', e => { if (at(e)) this.onKey?.(11); }); cv.addEventListener('pointermove', e => { cv.style.cursor = at(e) ? 'pointer' : ''; });
     this.reset();
   }
-  press(i){ const k = this.keys[i]; if (k) k.userData.p = .16; }
+  press(i){ if (i < 12) this.kp[i] = .22; }
   reset(){ for (const o of [this.card, this.phone]){ o.position.copy(this.off.p); o.rotation.copy(this.off.r); o.visible = false; } this.paper.visible = false; }
   set(ph, price, pay, ex = {}){
-    const fresh = pay !== this.pay;
-    if (fresh){ this.pay = pay; this.drawCard(); this.reset(); this.phKey = ''; }
+    if (pay !== this.pay){ this.pay = pay; this.drawCard(); this.reset(); this.phKey = ''; }
     this.ex = ex;
-    if (ph !== this.ph){ this.ph = ph; this.phT = 0; if (ph === 'ok'){ this.flash.intensity = 3; this.paper.visible = true; this.paper.scale.y = .01; } if (ph === 'dec' || ph === 'err') this.redFlash.intensity = ph === 'dec' ? 5 : 2.5; }
+    if (ph !== this.ph){ this.prev = this.ph; this.ph = ph; this.phT = 0; if (ph === 'ok'){ this.flash.intensity = 4; this.paper.visible = true; this.paper.scale.y = .01; } if (ph === 'dec' || ph === 'err') this.redFlash.intensity = ph === 'dec' ? 6 : 3; }
     this.price = price; this.isPh = pay?.kind === 'phone';
     this.card.visible = !this.isPh; this.phone.visible = this.isPh;
   }
-  start(){ if (this.on) return; this.on = true; this.last = performance.now(); const loop = now => { if (!this.on) return; this.raf = requestAnimationFrame(loop); this.frame(Math.min(.05, (now - this.last) / 1000)); this.last = now; }; this.raf = requestAnimationFrame(loop); }
+  start(){ if (this.on) return; this.on = true; this.ent = -2.6; this.vel = 0; this.last = performance.now(); const loop = now => { if (!this.on) return; this.raf = requestAnimationFrame(loop); this.frame(Math.min(.05, (now - this.last) / 1000)); this.last = now; }; this.raf = requestAnimationFrame(loop); }
   stop(){ this.on = false; cancelAnimationFrame(this.raf); }
   resize(){ const w = this.host.clientWidth, h = this.host.clientHeight; if (!w || !h) return false;
     if (w !== this._w || h !== this._h){ this._w = w; this._h = h; this.r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); this.r.setSize(w, h, false); this.cam.aspect = w / h;
-      this.cam.fov = w / h < .9 ? 38 : 30; this.cam.updateProjectionMatrix(); } return true; }
+      this.cam.fov = w / h < .8 ? 36 : 30; this.cam.updateProjectionMatrix(); } return true; }
   frame(dt){
     if (!this.resize()) return;
     this.t += dt; this.phT += dt; const ph = this.ph, t = this.t;
-    // terminal idle sway, little hop when approved
-    const hop = ph === 'ok' ? Math.max(0, Math.sin(Math.min(1, this.phT * 3) * Math.PI)) * .06 : 0;
-    const shake = (ph === 'dec' ? 1 : ph === 'err' ? .5 : 0) * Math.max(0, .5 - this.phT) * 2;
-    this.term.rotation.y = .22 + Math.sin(t * .6) * .06; this.term.position.y = hop; this.term.position.x = shake * Math.sin(t * 70) * .03;
-    this.flash.intensity *= Math.exp(-dt * 2.5); this.redFlash.intensity *= Math.exp(-dt * 2);
+    // it springs up from below, sways a little, hops when approved and shakes its head when declined
+    this.vel += (-this.ent * 95 - this.vel * 13) * dt; this.ent += this.vel * dt;
+    const hop = ph === 'ok' ? Math.max(0, Math.sin(Math.min(1, this.phT * 2.6) * Math.PI)) * .09 : 0, no = (ph === 'dec' ? 1 : ph === 'err' ? .5 : 0) * Math.max(0, 1 - this.phT / .7);
+    this.term.rotation.y = .2 + Math.sin(t * .7) * .05 + no * Math.sin(this.phT * 26) * .22; this.term.rotation.x = -.24 - this.ent * .25 - hop; this.term.rotation.z = Math.sin(t * .5) * .012; this.term.position.y = this.ent + hop;
+    this.shadow.material.opacity = Math.max(0, 1 + this.ent * .5);
+    this.flash.intensity *= Math.exp(-dt * 2); this.redFlash.intensity *= Math.exp(-dt * 2);
     // camera creeps in while the bank thinks about it
-    const cz = ph === 'proc' || ph === 'pin' ? 3.15 : 3.7; this.cam.position.z += (cz - this.cam.position.z) * damp(1.5, dt); this.cam.lookAt(.1, .2, 0);
-    // keypad: pressed keys dip; the ✓ pulses while the amount waits for confirmation
-    for (const k of this.keys){ const u = k.userData; u.p = Math.max(0, u.p - dt); k.position.z = u.z - (u.p > 0 ? .018 : 0);
-      if (u.i === 11){ k.material.emissive = k.material.emissive || new THREE.Color(); k.material.emissive.setHex(0x3cff8a); k.material.emissiveIntensity = ph === 'amt' ? .35 + .35 * Math.sin(t * 6) : u.p > 0 ? .6 : 0; }
-      else if (u.p > 0){ k.material.emissive.setHex(0x7fd8f5); k.material.emissiveIntensity = .5; } else k.material.emissiveIntensity = 0; }
+    const cz = ph === 'proc' || ph === 'pin' ? 3.6 : 4.1; this.cam.position.z += (cz - this.cam.position.z) * damp(1.6, dt); this.cam.lookAt(this.look);
+    for (let i = 0; i < 12; i++) this.kp[i] = Math.max(0, this.kp[i] - dt);
     // LEDs
     const lit = ph === 'ok' ? 4 : ph === 'proc' || ph === 'pin' ? 4 : ph === 'read' ? Math.min(4, 1 + (this.phT / .16 | 0)) : ph === 'dec' || ph === 'err' ? 4 : 0;
     const red = ph === 'dec' || ph === 'err', blink = ph === 'proc' ? ((t * 4 | 0) % 4) : -1;
-    this.leds.forEach((l, i) => { const on = i < lit && (blink < 0 || i <= blink); l.material.emissive.setHex(red ? 0xff3030 : 0x3cff8a); l.material.emissiveIntensity = on ? 2.2 : 0; l.material.color.setHex(on ? (red ? 0xff3030 : 0x3cff8a) : 0x2c2f36); });
+    this.leds.forEach((l, i) => { const on = i < lit && (blink < 0 || i <= blink); l.material.emissive.setHex(red ? 0xff5a44 : 0x76e2a6); l.material.emissiveIntensity = on ? 2.2 : 0; l.material.color.setHex(on ? (red ? 0xff5a44 : 0x76e2a6) : 0x24302c); });
     // payment object pose
     const o = this.isPh ? this.phone : this.card, hv = this.isPh ? this.hoverPh : this.hover;
     const tgt = ph === 'tap' || ph === 'read' ? hv : ph === 'pin' || ph === 'err' ? this.rest : ph === 'proc' || ph === 'ok' || ph === 'dec' ? this.away : this.off;
@@ -114,40 +103,35 @@ export class Term3D {
     if (ph === 'read'){ o.position.x += Math.sin(t * 9) * .004; o.position.z += Math.sin(t * 7) * .006; }
     o.rotation.x += (tgt.r.x - o.rotation.x) * k; o.rotation.y += (tgt.r.y - o.rotation.y) * k; o.rotation.z += (tgt.r.z - o.rotation.z) * k;
     // receipt slides out after approval
-    if (this.paper.visible){ const s = Math.min(1, Math.max(0, (this.phT - .5) / 1.2)); this.paper.scale.y = .01 + s; this.paper.position.y = .76 + s * .15; this.paper.position.z = -.01 - s * .03; }
+    if (this.paper.visible){ const s = Math.min(1, Math.max(0, (this.phT - .5) / 1.2)); this.paper.scale.y = .01 + Math.floor(s * 14) / 14; }
     this.drawScreen(); if (this.isPh) this.drawPhone();
     this.r.render(this.scene, this.cam);
   }
   drawScreen(){
-    const c = this.scrTex.image.getContext('2d'), W = 352, H = 270, ph = this.ph, p = this.phT;
-    const g = c.createLinearGradient(0, 0, 0, H); if (ph === 'ok'){ g.addColorStop(0, '#13602f'); g.addColorStop(1, '#0a3018'); } else { g.addColorStop(0, '#103044'); g.addColorStop(1, '#071620'); }
-    c.fillStyle = g; c.fillRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle';
-    const amt = (y, s = 46) => { c.fillStyle = '#fff'; c.font = `800 ${s}px ui-monospace,Menlo,monospace`; c.fillText(fmt(this.price), W / 2, y); };
-    const txt = (s, y, col = '#7fd8f5', f = 22) => { c.fillStyle = col; c.font = `700 ${f}px Arial`; c.fillText(s, W / 2, y); };
-    const wal = this.pay?.kind === 'phone' ? (this.pay.os === 'ios' ? 'Apple Pay' : 'Google Pay') : null;
-    if (!ph){ c.fillStyle = '#5fb8ff'; c.font = '800 40px Arial'; c.fillText('HOŤÁK PAY', W / 2, 110); txt('Terminál připraven', 165, '#7fd8f5', 20); txt('Visa · Mastercard · Apple Pay · Google Pay', 200, '#5d8aa3', 14); }
-    else if (ph === 'amt'){ amt(80); txt('Potvrďte částku', 150, '#7fd8f5', 24);
-      c.fillStyle = `rgba(60,220,116,${.55 + .45 * Math.sin(p * 6)})`; rr(c, W / 2 - 60, 180, 120, 44, 10); c.fill(); c.fillStyle = '#06210f'; c.font = '900 28px Arial'; c.fillText('✓ OK', W / 2, 203); }
-    else if (ph === 'err'){ c.fillStyle = 'rgba(160,20,20,.55)'; c.fillRect(0, 0, W, H); c.fillStyle = '#ff6b6b'; c.font = '900 64px Arial'; c.fillText('!', W / 2, 80); txt('CHYBA ČTENÍ', 150, '#ffb0b0', 28); txt('Přiložte znovu', 195, '#ffd0d0', 20); }
-    else if (ph === 'dec'){ c.fillStyle = '#5a0b0b'; c.fillRect(0, 0, W, H); c.save(); c.translate(W / 2, 82); c.strokeStyle = '#ff4a4a'; c.lineWidth = 10; c.lineCap = 'round'; c.beginPath(); c.arc(0, 0, 40, 0, 7); c.stroke(); c.beginPath(); c.moveTo(-16, -16); c.lineTo(16, 16); c.moveTo(16, -16); c.lineTo(-16, 16); c.stroke(); c.restore();
-      txt('ZAMÍTNUTO', 160, '#ff7070', 34); txt(this.ex?.sub || 'Transakce zamítnuta', 205, '#ffc0c0', 17); }
-    else if (ph === 'pin'){ amt(60, 36); txt('Zadejte PIN', 118, '#7fd8f5', 24); const n = this.ex?.pin || 0;
-      for (let i = 0; i < 4; i++){ const x = W / 2 - 75 + i * 50; c.strokeStyle = '#7fd8f5'; c.lineWidth = 3; rr(c, x - 18, 150, 36, 44, 8); c.stroke(); if (i < n){ c.fillStyle = '#fff'; c.beginPath(); c.arc(x, 172, 9, 0, 7); c.fill(); } }
-      txt('Zákazník zadává PIN…', 230, '#5d8aa3', 15); }
-    else if (ph === 'tap'){
-      amt(70); c.strokeStyle = '#7fd8f5'; c.lineWidth = 6; c.lineCap = 'round';
-      for (let i = 0; i < 3; i++){ const a = (Math.sin(p * 5 - i * .9) + 1) / 2; c.globalAlpha = .25 + a * .75; c.beginPath(); c.arc(W / 2 - 30, 145, 16 + i * 16, -.75, .75); c.stroke(); }
-      c.globalAlpha = 1; txt('Přiložte kartu', 210); txt('nebo mobil', 240, '#5d8aa3', 16); }
-    else if (ph === 'read'){ amt(70); txt(this.isPh ? 'Čtení telefonu…' : 'Čtení karty…', 140);
-      c.fillStyle = 'rgba(127,216,245,.2)'; rr(c, 66, 180, 220, 12, 6); c.fill(); c.fillStyle = '#7fd8f5'; rr(c, 66, 180, Math.max(12, 220 * Math.min(1, p / .6)), 12, 6); c.fill(); }
-    else if (ph === 'proc'){ c.lineWidth = 9; c.strokeStyle = 'rgba(127,216,245,.2)'; c.beginPath(); c.arc(W / 2, 100, 40, 0, 7); c.stroke();
-      c.strokeStyle = '#7fd8f5'; c.lineCap = 'round'; c.beginPath(); c.arc(W / 2, 100, 40, p * 7, p * 7 + 1.8); c.stroke();
-      txt(this.ex?.sub || 'Zpracování…', 180); txt(wal ? wal + ' · ' + this.pay.net : 'Nevyjímejte kartu', 215, '#5d8aa3', 16); }
-    else if (ph === 'ok'){ const s = Math.min(1, p / .3), pop = s < 1 ? s * 1.15 : 1 + Math.max(0, .15 - (p - .3)) ;
-      c.save(); c.translate(W / 2, 90); c.scale(pop, pop); c.fillStyle = '#3cdc74'; c.beginPath(); c.arc(0, 0, 46, 0, 7); c.fill();
-      c.strokeStyle = '#06210f'; c.lineWidth = 10; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(-20, 2); c.lineTo(-5, 18); c.lineTo(22, -14); c.stroke(); c.restore();
-      if (p < 1){ c.strokeStyle = `rgba(92,240,138,${1 - p})`; c.lineWidth = 4; c.beginPath(); c.arc(W / 2, 90, 46 + p * 80, 0, 7); c.stroke(); }
-      txt('SCHVÁLENO', 175, '#5cf08a', 32); txt(fmt(this.price), 218, '#bff5cf', 22); }
+    const c = this.scrTex.image.getContext('2d'), W = SW, H = SH, ph = this.ph, p = this.phT, X = W / 2, AC = '#ffb067', OK = '#76e2a6', NO = '#ff7a62', TX = '#f6efe0', SO = '#a9bdb2', F = 'Inter,system-ui,Arial';
+    const out = k => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3, back = k => { k = Math.min(1, Math.max(0, k)) - 1; return 1 + 2.4 * k ** 3 + 1.4 * k ** 2; };
+    c.globalAlpha = 1; c.fillStyle = '#10211c'; c.fillRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineCap = c.lineJoin = 'round';
+    const T = (s, y, f, col = TX, w = 700) => { c.fillStyle = col; let z = f; c.font = `${w} ${z}px ${F}`; while (c.measureText(s).width > W - 50 && z > 14){ z -= 2; c.font = `${w} ${z}px ${F}`; } c.fillText(s, X, y); };
+    const line = pts => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); }, wal = this.isPh ? (this.pay?.os === 'ios' ? 'Apple Pay' : 'Google Pay') : null;
+    // a full-screen wash grows from the middle for the two results
+    const wash = (bg, ink, draw, title, sub) => { const k = out(p / .45); c.fillStyle = bg; c.beginPath(); c.arc(X, 300, 20 + k * 720, 0, 7); c.fill(); const s = Math.max(.01, back((p - .12) / .42)); c.save(); c.translate(X, 300); c.scale(s, s); c.fillStyle = ink; c.beginPath(); c.arc(0, 0, 92, 0, 7); c.fill(); c.strokeStyle = bg; c.lineWidth = 18; draw(out((p - .32) / .3)); c.restore(); c.globalAlpha = out((p - .25) / .3); T(title, 470, 50, ink, 800); T(sub, 530, 30, ink, 600); c.globalAlpha = 1; };
+    if (ph === 'ok') wash(OK, '#0d2a1f', k => { if (k <= 0) return; const a = Math.min(1, k * 2.6), b = Math.max(0, (k - .38) / .62); c.beginPath(); c.moveTo(-40, 4); c.lineTo(-40 + 28 * a, 4 + 30 * a); if (b) c.lineTo(-12 + 54 * b, 34 - 64 * b); c.stroke(); }, 'Schváleno', fmt(this.price));
+    else if (ph === 'dec') wash('#d8472f', '#fff3ea', () => { line([[-30, -30], [30, 30]]); line([[30, -30], [-30, 30]]); }, 'Zamítnuto', this.ex?.sub || 'Transakce zamítnuta');
+    else {
+      T('Celkem', 84, 28, SO, 600); T(fmt(this.price), 146, 74, TX, 800); c.fillStyle = '#29443c'; c.fillRect(44, 206, W - 88, 3);
+      if (!ph) T('Připraveno', 400, 34, SO);
+      else if (ph === 'amt'){ T('Souhlasí částka?', 330, 36); const a = (Math.sin(p * 5) + 1) / 2; c.strokeStyle = AC; c.lineWidth = 7; const y = 408 + a * 14; line([[X, y], [X, y + 60]]); line([[X - 24, y + 38], [X, y + 62], [X + 24, y + 38]]);
+        c.fillStyle = AC; rr(c, 36 - a * 4, 574 - a * 3, W - 72 + a * 8, 124 + a * 6, 34); c.fill(); T('Potvrdit', 638, 44, '#2b1604', 800); }
+      else if (ph === 'tap' || ph === 'read'){ const on = ph === 'read', k = Math.min(1, p / .6); c.lineWidth = 16;
+        for (let i = 0; i < 4; i++){ const a = on ? 1 : .22 + .78 * Math.max(0, Math.sin(p * 4.4 - i * .8)); c.globalAlpha = a; c.strokeStyle = on ? OK : AC; c.beginPath(); c.arc(X - 76, 400, 34 + i * 42, -.72, .72); c.stroke(); } c.globalAlpha = 1;
+        T(on ? 'Čtu…' : wal ? 'Přilož mobil' : 'Přilož kartu', 610, 42, TX, 750); if (on){ c.fillStyle = '#29443c'; rr(c, 70, 660, W - 140, 14, 7); c.fill(); c.fillStyle = OK; rr(c, 70, 660, 14 + (W - 154) * k, 14, 7); c.fill(); } else T(wal || 'nebo mobil', 662, 28, SO, 600); }
+      else if (ph === 'err'){ const s = back(p / .35); c.save(); c.translate(X, 380); c.scale(s, s); c.fillStyle = NO; c.beginPath(); c.arc(0, 0, 80, 0, 7); c.fill(); c.strokeStyle = '#10211c'; c.lineWidth = 18; line([[0, -36], [0, 10]]); line([[0, 40], [0, 40.1]]); c.restore(); T('Nepřečteno', 530, 42, TX, 750); T('Přilož kartu znovu', 584, 28, SO, 600); }
+      else if (ph === 'pin'){ const n = this.ex?.pin || 0; T('Zadej PIN', 250, 30, SO, 600);
+        for (let i = 0; i < 4; i++){ c.beginPath(); c.arc(X - 72 + i * 48, 304, i < n ? 14 : 11, 0, 7); if (i < n){ c.fillStyle = AC; c.fill(); } else { c.strokeStyle = '#4a6b61'; c.lineWidth = 4; c.stroke(); } }
+        for (let i = 0; i < 12; i++){ const x = 78 + (i % 3) * 132, y = 398 + (i / 3 | 0) * 92, d = this.kp[i] / .22; c.fillStyle = d > 0 ? AC : i === 11 ? '#2f7d5a' : i === 9 ? '#6b352c' : '#1f3831'; const g = d * 6; rr(c, x - 56 + g, y - 38 + g, 112 - g * 2, 76 - g * 2, 22); c.fill(); const col = d > 0 ? '#2b1604' : TX;
+          if (i === 9 || i === 11){ c.strokeStyle = col; c.lineWidth = 6; if (i === 9){ line([[x - 11, y - 11], [x + 11, y + 11]]); line([[x + 11, y - 11], [x - 11, y + 11]]); } else line([[x - 16, y], [x - 5, y + 12], [x + 17, y - 12]]); } else { c.fillStyle = col; c.font = `700 38px ${F}`; c.fillText(i === 10 ? '0' : i + 1, x, y + 2); } } }
+      else if (ph === 'proc'){ for (let i = 0; i < 12; i++){ const a = i / 12 * Math.PI * 2, k = ((i / 12 - p * 1.1) % 1 + 1) % 1; c.globalAlpha = .15 + .85 * k * k; c.fillStyle = AC; c.beginPath(); c.arc(X + Math.cos(a) * 82, 400 + Math.sin(a) * 82, 8 + k * 7, 0, 7); c.fill(); } c.globalAlpha = 1; T(this.ex?.sub || 'Zpracování…', 580, 38, TX, 750); T(wal ? wal + ' · ' + this.pay.net : this.pay?.net || '', 634, 28, SO, 600); }
+    }
     this.scrTex.needsUpdate = true;
   }
   drawCard(){
@@ -163,7 +147,7 @@ export class Term3D {
     c.font = '600 12px Arial'; c.globalAlpha = .8; c.fillText('12/29', 22, 192); c.globalAlpha = 1;
     drawNet(c, p.net, W - 18, H - 18, 26); c.restore(); this.cardTex.needsUpdate = true;
     const b = this.cardBack.image.getContext('2d'); b.clearRect(0, 0, 64, 40); rr(b, 0, 0, 64, 40, 4); b.fillStyle = p.b; b.fill(); b.fillStyle = '#111'; b.fillRect(0, 7, 64, 7); this.cardBack.needsUpdate = true;
-    this.phBody.material.color.setHex(p.os === 'android' ? 0x2a3138 : 0x1b1c20);
+    this.phBody.material.color.setHex(p.os === 'android' ? 0x8fa39a : 0xc9cdd0);
   }
   drawPhone(){
     const key = this.ph + (this.ph === 'read' || this.ph === 'tap' || this.ph === 'amt' ? '|' + (this.phT * 12 | 0) : '');
