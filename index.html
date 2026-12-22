@@ -8,38 +8,39 @@
 <meta name="claude:search" content="A 3D cooking and story game set at a churros stall on a snowy Christmas market square at dusk. You fry churros, poffertjes and apple fritters, coat them in sugar, add dips and serve multilingual customers with subtitles, chat with them or scold rude ones. Warm string lights, a big Christmas tree and old town facades; story mode plus a sandbox.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=10.25.1">
+<link rel="stylesheet" href="css/style.css?v=10.26">
 <script type="importmap">
 {
  "imports": {
   "three": "./lib/three.module.js",
   "three/addons/": "./lib/addons/",
-  "./js/ai.js": "./js/ai.js?v=10.25.1",
-  "./js/audio.js": "./js/audio.js?v=10.25.1",
-  "./js/auth.js": "./js/auth.js?v=10.25.1",
-  "./js/characters.js": "./js/characters.js?v=10.25.1",
-  "./js/dad.js": "./js/dad.js?v=10.25.1",
-  "./js/dialogue.js": "./js/dialogue.js?v=10.25.1",
-  "./js/equipment.js": "./js/equipment.js?v=10.25.1",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=10.25.1",
-  "./js/game.js": "./js/game.js?v=10.25.1",
-  "./js/models.js": "./js/models.js?v=10.25.1",
-  "./js/sculpt.js": "./js/sculpt.js?v=10.25.1",
-  "./js/hairstyles.js": "./js/hairstyles.js?v=10.25.1",
-  "./js/term3d.js": "./js/term3d.js?v=10.25.1",
-  "./js/hlasky.js": "./js/hlasky.js?v=10.25.1",
-  "./js/gfx.js": "./js/gfx.js?v=10.25.1",
-  "./js/main.js": "./js/main.js?v=10.25.1",
-  "./js/player.js": "./js/player.js?v=10.25.1",
-  "./js/rares.js": "./js/rares.js?v=10.25.1",
-  "./js/sky.js": "./js/sky.js?v=10.25.1",
-  "./js/stall.js": "./js/stall.js?v=10.25.1",
-  "./js/story.js": "./js/story.js?v=10.25.1",
-  "./js/tables.js": "./js/tables.js?v=10.25.1",
-  "./js/textures.js": "./js/textures.js?v=10.25.1",
-  "./js/ui.js": "./js/ui.js?v=10.25.1",
-  "./js/world.js": "./js/world.js?v=10.25.1",
-  "./js/world2.js": "./js/world2.js?v=10.25.1"
+  "./js/ai.js": "./js/ai.js?v=10.26",
+  "./js/audio.js": "./js/audio.js?v=10.26",
+  "./js/auth.js": "./js/auth.js?v=10.26",
+  "./js/characters.js": "./js/characters.js?v=10.26",
+  "./js/dad.js": "./js/dad.js?v=10.26",
+  "./js/dialogue.js": "./js/dialogue.js?v=10.26",
+  "./js/equipment.js": "./js/equipment.js?v=10.26",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=10.26",
+  "./js/game.js": "./js/game.js?v=10.26",
+  "./js/models.js": "./js/models.js?v=10.26",
+  "./js/sculpt.js": "./js/sculpt.js?v=10.26",
+  "./js/hairstyles.js": "./js/hairstyles.js?v=10.26",
+  "./js/term3d.js": "./js/term3d.js?v=10.26",
+  "./js/hlasky.js": "./js/hlasky.js?v=10.26",
+  "./js/gfx.js": "./js/gfx.js?v=10.26",
+  "./js/main.js": "./js/main.js?v=10.26",
+  "./js/player.js": "./js/player.js?v=10.26",
+  "./js/rares.js": "./js/rares.js?v=10.26",
+  "./js/sky.js": "./js/sky.js?v=10.26",
+  "./js/stall.js": "./js/stall.js?v=10.26",
+  "./js/story.js": "./js/story.js?v=10.26",
+  "./js/tables.js": "./js/tables.js?v=10.26",
+  "./js/textures.js": "./js/textures.js?v=10.26",
+  "./js/till.js": "./js/till.js?v=10.26",
+  "./js/ui.js": "./js/ui.js?v=10.26",
+  "./js/world.js": "./js/world.js?v=10.26",
+  "./js/world2.js": "./js/world2.js?v=10.26"
  }
 }
 </script>
@@ -108,6 +109,7 @@
   <symbol id="i-register" viewBox="0 0 24 24"><rect x="3.5" y="13" width="17" height="7.5" rx="1.4"/><path d="M6 13l1.2-5.5h9.6L18 13"/><rect x="8.5" y="3.5" width="7" height="4" rx=".8"/><path d="M9 16.8h6"/></symbol>
   <symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.8 3.3-5.5 3.8-9.8 2.6 1.6 3.5 3.9 3.4 6 1-.6 1.8-1.8 2-3.2 2.2 2.1 3.8 4.4 3.8 7 0 3.6-2.6 6.2-6.5 6.2z"/></symbol>
   <symbol id="i-cone" viewBox="0 0 24 24"><path d="M6 9.5h12L12 21.5z"/><path d="M6.3 9.5a5.7 5.7 0 0 1 11.4 0"/></symbol>
+  <symbol id="i-erase" viewBox="0 0 24 24"><path d="M8.5 5.5h10.5a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H8.5L3 12z"/><path d="M11.5 9.5l5 5M16.5 9.5l-5 5"/></symbol>
   <symbol id="i-insta" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".5" fill="currentColor"/></symbol>
  </defs>
 </svg>
@@ -160,7 +162,7 @@
     <button class="mm-item" id="btnLog"><svg class="ic"><use href="#i-doc"/></svg><span class="mm-txt"><b>Co je nového</b><small>Seznam změn ve hře</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
     </nav>
     <footer class="mm-foot"><div id="menuUser" class="mm-user"></div><button class="mm-link" id="btnLogout" title="Odhlásit"><svg class="ic"><use href="#i-logout"/></svg><span>Odhlásit</span></button></footer>
-    <div class="mm-ver">v<b>10.25.1</b> · Hoťák &amp; Dawid Kazimierski</div>
+    <div class="mm-ver">v<b>10.26</b> · Hoťák &amp; Dawid Kazimierski</div>
   </aside>
 </div>
 
@@ -213,46 +215,35 @@
   <div id="keysHelp"><kbd>WASD</kbd> chůze · <kbd>myš</kbd> rozhlížení · <kbd>E</kbd> použít · <kbd>H</kbd> nápověda</div>
 </div>
 <div id="pos" class="hidden"><div class="pos-box">
-  <header class="pos-head"><div class="pos-brand"><i>🥨</i><b>U Hoťáka</b><span>pokladna</span></div>
-    <ol class="pos-steps" id="posSteps"><li data-s="ring"><i>1</i><span>Markování</span></li><li data-s="pay"><i>2</i><span>Placení</span></li><li data-s="done"><i>3</i><span>Hotovo</span></li></ol>
-    <span id="posClock" class="pos-clock"></span><button id="posClose" title="Zavřít (Esc)"><svg class="ic"><use href="#i-close"/></svg></button></header>
-  <div class="pos-main">
-    <section class="pos-cust">
-      <div class="pos-id"><div id="posAva" class="pos-ava"></div><div class="pos-idt"><div id="posWho" class="pos-who"></div><div class="pos-paid" id="posPaid"></div></div></div>
-      <div class="pos-order"><div class="po-title">Objednávka <span id="posOrdN"></span></div><div id="posItems"></div></div>
-      <div id="posInsta"><div id="posInstaQ">„Máte Instagram?“</div><div class="row"><button id="posGive" class="btn"><svg class="ic"><use href="#i-insta"/></svg>Dát @u_hotaka</button><button id="posNo" class="btn ghost">Odmítnout</button></div></div>
-    </section>
-    <section class="pos-work">
+  <section class="t-main">
+    <header class="t-cust"><div id="posAva" class="pos-ava"></div><div class="t-id"><div id="posWho" class="pos-who"></div><div id="posPaid" class="pos-paid"></div></div><button id="posClose" title="Zavřít (Esc)" aria-label="Zavřít"><svg class="ic"><use href="#i-close"/></svg></button></header>
+    <div id="posItems" class="t-want"></div>
+    <div id="posInsta"><svg class="ic"><use href="#i-insta"/></svg><span id="posInstaQ"></span><button id="posGive" class="t-b"></button><button id="posNo" class="t-b dim">Ne</button></div>
+    <div class="t-stage">
       <div id="posRing"><div id="posPlu" class="plu"></div></div>
       <div id="posCash">
-        <div id="posChange" class="pos-change"><div class="pc-big"><span>Vracíš</span><b id="posGiven"></b></div><div class="pc-big" id="posLeftRow"><span>Zbývá vrátit</span><b id="posLeft"></b></div><div class="pc-bar"><i id="posBar"></i></div></div>
-        <div id="posTrayRow"><div id="posTray"></div></div>
-        <div id="posKeys" class="drawer-ui">
-          <div class="notes"><button data-v="5" class="note n5">5</button><button data-v="10" class="note n10">10</button><button data-v="20" class="note n20">20</button><button data-v="50" class="note n50">50</button></div>
-          <div class="coins"><button data-v="2" class="coin bi">2 €</button><button data-v="1" class="coin bi1">1 €</button><button data-v="0.5" class="coin au">50c</button><button data-v="0.2" class="coin au">20c</button><button data-v="0.1" class="coin au">10c</button><button data-v="0.05" class="coin cu">5c</button></div>
+        <div class="t-eq"><div class="t-got"><div id="posGot"></div><p><span>Dostal jsi</span><b id="posGotV"></b></p></div><p><span>Účet</span><b id="posBillV"></b></p><p class="due"><span id="posDueL">Vrátit</span><b id="posDue"></b></p></div>
+        <div id="posGive2">
+          <div id="posHand" class="t-hand"><div class="t-handt"><span>V ruce</span><b id="posGiven" class="roll"></b><em id="posLeft"></em></div><div id="posTray"></div><div class="t-bar"><i id="posBar"></i></div></div>
+          <div id="posKeys" class="t-drawer"><div class="notes"><button data-v="5" class="note" aria-label="5 €"></button><button data-v="10" class="note" aria-label="10 €"></button><button data-v="20" class="note" aria-label="20 €"></button><button data-v="50" class="note" aria-label="50 €"></button></div><div class="coins"><button data-v="2" class="coin" aria-label="2 €"></button><button data-v="1" class="coin" aria-label="1 €"></button><button data-v="0.5" class="coin" aria-label="50 centů"></button><button data-v="0.2" class="coin" aria-label="20 centů"></button><button data-v="0.1" class="coin" aria-label="10 centů"></button><button data-v="0.05" class="coin" aria-label="5 centů"></button></div></div>
         </div>
+        <div id="posExact"><i data-pay="cash"></i><p><b></b><span></span></p></div>
       </div>
       <div id="posCard"><div class="t3d-wrap" id="t3d"></div></div>
-    </section>
-    <section class="pos-foot">
-      <div class="rcpt"><div class="rcpt-h">U HOŤÁKA · Untermarkt</div><div id="posRcpt"></div><div class="rcpt-t"><span>CELKEM</span><b id="posTotal">0,00 €</b></div></div>
-      <div class="pos-sum" id="posLcd">
-        <div class="lcd-last" id="posLast">PŘIPRAVENO</div>
-        <div class="ps-row ps-total"><span id="posScreenL">CELKEM</span><b id="posScreen">0,00 €</b></div>
-        <div class="ps-row" id="posRecvRow"><span>PŘIJATO</span><b id="posRecv">–</b></div>
-        <div class="ps-row ps-change" id="posDueRow"><span id="posDueL">VRÁTIT</span><b id="posDue">0,00 €</b></div>
-      </div>
-      <div id="posMsg"></div>
-      <div class="pos-act">
-        <button id="posStorno" class="btn ghost" title="Smazat poslední (Backspace)">⌫</button>
-        <button id="posPayCash" class="btn pay-b cash">💶<span>HOTOVĚ</span></button>
-        <button id="posPayCard" class="btn pay-b card">💳<span>KARTOU</span></button>
-        <button id="posClear" class="btn ghost"><svg class="ic"><use href="#i-refresh"/></svg>Vše zpět</button>
-        <button id="posCfm" class="btn primary"><svg class="ic"><use href="#i-check"/></svg>Hotovo</button>
-      </div>
-    </section>
-  </div>
-  <div class="pos-tip" id="posTip"><kbd>1</kbd>–<kbd>9</kbd> zboží · <kbd>⌫</kbd> smazat · <kbd>Enter</kbd> zaplatit / potvrdit · <kbd>Esc</kbd> zavřít</div>
+    </div>
+  </section>
+  <aside class="t-side">
+    <div class="t-paper"><div id="posSheet" class="t-sheet"><h4>U HOŤÁKA</h4><small>Untermarkt, Görlitz</small><div id="posRcpt"></div><div id="posDisc"></div></div></div>
+    <div class="t-printer"><span>Celkem</span><b id="posScreen" class="roll"></b></div>
+    <div id="posMsg"></div>
+    <div class="pos-act">
+      <button id="posStorno" class="t-b dim" title="Smazat poslední (Backspace)" aria-label="Smazat poslední"><svg class="ic"><use href="#i-erase"/></svg></button>
+      <button id="posPayCash" class="t-b pay"><i data-pay="cash"></i><span>Hotově</span></button>
+      <button id="posPayCard" class="t-b pay"><i data-pay="card"></i><span>Kartou</span></button>
+      <button id="posClear" class="t-b dim" title="Vrátit vše do šuplíku" aria-label="Vrátit vše do šuplíku"><svg class="ic"><use href="#i-refresh"/></svg></button>
+      <button id="posCfm" class="t-b"></button>
+    </div>
+  </aside>
 </div></div>
 <div id="indexScr" class="overlay hidden"><div class="panel wide"><header class="ov-head"><h2>Index lidí</h2><button class="icon ghosticon" id="indexX"><svg class="ic"><use href="#i-close"/></svg></button></header><p class="hint" id="indexSum"></p><div id="indexBody"></div><div class="row end"><button class="btn primary" id="indexClose">Zavřít</button></div></div></div>
 <div id="log" class="overlay hidden"><div class="panel wide"><header class="ov-head"><h2>Co je nového</h2><button class="icon ghosticon" id="logX"><svg class="ic"><use href="#i-close"/></svg></button></header><div id="logBody"></div><div class="row end"><button class="btn primary" id="logClose">Zavřít</button></div></div></div>
@@ -298,6 +289,6 @@
 <div id="toast"></div>
 <div id="fps" class="hidden"></div>
 
-<script type="module" src="js/main.js?v=10.25.1"></script>
+<script type="module" src="js/main.js?v=10.26"></script>
 </body>
 </html>
