@@ -2,6 +2,15 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.24 – postavy vymodelované v Blenderu
+- Všechny postavy jsou nově vymodelované v Blenderu: tělo s rukávy, kalhoty s pánví, sukně, hlava s krkem, ušima a nosem i ruce jsou vždy jeden hladký, napojený povrch. Zmizely trubkové rukávy, hranatá ramena a mezery.
+- Bundy mají opravdové prošívané polštáře, svetry záhyby u loktů a pasu, k tomu nové límce, klopy, kapuce s kožíškem, šály s třásněmi, batohy a kabelky.
+- 18 účesů a 8 čepic z Blenderu. Čepice vlasy přitlačí k hlavě a dlouhé vlasy leží na límci a zádech.
+- Fotky obličejů jsou zarovnané podle očí, nosu, pusy a brady (189 obličejů) a plynule přecházejí do barvy kůže. Tři nepovedené výřezy se už nepoužívají.
+- Loga, zipy, kapsy, knoflíky, řetízky, popruhy a zástěry leží přesně na látce. Vzory se ovíjejí kolem těla a rukávů bez rozmazaných švů.
+- Furíci mají plyšové hlavy, uši a ocasy, Femboyové čelenku s oušky, vousy vyrůstají z tváře.
+- Kabáty a sukně se při chůzi pohybují s nohama.
+
 ## v10.23 – tlačítko na vrácení peněz
 - V Nastavení → Účet a uložení je tlačítko „Vrátit peníze ztracené při výpadku (jednou)“. Napíšeš, kolik jsi měl (max. 10 000 €), a částka se vrátí a uloží do cloudu. Každý účet ho může použít jen jednou.
 
