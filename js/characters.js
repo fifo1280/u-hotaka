@@ -6,6 +6,7 @@ import { PH } from './textures.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MODELS } from './models.js';
 import { part, hasPart, warp, clip, clipY, keep, inflate, normals, toGeo, Relief, Tube, onBody, sheet, decal, strap } from './sculpt.js';
+import { cutWarp, shapeOf, isLong, isBig, newStyle, fluffyStyle, seniorStyle, NEW_STYLES } from './hairstyles.js';
 // v10.19: Blender body parts (hands with fingers, mittens, sneakers, winter boots) – [geometry, material name] lists
 const _bp = {}; const BP = name => { if (_bp[name] !== undefined) return _bp[name]; const o = MODELS.body?.getObjectByName(name); if (!o) return null; const out = []; o.traverse(m => { if (m.isMesh) out.push([m.geometry, m.material.name]); }); return (_bp[name] = out.length ? out : null); };
 
@@ -83,7 +84,7 @@ const TOPS = {
   sherpa: ['track', 22, 'none colorblock checker leopard'], cropped: ['puffer', 18, 'none colorblock ombre checker harlequin dots'],
   workjacket: ['bomber', 104, 'none camo buffalo checker'], chore: ['bomber', 14, 'none madras gingham windowpane'],
   hunting: ['bomber', 20, 'buffalo tartan camo checker'], quarterzip: ['hoodie', 21, 'none stripes colorblock raglan breton snowflake'],
-  shacket: ['bomber', 20, 'buffalo tartan madras gingham windowpane houndstooth checker'], snowsuit: ['ski', 18, 'none colorblock stripes zigzag snowflake chevron'],
+  shacket: ['bomber', 20, 'buffalo tartan madras gingham windowpane houndstooth checker'], tee: ['hoodie', 21, 'none stripes breton tiedye'], snowsuit: ['ski', 18, 'none colorblock stripes zigzag snowflake chevron'],
 };
 const BOTTOMS = { jeans: 'none ombre tiedye', cord: 'none', trousers: 'none pinstripe tartan houndstooth windowpane madras checker', joggers: 'none camo colorblock tiedye checker zebra', cargo: 'none camo checker zebra', chinos: 'none', leggings: 'none camo leopard zebra dots waves tiedye', skirt: 'none tartan gingham houndstooth pinstripe dots leopard checker madras harlequin' };
 const HATS = { beanie: 'none stripes breton nordic chevron argyle diagonal houndstooth gingham dots zigzag snowflake checker harlequin xmas', pompom: 'none stripes breton nordic chevron argyle diagonal houndstooth gingham dots zigzag snowflake checker xmas', cap: 'none camo colorblock checker tiedye', bucket: 'none camo tartan leopard checker tiedye', flatcap: 'none tartan houndstooth herringbone madras', ushanka: 'none', santa: 'none', earmuffs: 'none leopard', headband: 'none nordic snowflake zigzag' };
@@ -128,7 +129,7 @@ async function loadFabrics(){
 export async function loadFaces(){
   loadFabrics();
   try {
-    const [data, img] = await Promise.all([fetch('assets/tex/faces.json?v=4').then(r => r.json()), new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = 'assets/tex/faces.webp?v=3'; })]);
+    const [data, img] = await Promise.all([fetch('assets/tex/faces.json?v=5').then(r => r.json()), new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = 'assets/tex/faces.webp?v=4'; })]);
     const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; FACE.tex = t; FACE.data = data; FROWS = Math.round(img.height / 160);
     FACE.mat = new THREE.MeshStandardMaterial({ map: t, transparent: true, vertexColors: true, depthWrite: false, roughness: .72, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   } catch (e){ console.warn('faces unavailable', e); }
@@ -146,10 +147,11 @@ function facePx(l, x, y){
   const jaw = 1 - .4 * ss(1.645, 1.575, y);
   return [px + Math.sign(x) * (ax < h ? ax * s : ed / 2 + (ax - h) / .037 * ed2 * jaw), py + x * s * tilt];
 }
+const FRINGED = new Set([83, 45, 46, 47, 66, 69, 80]);   // photos with hair over the brows: they fade out below it
 function faceGeo(k, S){
   const c = k % FCOLS, r = Math.floor(k / FCOLS), N = S.p.length / 3, al = new Float32Array(N), l = FACE.data[k].l || [64.9, 70.5, 36.9, 0, 64.9, 97.4, 65, 109.9, 64.9, 135.3, 23.8, 105.8];
   for (let i = 0; i < N; i++){ const x = Math.abs(S.p[i * 3]), y = S.p[i * 3 + 1], nz = S.n[i * 3 + 2]; if (S.p[i * 3 + 2] < .02) continue;
-    const [, py] = facePx(l, S.p[i * 3], y); al[i] = ss(.3, .72, nz + .1 * ss(1.64, 1.6, y)) * ss(1.541, 1.556, y) * ss(0, .019, .051 + .018 * ss(1.56, 1.63, y) - x) * (k === 83 ? ss(-15, -7, py - l[1]) : ss(-23, -14, py - l[1])); }
+    const [, py] = facePx(l, S.p[i * 3], y); al[i] = ss(.3, .72, nz + .1 * ss(1.64, 1.6, y)) * ss(1.541, 1.556, y) * ss(0, .019, .051 + .018 * ss(1.56, 1.63, y) - x) * (FRINGED.has(k) ? ss(-15, -7, py - l[1]) : ss(-23, -14, py - l[1])); }
   const K = keep(S, (a, b, d) => al[a] > .01 || al[b] > .01 || al[d] > .01), m = new Map(); for (let i = 0; i < N; i++) m.set(S.s[i], Math.max(al[i], m.get(S.s[i]) || 0));
   const n = K.p.length / 3, uv = new Float32Array(n * 2), col = new Float32Array(n * 4).fill(1), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), p = K.p.slice();
   for (let i = 0; i < n; i++){ const q = facePx(l, K.p[i * 3], K.p[i * 3 + 1]), u = clamp01(q[0] / 128), v = clamp01(q[1] / 160); uv[i * 2] = (c + Math.min(.995, Math.max(.005, u))) / FCOLS; uv[i * 2 + 1] = 1 - (r + Math.min(.995, Math.max(.005, v))) / FROWS; col[i * 4 + 3] = m.get(K.s[i]);
@@ -159,15 +161,17 @@ function faceGeo(k, S){
   return g;
 }
 // give a random look the identity (face, skin, hair, jacket colour) of a real photographed person
-// faces that belong to one specific person only (Bryce 91, Ace 92, Ben 93, Calin 94, Hoťák 83, táta 0) – never on random people
-const RESERVED = new Set([0, 83, 91, 92, 93, 94, 55, 87, 98]);   // 55, 87, 98: unusable crops
+// faces that belong to one specific person only (Bryce 91, Ace 92, Ben 93, Calin 94, Theo 189, Hoťák 83, táta 0) – never on random people
+const RESERVED = new Set([0, 83, 91, 92, 93, 94, 189, 55, 87, 98]);   // 55, 87, 98: unusable crops
+const naturalHair = h => { const q = new THREE.Color(h).getHSL({}, THREE.SRGBColorSpace); return q.l < .6 && (q.s < .06 ? q.l < .3 : q.h < .135 || q.h > .96); };   // the sampled colour can also be the sky or a wall behind the head
 export function applyPhoto(L, k = null){
   if (!FACE.data) return L;
   const ageOk = f => L.age === 'child' ? f.a === 'c' : L.age === 'teen' ? f.a === 't' : L.age === 'senior' ? f.a === 's' : f.a === 'a';
   let f = k != null ? FACE.data[k] : null;
   if (!f){ const free = FACE.data.filter(x => !RESERVED.has(x.k)); let pool = free.filter(x => !!x.f === L.female && ageOk(x)); if (!pool.length) pool = free.filter(x => !!x.f === L.female && (L.age === 'child' ? x.a === 't' : true)); f = pick(pool); }
   L.photo = f.k; L.skin = f.s; L.beard = null; L.mustache = false; L.glasses = null; L.lipstick = null; L.freckles = false;
-  if (f.h) L.hair.color = f.h; else L.hair.color = pick(['#14100d', '#2a1c13', '#3d2818']);
+  if (f.h && (L.age === 'senior' || k != null || naturalHair(f.h))) L.hair.color = f.h; else if (f.h) L.hair.color = pick(HAIRC); else L.hair.color = pick(['#14100d', '#2a1c13', '#3d2818']);
+  if (['cornrows', 'locs'].includes(shapeOf(L.hair.style)) && lum(L.skin) > .3) L.hair.style = L.female ? 'layered' : 'perm';
   if (f.t) L.hat = { type: 'beanie', color: f.t, color2: shade(f.t, .85), brand: null }; else if (['beanie', 'pompom', 'cap', 'bucket', 'headband', 'ushanka', 'flatcap', 'earmuffs'].includes(L.hat.type)) L.hat = { type: 'none' };
   if (f.c && L.top.type !== 'coat'){ const c = new THREE.Color(f.c); const l = lum(f.c); if (l > .08 && l < .9){ L.top.color = f.c; L.top.color2 = shade(f.c, .75); } }
   return L;
@@ -329,6 +333,7 @@ class Builder {
     const col = new THREE.Color(color), ca = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), p = g.attributes.position;
     for (let i = 0; i < n; i++){
       const j = 1;   // v10.2: no per-vertex colour noise – it showed up as random dots; fabric textures give the variation now
+      if (o.tint){ col.set(color); o.tint(p.getX(i), p.getY(i), p.getZ(i), col); }
       ca[i * 3] = col.r * j; ca[i * 3 + 1] = col.g * j; ca[i * 3 + 2] = col.b * j;
       if (typeof bone === 'number'){ si[i * 4] = bone; sw[i * 4] = 1; }
       else {
@@ -376,16 +381,19 @@ const PANTS = ['#1c2433', '#283548', '#3d4f6a', '#16161a', '#2c2c30', '#4a4038',
   '#5a7aa0', '#8aa4c0', '#2a2a40', '#4a3a5a', '#6a2a2a', '#c8c0b0', '#3a4a3a', '#7a6a4a', '#9a9a9a', '#1a3a4a'];
 const BRANDS = ['tick', 'tick', 'peak', 'peak', 'arktis', 'drip', 'snow', 'gorlitz', 'bars', 'wolf', 'summit', 'nordkapp', 'orbit', 'kraken', 'fjell', 'tatra', 'boreal', 'vertex', 'blauberg', 'streetlab', 'aurora', null, null, null];
 export const HAIR_STYLES = ['short', 'fade', 'curly', 'curtains', 'quiff', 'sidepart', 'buzz', 'long', 'wavy', 'ponytail', 'bun', 'bob', 'afro', 'braids', 'mullet', 'bald'];
+export const HAIR_COUNT = HAIR_STYLES.length + 2 + NEW_STYLES.length;   // + messy and curlymullet
 
 export function randomLook(o = {}){ return applyPhoto(randomLook0(o)); }
 export function baseLook(o = {}){ return randomLook0(o); }
 function randomLook0(o = {}){
-  const age = o.age ?? pick(['child', 'teen', 'teen', 'adult', 'adult', 'adult', 'adult', 'senior', 'senior']);
+  if (o.age == null && o.young == null && chance(.2)) o = { ...o, young: 10 + Math.floor(Math.random() * 6) };   // v10.25: kids and teenagers of 10–15
+  const age = o.young != null ? 'teen' : o.age ?? pick(['child', 'teen', 'adult', 'adult', 'adult', 'adult', 'senior', 'senior']);
   const female = o.female ?? chance(.5);
-  let style = pick(HAIR_STYLES);
+  let style = pick(HAIR_STYLES), young = o.young ?? null;
   if (!female && ['bun', 'ponytail', 'braids', 'long', 'bob', 'wavy'].includes(style) && chance(.85)) style = pick(['short', 'fade', 'curly', 'curtains', 'quiff', 'sidepart', 'buzz']);
   if (female && ['bald', 'buzz', 'fade', 'mullet'].includes(style)) style = pick(['long', 'bob', 'ponytail', 'bun', 'wavy', 'curly', 'braids']);
   if (age === 'senior' && !female && chance(.45)) style = pick(['bald', 'short', 'sidepart']);
+  if (young != null && !female) style = chance(.85) ? fluffyStyle() : newStyle(false); else if (chance(age === 'senior' ? .3 : .7)) style = age === 'senior' ? seniorStyle(female) : age === 'teen' && !female && chance(.55) ? fluffyStyle() : newStyle(female);
   const top = pick(age === 'senior' ? ['coat', 'coat', 'parka', 'puffer', 'wool', 'peacoat', 'duffle', 'cardigan', 'trench', 'blazer', 'quilted', 'shearling', 'turtleneck', 'longpuffer', 'gilet', 'xmasjumper', 'quarterzip', 'harrington']
     : age === 'child' ? ['puffer', 'puffer', 'ski', 'parka', 'anorak', 'raincoat', 'fleece', 'sweater', 'ziphoodie', 'quilted', 'snowsuit', 'snowsuit', 'xmasjumper', 'sherpa', 'longpuffer']
     : ['puffer', 'puffer', 'parka', 'coat', 'hoodie', 'track', 'ski', 'vest', 'wool', 'bomber', 'denimjacket', 'leather', 'cordjacket', 'flannel', 'sweater', 'cardigan', 'turtleneck', 'sweatshirt',
@@ -407,9 +415,9 @@ function randomLook0(o = {}){
   const hatT = pick(age === 'child' ? ['pompom', 'pompom', 'beanie', 'none'] : ['none', 'none', 'none', 'beanie', 'beanie', 'pompom', 'cap', 'earmuffs', 'ushanka', 'santa', 'flatcap', 'bucket', 'headband']);
   return {
     female, age, skin: pick(SKIN),
-    height: (age === 'child' ? .64 : age === 'teen' ? .95 : 1) * (female ? .94 : 1) * (.96 + Math.random() * .08),
-    girth: (age === 'senior' ? 1.06 : 1) * (.92 + Math.random() * .22),
-    hair: { style, color: age === 'senior' ? pick(['#d8d4cc', '#a8a4a0', '#7a7470', '#eeeae4']) : pick(HAIRC) },
+    height: (age === 'child' ? .64 : young != null ? .775 + (young - 10) * .03 : age === 'teen' ? .95 : 1) * (female ? .94 : 1) * (.96 + Math.random() * .08),
+    young, girth: (age === 'senior' ? 1.06 : young != null ? .95 : 1) * (.92 + Math.random() * .22),
+    hair: { style, color: age === 'senior' ? pick(['#d8d4cc', '#a8a4a0', '#7a7470', '#eeeae4']) : pick(HAIRC), dye: age !== 'senior' && chance(young != null ? .16 : .1) ? pick(['tips', 'streaks', 'streaks', 'fringe']) : null, color2: pick(['#d8b070', '#e8cf98', '#b8763a', '#e8cf98', '#c86a86', '#5a78c8']) },
     eyes: pick(['#4a78a8', '#5a3a1e', '#4a7a3a', '#2a1a10', '#6a8aa8', '#7a6a3a']),
     top: { type: top, color: c1, color2: c2, brand: ['coat', 'wool', 'denimjacket', 'leather', 'cordjacket', 'flannel', 'cardigan', 'trench', 'peacoat', 'duffle', 'blazer', 'shearling', 'turtleneck', 'overshirt', 'chore', 'hunting', 'shacket', 'xmasjumper'].includes(top) ? null : brand, sleeveLogo: chance(.45), backLogo: chance(.35), hood: chance(.5), fur: chance(.35), pat: topPat },
     pants: (() => { const t = female && chance(.2) && age !== 'child' ? 'skirt' : female && chance(.12) ? 'leggings' : pick(['jeans', 'jeans', 'joggers', 'trousers', 'trousers', 'cargo', 'chinos']); const cord = t === 'trousers' && chance(.35);
@@ -423,7 +431,7 @@ function randomLook0(o = {}){
     mustache: !female && (age === 'adult' || age === 'senior') && chance(.2),
     bag: chance(.35) ? pick(['paper', 'backpack', 'tote', 'cross']) : null,
     headphones: (age === 'teen' || age === 'adult') && chance(.15),
-    lipstick: female && age !== 'child' && chance(.45) ? pick(['#b02838', '#c4566a', '#8a2a3a']) : null,
+    lipstick: female && age !== 'child' && young == null && chance(.45) ? pick(['#b02838', '#c4566a', '#8a2a3a']) : null,
     freckles: chance(.15),
     herring: chance(.4),
     scarfPat: pat(SCARVES, pick(KNIT)), glovesPat: pat(GLOVES, pick(KNIT)),
@@ -441,7 +449,7 @@ const PARENT = { hips: 'root', spine: 'hips', chest: 'spine', neck: 'chest', hea
 const SH0 = { M: .178, F: .158 };
 const CUT = { puffer: 'puff', ski: 'puff', parka: 'long', coat: 'long', wool: 'long', vest: 'puff', shearling: 'long', teddy: 'long', sherpa: 'long', fleecevest: 'long', longpuffer: 'lpuff' };
 const CUT_HEM = { fit: .88, puff: .86, long: .45, lpuff: .52 };
-const HEM = { blazer: .84, peacoat: .78, trench: .47, raincoat: .68, anorak: .84, sweater: .88, turtleneck: .88, cardigan: .84, sweatshirt: .9, quilted: .82, longpuffer: .56, cropped: .97, chore: .86, shacket: .84, overshirt: .87, teddy: .9, coach: .92, harrington: .94, xmasjumper: .88, rugby: .9, shearling: .88, sherpa: .88, fleecevest: .89 };
+const HEM = { tee: .85, blazer: .84, peacoat: .78, trench: .47, raincoat: .68, anorak: .84, sweater: .88, turtleneck: .88, cardigan: .84, sweatshirt: .9, quilted: .82, longpuffer: .56, cropped: .97, chore: .86, shacket: .84, overshirt: .87, teddy: .9, coach: .92, harrington: .94, xmasjumper: .88, rugby: .9, shearling: .88, sherpa: .88, fleecevest: .89 };
 const HEM_T = { coat: .52, wool: .68, parka: .77, puffer: .89, ski: .88, hoodie: .9, track: .9, vest: .89, bomber: .93 };
 const ZIPPED = new Set(['puffer', 'ski', 'parka', 'track', 'vest', 'bomber', 'ziphoodie', 'fleece', 'windbreaker', 'anorak', 'raincoat', 'leather', 'cordjacket', 'varsity', 'shearling', 'fleecevest', 'quilted', 'softshell', 'gilet', 'harrington', 'coach', 'teddy', 'sherpa', 'workjacket', 'longpuffer', 'cropped', 'snowsuit']);
 const HALFZIP = new Set(['halfzip', 'quarterzip']), BUTTONED = new Set(['cardigan', 'denimjacket', 'flannel', 'overshirt', 'shacket', 'chore', 'hunting']);
@@ -538,10 +546,15 @@ function buildPerson(L, o = {}){
     if (!far && part_ !== 'under') shells.push(S); if (!far && part_ === 'under') shells.under = S;
     if (part_ === 'vest') S = normals(inflate(S, (x, y, z, i) => -.03 * ss(.12, .46, S.w[i])));   // the armhole edge hugs the sleeve
     const [body, arms] = clip(S, i => S.w[i], part_ === 'vest' ? .42 : .5);
-    if (part_ !== 'vest' && arms) B.shape(arms, sleeveCol, garW(arms), sleeveO, far);
-    if (!body) return; if (part_ === 'under'){ B.shape(body, sleeveCol, garW(body), sleeveO, far); return; }
+    if (kind === 'tee' && arms){   // short, wide sleeves and bare forearms
+      const up = clipY(arms, 1.185)[1], low = clipY(arms, 1.25)[0], sc = (Q, k) => warp(Q, v => { const q = k(v.y), c = v.x > 0 ? SH : -SH; v.x = c + (v.x - c) * q; v.z *= q; if (v.y < 1) v.y = 1 - (1 - v.y) * 1.25; });
+      if (up) B.shape(sc(up, y => 1 + .3 * ss(1.4, 1.2, y)), sleeveCol, garW(up), sleeveO, far);
+      if (low) B.shape(sc(low, y => .8 - .24 * ss(1.1, .93, y)), skin, garW(low), {}, far);
+    } else if (part_ !== 'vest' && arms) B.shape(arms, sleeveCol, garW(arms), sleeveO, far);
+    if (!body) return; if (kind === 'tee') zones = [[1.494, tc, cloth]];
+    if (part_ === 'under'){ B.shape(body, sleeveCol, garW(body), sleeveO, far); return; }
     let rest = body; for (const [y, c, t] of zones){ if (!rest) break; const [a, b] = clipY(rest, y); if (a) B.shape(a, c, garW(a), t, far); rest = b; }
-    if (rest) B.shape(rest, col, garW(rest), cloth, far);
+    if (rest && kind !== 'tee') B.shape(rest, col, garW(rest), cloth, far);
   };
   const zones = []; if (ribH) zones.push([ribH, ribC, { tile: kind === 'denimjacket' ? LOGOS.denim : FAB.rib }]);
   if (top.type === 'ski'){ zones.push([1.235, tc, cloth], [1.335, tc2, cloth]); }
@@ -583,7 +596,8 @@ function buildPerson(L, o = {}){
   const back0 = R.back(0, 1.38) + .112;   // how much thicker than a plain shirt the back is
   const hoodF = v => { v.z += back0 * ss(1.52, 1.43, v.y) * ss(.05, -.05, v.z); };
   if (hooded){ piece('Hood', shade(vest ? tc : tc, .92), cloth, nW, hoodF, ck * .5); if (top.fur && ['parka', 'puffer', 'longpuffer'].includes(kind)) piece('HoodFur', '#d8ccb4', { tile: LOGOS.fur }, nW, hoodF); }
-  if (kind === 'turtleneck') piece('CollarTurtle', tc, cloth, (x, y) => { const n = ss(1.46, 1.55, y); return [[BI.chest, 1 - n], [BI.neck, n]]; });
+  if (kind === 'tee') piece('CollarRib', ribC, { tile: FAB.rib }, nW, v => { v.y = 1.488 + (v.y - 1.495) * .42; v.x *= 1.07; v.z = (v.z + .012) * 1.12 - .012; });
+  else if (kind === 'turtleneck') piece('CollarTurtle', tc, cloth, (x, y) => { const n = ss(1.46, 1.55, y); return [[BI.chest, 1 - n], [BI.neck, n]]; });
   else if (LAPELS.has(kind)){
     const col = shade(tc, .86), w = lum(tc) > .75 ? '#3a4a6a' : '#f2f0ea';
     if (!L.scarf){ B.add(sheet(6, 9, (u, v) => { const y = 1.215 + v * .25; return onBody(R, (u - .5) * 2 * (.012 + (y - 1.2) * .22), y); }, .003), kind === 'blazer' ? w : pick(['#2a2a30', '#f2f0ea', '#6a1f26', '#3a4a5a', '#8a8478']), tw, null, { tile: FAB.jersey }); if (kind === 'blazer' && !F) line([[0, 1.215], [0, 1.44]], .026, pick(['#6a1f26', '#1f2a40', '#2f3b2c', '#3a2a4a']), .004, { tile: FAB.satin }); }
@@ -596,7 +610,7 @@ function buildPerson(L, o = {}){
 
   // ----- cuffs and sleeve details -----
   const cuffCut = vest ? 'fit' : cut === 'lpuff' ? 'puff' : cut, cuffRib = RIBBED.has(kind) || vest;
-  both((lo, far) => { const S = warp(part(`Cuff_${cuffCut}_${sx0}${lo}`), v => { const s = v.x > 0 ? 1 : -1; v.x = s * (SH + (Math.abs(v.x) - SH0[sx0]) * AK); v.z *= AK; }); B.shape(S, vest ? shade(sleeveCol, .85) : cuffRib ? ribC : shade(tc, .8), aw, { tile: cuffRib ? FAB.rib : kind === 'varsity' ? LOGOS.leather : clothTile }, far); });
+  if (kind !== 'tee') both((lo, far) => { const S = warp(part(`Cuff_${cuffCut}_${sx0}${lo}`), v => { const s = v.x > 0 ? 1 : -1; v.x = s * (SH + (Math.abs(v.x) - SH0[sx0]) * AK); v.z *= AK; }); B.shape(S, vest ? shade(sleeveCol, .85) : cuffRib ? ribC : shade(tc, .8), aw, { tile: cuffRib ? FAB.rib : kind === 'varsity' ? LOGOS.leather : clothTile }, far); });
   const slS = top.type === 'track' && ['track', 'softshell'].includes(kind) || top.brand === 'bars';
   if (slS) for (const s of [1, -1]) B.add(sheet(1, 20, (u, v) => arm(s).at((u - .5) * .42, .955 + v * .44), .0018), tc2 === tc ? '#f2f2f2' : tc2, aw);
 
@@ -633,7 +647,7 @@ function buildPerson(L, o = {}){
     if (spot) print(spot[0], spot[1], spot[2], logo(top.brand, darkTop), logoC(top.brand, darkTop));
     if (top.sleeveLogo){ const dk = lum(sleeveCol) < .45, a0 = slS ? .95 : .5, sz = .048, y = 1.3;   // left upper sleeve, turned to the front so it clears a stripe
       B.add(decal((u, v) => { const r = arm(1).r(a0, y); return arm(1).at(a0 + (.5 - u) * sz / r, y + (v - .5) * sz); }, .003), logoC(top.brand, dk), aw, null, { tile: logo(top.brand, dk) }); }
-    const longHair = ['long', 'wavy', 'braids', 'ponytail', 'mullet', 'curlymullet'].includes(L.hair.style);
+    const longHair = isLong(L.hair.style);
     if (top.backLogo && !hooded && L.bag !== 'backpack' && !longHair) print(0, 1.27, Math.min(.16, R.width(1.27) * 1.05), logo(top.brand, darkTop), logoC(top.brand, darkTop), -1);
   }
 
@@ -646,6 +660,8 @@ function buildPerson(L, o = {}){
     piece('Scarf', L.scarf, kn, sw, v => { v.x *= grow; v.z = (v.z + .012) * grow - .012; });
   }
   if (L.headphones && !L.scarf){ const k = .08 + ck * 2; B.add(new THREE.TorusGeometry(k, .0065, 8, 28), '#1a1a1a', nW, TF(V(0, 1.484, -.002), [Math.PI / 2 - .3, 0, 0])); for (const s of [-1, 1]){ B.add(G.sph, '#1a1a1a', nW, TF(V(s * k * .72, 1.455, k * .74), [.5, s * .5, 0], V(.026, .03, .016))); B.add(G.sph, '#3c3c42', nW, TF(V(s * k * .76, 1.457, k * .74 + .011), [.5, s * .5, 0], V(.016, .019, .008)), { noLo: true }); } }
+
+  if (L.watch){ const x = SH - .002; B.add(G.tor, L.watch, BI.foreL, TF(V(x, .93, 0), [Math.PI / 2, 0, 0], V(.029, .031, .06))); B.add(G.box, L.watch, BI.foreL, TF(V(x + .033, .93, 0), [0, 0, 0], V(.009, .032, .03))); B.add(G.box, '#14181c', BI.foreL, TF(V(x + .038, .93, 0), [0, 0, 0], V(.003, .022, .022))); }
 
   // ----- bags -----
   if (L.bag === 'backpack'){
@@ -771,16 +787,21 @@ function furry(B, L, both){
 
 function hair(B, L, both, R, hooded, puffy){
   const s = L.hair.style, c = L.hair.color, hatT = L.hat && L.hat.type, squash = hatT && !['none', 'headband', 'earmuffs'].includes(hatT), band = hatT === 'headband';
-  const name = hasPart('Hair_' + s) ? 'Hair_' + s : 'Hair_short', long = ['long', 'wavy', 'braids', 'mullet', 'curlymullet', 'ponytail'].includes(s), neck = L.scarf ? .128 : puffy || hooded ? .11 : .095;
+  const base = shapeOf(s), cut = cutWarp(s), name = hasPart('Hair_' + base) ? 'Hair_' + base : 'Hair_short', long = isLong(s), neck = L.scarf ? .128 : puffy || hooded ? .11 : .095;
   const f = v => {
+    if (cut) cut(v);
     const h = hatTilt(v.y, v.z);
     if (squash && h > -.012){ const d = skullD(v.x, v.y, v.z), k = ss(-.012, .01, h), t = 1.035; if (d > t){ const q = 1 + (t / d - 1) * k; v.x *= q; v.y = 1.7 + (v.y - 1.7) * q; v.z = -.014 + (v.z + .014) * q; } }   // under a hat the hair is pressed to the head
     if (band && Math.abs(h - .012) < .045){ const d = skullD(v.x, v.y, v.z), k = 1 - ss(.02, .045, Math.abs(h - .012)); if (d > 1.05){ const q = 1 + (1.05 / d - 1) * k; v.x *= q; v.z = -.014 + (v.z + .014) * q; } }
     if (long && v.y < 1.61){   // long hair lies on the collar, scarf, hood and back, not in them
       if (v.z < -.02) v.z -= Math.max(0, Math.max(-R.back(v.x, v.y), ss(1.6, 1.545, v.y) * ss(1.43, 1.46, v.y) * neck) + (hooded ? .045 * ss(1.5, 1.44, v.y) : 0) - .07) * ss(1.61, 1.545, v.y); else if (v.y < 1.52) v.z += Math.max(0, R.front(v.x, v.y) - .045) * ss(1.52, 1.44, v.y) * .9; }
   };
+  // colour of the strands: darker roots, lighter ends, plus dyed tips / highlights / fringe
+  const dk = new THREE.Color(shade(c, .6)), lt = new THREE.Color(shade(c, 1.45)), dye = L.hair.dye ? new THREE.Color(L.hair.color2) : null, low = long ? 1.62 : 1.74;
+  const tint = (x, y, z, k) => { const d = skullD(x, y, z), a = Math.atan2(x, z + .03), n = Math.sin(a * 23 + y * 31) * .5 + Math.sin(a * 41 - y * 17 + 2) * .5; k.lerp(dk, .55 * ss(1.16, 1.03, d)); k.lerp(lt, ss(1.14, 1.4, d) * .7 + .25 * ss(.2, 1, n));
+    if (dye){ const m = L.hair.dye; k.lerp(dye, m === 'tips' ? ss(low, low - .07, y) * .85 : m === 'fringe' ? ss(.045, .07, z) * ss(1.68, 1.7, y) * .8 : ss(.25, .8, n) * .7); } };
   const w = long ? (x, y) => { const h = ss(1.42, 1.58, y); return [[BI.chest, (1 - h) * .6], [BI.neck, (1 - h) * .4], [BI.head, h]]; } : BI.head;
-  both((lo, far) => { const S = warp(part(name + (lo || (CHAR_Q.hairHi ? '' : '_lo'))), f); B.shape(S, c, w, { tile: LOGOS.hair }, far); });
+  both((lo, far) => { let P = part(name + (lo || (CHAR_Q.hairHi ? '' : '_lo'))); if (cut?.flip) P = P.mir ||= { ...P, t: P.t.slice().reverse() }; const S = warp(P, f); B.shape(S, c, w, { tile: LOGOS.hair, tint }, far); });
   if (s === 'ponytail') B.add(G.tor, pick(['#c8202f', '#1a1a1a', '#e88aa6', '#2d5a87']), BI.head, TF(V(0, 1.735, -.136), [.2, 0, 0], V(.0165, .0165, .022)));
   if (s === 'braids') for (const sd of [-1, 1]) B.add(G.tor, '#c8202f', w, TF(V(sd * .1, 1.42, R.front(sd * .1, 1.42) - .01), [Math.PI / 2, 0, 0], V(.009, .009, .012)), { noLo: true });
 }
@@ -797,7 +818,7 @@ function hat(B, L, both, logo){
     put('Cap', c, FAB.canvas, pt, f); put('Visor', c2, FAB.canvas, null, f); if (!L.hat.back) print('Cap', 1.775, .04, lum(c) < .45); if (L.hat.text){ const R = hat.back ||= new Relief([warp(part('Hat_Cap'), v => { v.x = -v.x; v.z = -.028 - v.z; })], .15, 1.6, 1.95); B.add(sheet(6, 1, (u, v) => onBody(R, (u - .5) * .05, 1.775 + v * .008, -1), .001), L.hat.text, head); } }
   else if (t === 'bucket') put('Bucket', c, FAB.canvas, pt);
   else if (t === 'flatcap') put('Flatcap', L.hat.color || '#6a5a4a', L.hat.herring ? FAB.herring : LOGOS.wool, pt);
-  else if (t === 'earmuffs'){ const k = ['afro', 'curly', 'messy', 'curlymullet'].includes(L.hair.style) ? 1.16 : 1.05, f = v => { v.x *= k; v.y = 1.66 + (v.y - 1.66) * (k + .03); }; put('MuffBand', c2, null, null, f); put('MuffCups', c, LOGOS.fur, null, f); }
+  else if (t === 'earmuffs'){ const k = isBig(L.hair.style) ? 1.16 : 1.05, f = v => { v.x *= k; v.y = 1.66 + (v.y - 1.66) * (k + .03); }; put('MuffBand', c2, null, null, f); put('MuffCups', c, LOGOS.fur, null, f); }
   else if (t === 'headband') put('Headband', c, LOGOS.knit, pt, v => { v.x *= 1.02; v.z = (v.z + .014) * 1.02 - .014; });
 }
 
@@ -814,7 +835,7 @@ export class Character {
     this.lo = lo; this.far = false; this._acc = 0; this._odd = Math.random() < .5; if (lo) root.add(lo);
     if (mesh.userData.face) root.add(mesh.userData.face);   // the photo face stays on the far LOD too
     root.scale.setScalar(L.height);
-    if (child) this.b.head.scale.setScalar(1.18);
+    if (child) this.b.head.scale.setScalar(1.18); else if (L.young != null) this.b.head.scale.setScalar(1.13 - (L.young - 10) * .015);
     this.t = Math.random() * 10; this.ph = Math.random() * 6; this.walk = 0; this.speaking = 0; this.emote = null; this.emoteT = 0; this.blink = 2 + Math.random() * 3;
     this.hand = new THREE.Group(); this.hand.position.set(0, -.07, .02); this.b.handR.add(this.hand);
     this.handL = new THREE.Group(); this.handL.position.set(0, -.07, .02); this.b.handL.add(this.handL);
@@ -822,6 +843,7 @@ export class Character {
     if (!opts.noBlob){ const bl = new THREE.Mesh(G.plane, blobMat()); bl.rotation.x = -Math.PI / 2; bl.position.y = .012; bl.scale.set(.62, .5, 1); bl.renderOrder = 2; bl.userData.blob = true; g.add(bl); this.blob = bl; }
     g.traverse(o => { o.userData.char = this; });
   }
+  dispose(){ for (const m of [this.mesh, this.lo, this.mesh.userData.face]) m?.geometry.dispose(); this.mesh.skeleton.dispose(); }
   shadows(on){ this.mesh.castShadow = on; if (this.lo) this.lo.castShadow = on; }
   say(d = 2){ this.speaking = Math.max(this.speaking, d); }
   setEmote(e, d = 2.5){ this.emote = e; this.emoteT = d; }
@@ -846,6 +868,7 @@ export class Character {
     let fL = -.12 - .2 * w, fR = -.12 - .2 * w;
     if (this.working){ const k = Math.sin(t * 8); aR = [-.75 + k * .12, .1, -.15]; aL = [-.65 - k * .1, -.1, .15]; fR = -.9; fL = -.95; }
     else if (this.holding){ aR = [-.25 - (w > .3 ? s * .1 : 0), 0, -.12]; fR = -1.15; }
+    if (this.link === 1){ aL = [.02 + s * .05 * w, 0, .24]; fL = -.06; } else if (this.link === -1){ aR = [.02 + s * .05 * w, 0, -.24]; fR = -.06; }   // hand in hand
     let mo = .25 + Math.sin(t * 1.3) * .05;
     if (this.speaking > 0){ this.speaking -= dt; mo = .8 + Math.abs(Math.sin(t * 14)) * 2.2 * (.6 + .4 * Math.sin(t * 3.1)); b.head.rotation.x = Math.sin(t * 4.5) * .05; b.head.rotation.z = Math.sin(t * 2.3) * .03; }
     else { b.head.rotation.x *= .92; b.head.rotation.z *= .92; }

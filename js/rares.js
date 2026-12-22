@@ -43,6 +43,9 @@ export const RARES = [
   { id: 'bryce', order: 'churros:none', cat: 'parta', rarity: 'epic', emoji: '🔥', name: 'Bryce', lang: 'en', top: ['puffer', '#1a1a1a'], hair: ['fade', '#3a2618'],
     look: { photo: 91, skin: '#c49a8a', eyes: '#4a3020', beard: null, mustache: false, hat: { type: 'cap', back: true, color: '#efede6', color2: '#efede6', text: '#1a1a1a' }, chains: [{ color: '#d8dce2', w: .025 }, { color: '#d8dce2', w: .025 }] }, persona: 'Hoťák\'s English-speaking friend Bryce, loud and hype',
     intro: ['Yo Hoťák! Bro, hook me up with some churros, let\'s gooo!', 'Čus Hoťáku! Brácho, hoď mi churros, jedeeem!'] },
+  { id: 'theo', order: 'churros:cokolada', cat: 'parta', rarity: 'epic', emoji: '🌟', name: 'Theo', lang: 'cs', top: ['tee', '#e2b4c4'], hair: ['fluffy', '#59443a'],
+    look: { photo: 189, skin: '#c38769', young: 15, height: .93, girth: .95, eyes: '#6a8aa8', beard: null, mustache: false, gloves: null, bag: null, watch: '#c4c8ce', pants: { type: 'jeans', color: '#7f9fc4' }, shoes: { type: 'sneakers', color: '#f2f2f2', brand: false }, hat: { type: 'none' } }, persona: 'relaxed, friendly boy with fluffy hair who never gets cold, polite and a bit shy',
+    intro: ['Čau! Mně zima není, dobrý. Dal bych si churros s čokoládou, prosím.', null] },
   { id: 'ace', order: 'kakao:none', cat: 'parta', rarity: 'legend', emoji: '🃏', name: 'Ace', lang: 'en', top: ['coat', '#1e1e22'], hair: ['curly', '#1e130d'],
     look: { photo: 92, skin: '#e0bdae', eyes: '#7fbbe6', beard: null, mustache: false, earring: '#f4f8ff', hat: { type: 'none' }, chains: [{ color: '#e2b84a', w: .03, pendant: true }] }, persona: 'Hoťák\'s mysterious friend Ace, cool and calm, speaks briefly',
     intro: ['Hey. The usual. Hot chocolate.', 'Čau. To co vždycky. Horkou čokoládu.'] },
@@ -53,8 +56,8 @@ export const RARE_CHANCE = .1;
 export function pickRare(){ const tot = RARES.reduce((a, r) => a + W[r.rarity], 0); let x = Math.random() * tot; for (const r of RARES){ x -= W[r.rarity]; if (x <= 0) return r; } return RARES[0]; }
 
 export function rareLook(r){
-  const L = (r.furry ? baseLook : randomLook)({ age: r.furry ? 'adult' : r.cat === 'parta' || r.cat === 'femboy' ? 'teen' : 'adult', female: !!r.female });
-  if (r.top) L.top = { type: r.top[0], color: r.top[1], color2: r.top[1], brand: r.cat === 'parta' ? 'tick' : null, hood: true };
+  const L = (r.furry ? baseLook : randomLook)({ age: r.furry ? 'adult' : r.cat === 'parta' ? 'teen' : 'adult', female: !!r.female });
+  if (r.top) L.top = { type: r.top[0], color: r.top[1], color2: r.top[1], brand: r.cat === 'parta' && r.id !== 'theo' ? 'tick' : null, hood: true };
   if (r.hair) L.hair = { style: r.hair[0], color: r.hair[1] };
   if (r.furry){ L.furry = r.furry; L.photo = null; L.skin = r.furry.fur; L.gloves = r.furry.fur; L.mittens = true; L.hat = { type: 'none' }; L.glasses = null; L.beard = null; L.mustache = false; L.scarf = null; L.shoes = { type: 'winter', color: r.furry.fur, brand: false }; }
   if (r.femboy){ L.femboy = r.femboy; L.pants = { type: 'skirt', color: r.skirt || '#2a2a3a', legs: '#f6f2f4' }; L.hat = { type: 'none' }; L.beard = null; L.mustache = false; L.lipstick = '#d87a90'; }
