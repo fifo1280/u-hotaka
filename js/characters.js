@@ -161,7 +161,7 @@ function faceGeo(k, S){
   return g;
 }
 // give a random look the identity (face, skin, hair, jacket colour) of a real photographed person
-// faces that belong to one specific person only (Bryce 91, Ace 92, Ben 93, Calin 94, Theo 189, Hoťák 83, táta 0) – never on random people
+// faces that belong to one specific person only (Bryce 91, Ace 92, Ben 93, Calin 94, Noah 189, Hoťák 83, táta 0) – never on random people
 const RESERVED = new Set([0, 83, 91, 92, 93, 94, 189, 55, 87, 98]);   // 55, 87, 98: unusable crops
 const naturalHair = h => { const q = new THREE.Color(h).getHSL({}, THREE.SRGBColorSpace); return q.l < .6 && (q.s < .06 ? q.l < .3 : q.h < .135 || q.h > .96); };   // the sampled colour can also be the sky or a wall behind the head
 export function applyPhoto(L, k = null){

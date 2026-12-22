@@ -43,7 +43,8 @@ export const RARES = [
   { id: 'bryce', order: 'churros:none', cat: 'parta', rarity: 'epic', emoji: '🔥', name: 'Bryce', lang: 'en', top: ['puffer', '#1a1a1a'], hair: ['fade', '#3a2618'],
     look: { photo: 91, skin: '#c49a8a', eyes: '#4a3020', beard: null, mustache: false, hat: { type: 'cap', back: true, color: '#efede6', color2: '#efede6', text: '#1a1a1a' }, chains: [{ color: '#d8dce2', w: .025 }, { color: '#d8dce2', w: .025 }] }, persona: 'Hoťák\'s English-speaking friend Bryce, loud and hype',
     intro: ['Yo Hoťák! Bro, hook me up with some churros, let\'s gooo!', 'Čus Hoťáku! Brácho, hoď mi churros, jedeeem!'] },
-  { id: 'theo', order: 'churros:cokolada', cat: 'parta', rarity: 'epic', emoji: '🌟', name: 'Theo', lang: 'cs', top: ['tee', '#e2b4c4'], hair: ['fluffy', '#59443a'],
+  // the id stays 'theo' so cards already collected in saves are kept
+  { id: 'theo', order: 'churros:cokolada', cat: 'parta', rarity: 'epic', emoji: '🌟', name: 'Noah', lang: 'cs', top: ['tee', '#e2b4c4'], hair: ['fluffy', '#59443a'],
     look: { photo: 189, skin: '#c38769', young: 15, height: .93, girth: .95, eyes: '#6a8aa8', beard: null, mustache: false, gloves: null, bag: null, watch: '#c4c8ce', pants: { type: 'jeans', color: '#7f9fc4' }, shoes: { type: 'sneakers', color: '#f2f2f2', brand: false }, hat: { type: 'none' } }, persona: 'relaxed, friendly boy with fluffy hair who never gets cold, polite and a bit shy',
     intro: ['Čau! Mně zima není, dobrý. Dal bych si churros s čokoládou, prosím.', null] },
   { id: 'ace', order: 'kakao:none', cat: 'parta', rarity: 'legend', emoji: '🃏', name: 'Ace', lang: 'en', top: ['coat', '#1e1e22'], hair: ['curly', '#1e130d'],
