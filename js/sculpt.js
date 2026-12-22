@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { MODELS } from './models.js';
 
 // shape: { p: positions, n: normals|null, w: sleeve weight 0–1, u: fabric chart (3 per vertex), s: welded vertex id, ns: number of ids, t: triangles }
-const find = n => MODELS.people?.getObjectByName(n) || MODELS.hair?.getObjectByName(n);
+const find = n => MODELS.people?.getObjectByName(n) || MODELS.hair?.getObjectByName(n) || MODELS.hair2?.getObjectByName(n);
 export const hasPart = n => !!find(n);
 const EMPTY = { p: new Float32Array(9), n: null, w: new Float32Array(3), u: new Float32Array(9), s: new Uint32Array([0, 1, 2]), ns: 3, t: new Uint32Array([0, 1, 2]) };
 const rawC = new Map();
