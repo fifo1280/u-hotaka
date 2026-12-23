@@ -14,6 +14,7 @@ import { loadPhotos as T_loadPhotos, setTexScale as T_setTexScale, setPersistCan
 import { Audio } from './audio.js';
 import { Auth } from './auth.js';
 import { RARES, RARITY, CATS } from './rares.js';
+import { BADGES, checkBadges, badgeCount, badgeHTML, badgesHTML, reviewsHTML, starsHTML, avg } from './progress.js';
 import { preloadLocal, localSupported, puterSignedIn, puterSignIn, loadPuter, setPuterOK, chromeCheck, chromeDownload, setLocalModel, autoEngine } from './ai.js';
 
 // localStorage may be unavailable (sandboxed frames / private mode) – fall back to memory
@@ -369,6 +370,7 @@ canvas.addEventListener('mousedown', e => { if (e.button !== 0) e.preventDefault
 const nearestCustomer = () => { if (game.target?.kind === 'cust') return game.target.c; let b = null, bd = 1e9; for (const c of game.customers){ if (c.state !== 'wait') continue; const d = c.char.group.position.distanceTo(player.pos); if (d < bd){ bd = d; b = c; } } return b; };
 addEventListener('keydown', e => {
   if (e.key === 'Escape') lastEsc = performance.now();
+  if (!$('fameScr').classList.contains('hidden')){ if (e.key === 'Escape'){ e.preventDefault(); closeFame(); } return; }
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT'){ if (e.key === 'Escape'){ e.target.blur(); game?.closeChat(); } return; }
   if (app.view === 'photo' && e.key === 'Escape') return exitPhoto?.();
   if (app.view !== 'game') return;
@@ -398,7 +400,7 @@ function talk(){ game.dadTalk.open(); }   // v10.4: T / the bubble only talk to 
 $('mTalk').onclick = talk;
 
 // ---------- HUD helpers ----------
-app.toast = (t, cls = '', long = 0) => { const d = document.createElement('div'); d.className = 'toast ' + cls + (long ? ' long' : ''); d.textContent = t; if (long) d.style.animationDuration = long + 's'; $('toast').appendChild(d); for (const c of [...$('toast').children]){ if ($('toast').children.length <= 3) break; if (!c.classList.contains('long') || c === d) c.remove(); } setTimeout(() => d.remove(), long ? long * 1000 + 200 : 1900); };   // long: an important alert that stays on screen
+app.toast = (t, cls = '', long = 0) => { const d = document.createElement('div'); d.className = 'toast ' + cls + (long ? ' long' : ''); d.textContent = t; if (long) d.style.animationDuration = long + 's'; $('toast').appendChild(d); for (const c of [...$('toast').querySelectorAll('.toast')]){ if ($('toast').querySelectorAll('.toast').length <= 3) break; if (!c.classList.contains('long') || c === d) c.remove(); } setTimeout(() => d.remove(), long ? long * 1000 + 200 : 1900); };   // long: an important alert that stays on screen
 app.sub = (name, lang, text, tr, cls = '') => {
   if (!app.settings.subs) return;
   const d = document.createElement('div'); d.className = 'sub-line ' + cls;
@@ -424,8 +426,26 @@ function enterMenu(){
   { const nm = String(Auth.user?.name || 'Host').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     $('menuUser').innerHTML = `${ic('user')}<span><b>${nm}</b><small>${cloudLine()}</small></span>`; $('btnLogout').querySelector('span').textContent = Auth.user?.uid === 'guest' ? 'Přihlásit' : 'Odhlásit';
     const S = app.save?.story, d = S?.day; $('mmStoryInfo').textContent = S?.done && !d ? 'Příběh dokončen ✓ · hrát znovu' : d ? `Pokračovat · večer ${Math.min(DAYS.length, d + 1)} z ${DAYS.length}` : `${DAYS.length} večerů u stánku s tátou`; }
+  $('revPop').classList.add('hidden'); app.badges(); fameInfo();
 }
 app.persist = (now = false) => { if (!app.save) app.save = {}; app.save.money = game.money; app.save.rep = game.rep; Auth.save(app.save, now); };
+// ---------- badges & reviews (v10.29) ----------
+app.badges = () => {   // called after every customer and on entering the menu
+  const got = checkBadges(app.save); if (!got.length) return;
+  if (app.view === 'game') game.stats.badges?.push(...got);
+  app.toast(got.length === 1 ? `🏅 Nový odznak: ${got[0].n}` : `🏅 Nové odznaky: ${got.length}`, 'gold', 4); Audio.play('good');
+  Auth.save(app.save);
+};
+const fameInfo = () => { const a = avg(app.save?.rev); $('mmFameInfo').textContent = `${badgeCount(app.save)} z ${BADGES.length} odznaků${a ? ` · hodnocení ${a} z 5` : ''}`; };
+function openFame(tab = 'badges'){
+  for (const b of $('fameTabs').children){ const on = b.dataset.ft === tab; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+  $('fameBody').innerHTML = tab === 'badges' ? `<p class="hint">Máš ${badgeCount(app.save)} z ${BADGES.length} odznaků.</p>${badgesHTML(app.save)}` : reviewsHTML(app.save);
+  $('fameBody').scrollTop = 0; $('fameScr').classList.remove('hidden');
+}
+const closeFame = () => $('fameScr').classList.add('hidden');
+$('btnFame').onclick = () => openFame();
+$('fameTabs').onclick = e => { const b = e.target.closest('[data-ft]'); if (b) openFame(b.dataset.ft); };
+$('fameClose').onclick = $('fameX').onclick = closeFame;
 // send a pending cloud save right away when the app is closed or sent to the background (phones!)
 addEventListener('pagehide', () => Auth.flush());
 document.addEventListener('visibilitychange', async () => {
@@ -529,7 +549,7 @@ app.endDay = () => {
   const goals = story ? game.goals.map(g => `<div>${g.done ? '✅' : '⏭'} ${game.goalText(g).replace(/[&<>]/g, '')}</div>`).join('') : '';
   $('modalBody').innerHTML = `<h2>${story ? day.title : 'Konec směny'}</h2>${story ? `<div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>` : ''}
     <p class="hint" style="text-align:center">${story ? `Večer ${app.save.story.day + 1} z ${DAYS.length} je za námi. 🎄` : ''}</p>${goals ? `<div class="hint" style="margin:6px 0 10px">${goals}</div>` : ''}
-    <div class="stats"><span>Obslouženo</span><b>${st.served}</b><span>Popovídáno s lidmi</span><b>${st.chats}</b><span>Perfektních porcí</span><b>${st.perfect}</b><span>Dýška</span><b>€ ${st.tips.toFixed(2)}</b><span>Nových followerů 📸</span><b>${st.followers || 0}</b></div>
+    <div class="stats"><span>Obslouženo</span><b>${st.served}</b><span>Popovídáno s lidmi</span><b>${st.chats}</b><span>Perfektních porcí</span><b>${st.perfect}</b><span>Dýška</span><b>€ ${st.tips.toFixed(2)}</b><span>Nových followerů 📸</span><b>${st.followers || 0}</b>${st.rev?.n ? `<span>Hodnocení od lidí</span><b class="rv-end">${starsHTML(Math.round(st.rev.sum / st.rev.n))} ${avg(st.rev)}</b>` : ''}</div>${st.badges?.length ? `<div class="bdg-grid one">${st.badges.map(b => badgeHTML(b, app.save)).join('')}</div>` : ''}
     <button class="btn primary" id="mNext">${story ? 'Pokračovat ▸' : 'Do menu'}</button><button class="btn ghost" id="mMenu">Menu</button>`;
   show('modal');
   $('mMenu').onclick = enterMenu;
@@ -543,10 +563,11 @@ app.endDay = () => {
 function pause(){
   if (app.view !== 'game') return;
   game.running = false; player.keys.clear(); game.releaseHold(); game.endCrank(); unlockPtr();
-  $('modalBody').innerHTML = `<h2>Pauza</h2><button class="btn primary" id="pRes">${ic('play')}Pokračovat</button><button class="btn" id="pBook">${ic('help')}Nápověda a recepty</button>${game.mode === 'sandbox' ? `<label class="hint" style="display:block;margin:8px 0">Nával zákazníků <input type="range" id="pRate" min=".3" max="3" step=".1" value="${app.sandboxRate || 1}" style="width:100%"></label><button class="btn" id="pEnd">${ic('flag')}Ukončit směnu</button>` : `<button class="btn" id="pEnd">${ic('flag')}Přeskočit večer</button>`}<button class="btn" id="pSet">${ic('sliders')}Nastavení</button><button class="btn ghost" id="pMenu">${ic('exit')}Odejít do menu</button>`;
+  $('modalBody').innerHTML = `<h2>Pauza</h2><button class="btn primary" id="pRes">${ic('play')}Pokračovat</button><button class="btn" id="pBook">${ic('help')}Nápověda a recepty</button>${game.mode === 'sandbox' ? `<label class="hint" style="display:block;margin:8px 0">Nával zákazníků <input type="range" id="pRate" min=".3" max="3" step=".1" value="${app.sandboxRate || 1}" style="width:100%"></label><button class="btn" id="pEnd">${ic('flag')}Ukončit směnu</button>` : `<button class="btn" id="pEnd">${ic('flag')}Přeskočit večer</button>`}<button class="btn" id="pFame">${ic('medal')}Odznaky a recenze</button><button class="btn" id="pSet">${ic('sliders')}Nastavení</button><button class="btn ghost" id="pMenu">${ic('exit')}Odejít do menu</button>`;
   show('modal');
   $('pRes').onclick = () => { show(null); game.running = true; if (!isTouch) lockPtr(); };
   $('pBook').onclick = () => { show(null); toggleBook(true, 'now'); };
+  $('pFame').onclick = () => openFame();
   $('pSet').onclick = () => openSettings(() => pause());
   $('pMenu').onclick = () => { app.persist(); enterMenu(); };
   $('pRate')?.addEventListener('input', e => app.sandboxRate = +e.target.value);

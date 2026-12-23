@@ -14,6 +14,7 @@ import { GOODS } from './world2.js';
 import { RARES, RARE_CHANCE, pickRare, rareLook, RARITY } from './rares.js';
 import { insideStall } from './player.js';
 import { Term3D } from './term3d.js';
+import { makeReview, addReview, bump, avg, starsHTML } from './progress.js';
 
 const $ = id => document.getElementById(id);
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -207,7 +208,8 @@ export class Game {
     this.quota = mode === 'story' ? (this.goals.find(g => g.k === 'serve')?.n || 0) : Infinity;
     this.closeT = null; this.dadTalk?.close();
     this.dayT = 0; this.spawnT = 3; this.dayMoney = 0; this.dawidCook = true; this.job = null; this.jobT = 4; this.closePOS(); this.specialsLeft = [...(dayCfg.special || [])]; this.spawned = 0; this.specialNext = { served: 1, t: 50 };
-    this.stats = { served: 0, perfect: 0, lost: 0, insults: 0, tips: 0, chats: 0, followers: 0 };
+    this.stats = { served: 0, perfect: 0, lost: 0, insults: 0, tips: 0, chats: 0, followers: 0, rev: { n: 0, sum: 0 }, badges: [] };
+    this.revQ = []; this.revT = 0; $('revPop').classList.add('hidden');
     for (const c of [...this.customers]) this.dropCustomer(c); this.customers = [];
     this.held = null; this.slots = Array(7).fill(null); this.syncSlotMeshes();
     this.k = { dough: 0, fryer: null, pan: null, krapfen: 12, jam: 0, busy: 0, stock: null, fryOn: false, temp: 20, panOn: false, heat: 0 };
@@ -791,7 +793,7 @@ export class Game {
     this.giveTo(c, found); this.hotak.setEmote('happy', .6);
   }
   giveTo(c, [s, i]){
-    const item = this.takeFrom(s); c.got[i] = true; c.qualities.push(qScore(item.q) * (item.size ?? 1));
+    const item = this.takeFrom(s); c.got[i] = true; if (item.q > BURNT) c.burnt = true; else if (item.q < RAW) c.raw = true; c.qualities.push(qScore(item.q) * (item.size ?? 1));
     const m = itemMesh(item); m.scale.setScalar(1.5); m.position.set(0, -.05, .06); const who = c.mate && i === 1 ? c.mate : c.char; who.hand.add(m); who.holding = true; if (who === c.mate) who.setEmote('happy', .8);
     Audio.play('click');
     if (c.got.every(Boolean)) this.startCheckout(c); else this.renderOrders();
@@ -909,7 +911,7 @@ export class Game {
     }, 1100);
   }
   posInsta(give){
-    const c = this.posC; if (!c || c.instaDone) return; c.instaDone = true; this.stats.followers = (this.stats.followers || 0) + (give ? 1 : 0);
+    const c = this.posC; if (!c || c.instaDone) return; c.instaDone = true; this.stats.followers = (this.stats.followers || 0) + (give ? 1 : 0); if (give) bump(this.app.save, 'insta');
     if (c.crush){
       if (give){ { const h = pick(forGender(HOTAK.crush_give, c.look.female)); this.hotakSay(h, h, 'cs'); } c.moodScore += 2; c.posTip = 1; c.char.setEmote('happy', 3); const l = mix(CRUSH_OK, 'crush_ok', c.lang); setTimeout(() => this.customerSay(c, l[0], l[1]), 900);
         const S = this.app.save || (this.app.save = {}); (S.contacts || (S.contacts = [])).push({ name: c.name, female: c.look.female, rare: c.rare?.id || null, t: Date.now() }); this.stats.contacts = (this.stats.contacts || 0) + 1; this.app.toast(`💌 Nový kontakt: ${c.name}! (${S.contacts.length} celkem)`, 'gold'); this.app.persist?.();
@@ -934,6 +936,7 @@ export class Game {
     else tip += Math.random() < .5 ? .5 : 0;
     const l = line(loss ? 'thanks' : 'great', c.lang); const posC = c;
     this.till.done(posC); this.closePOS(); this.animReceipt(); Audio.play('cash'); c.perfectChange = !loss && given === due;
+    if (!c.card && !c.keep && due > 0 && given === due) bump(this.app.save, 'change');
     this.settle(posC, { tip, loss });
   }
   settle(c, adj = {}){
@@ -950,6 +953,8 @@ export class Game {
     if (c.special === 'mama'){ total = 0; this.app.toast('Mamince zadarmo ❤', 'gold'); }
     if (c.rare) this.collect(c.rare);
     this.money += total; this.dayMoney += total; this.stats.served++; this.stats.tips += tip; if (q > .9) this.stats.perfect++;
+    { const S = this.app.save; bump(S, 'served'); for (const o of c.order) bump(S, o.type); if (q > .9) bump(S, 'perfect'); if (c.burnt) bump(S, 'burnt'); if (c.school) bump(S, 'school'); }
+    if (c.special || c.rare || Math.random() < .7) this.review(c, q, { loss: adj.loss });
     this.goalProgress('serve'); if (c.special) this.goalProgress('special', c.special);
     this.rep = Math.max(0, Math.min(100, this.rep + (q > .9 ? 2 : q < .4 ? -3 : 1) + (c.moodScore < -2 ? -2 : 0)));
     const l = line(q > .85 ? 'great' : q < .45 ? 'bad' : 'thanks', c.lang); this.customerSay(c, l.text, l.tr, q < .45 ? 'angry' : '');
@@ -959,14 +964,25 @@ export class Game {
     if (Math.random() < .25) this.dawidSay(pick(DAWID.money));
     this.dawid.setEmote('happy', 1.5);
     c.state = 'paid'; this.renderOrders();
-    setTimeout(() => { c.state = 'wait'; this.leave(c); }, 900); this.updateHud(); this.app.persist();
+    setTimeout(() => { c.state = 'wait'; this.leave(c); }, 900); this.updateHud(); this.app.persist(); this.app.badges();
+  }
+  // v10.29: the customer writes a review; it pops up a moment later (never over the open till)
+  review(c, q, o){
+    const r = makeReview(c, q, o); addReview(this.app.save, r); const R = this.stats.rev; R.n++; R.sum += r.s;
+    this.revQ.push(r); if (this.revQ.length > 3) this.revQ.shift(); this.revT = Math.max(this.revT, 2.2);
+  }
+  showReviews(dt){
+    if (this.revT > 0){ this.revT -= dt; if (this.revT > 0) return; $('revPop').classList.add('hidden'); }
+    if (this.posC || !this.revQ.length) return;
+    const r = this.revQ.shift(), el = $('revPop'); el.innerHTML = `<div class="rv-top"><b>${esc(r.n)}</b>${starsHTML(r.s)}</div><p>${esc(r.tr || r.x)}</p>`;
+    el.classList.remove('hidden'); this.revT = 5;
   }
   leave(c, angry){
     if (c.state === 'leaving') return;
     c.state = 'leaving'; c.spot = null; c.char.lookTarget = null;
     if (c.ped){ c.gone = true; this.releasePed(c); }
     else { const [sx, sz] = spawnPoint(); c.target = new THREE.Vector3(sx, 0, sz); }
-    if (angry){ this.stats.lost++; if (c.special && this.mode === 'story'){ this.specialsLeft.unshift(c.special); this.specialNext = { served: 0, t: this.dayT + 40 }; } }
+    if (angry){ this.stats.lost++; this.review(c, 0, { angry: true }); this.app.persist(); if (c.special && this.mode === 'story'){ this.specialsLeft.unshift(c.special); this.specialNext = { served: 0, t: this.dayT + 40 }; } }
     if (this.chatWith === c) setTimeout(() => this.closeChat(), 1500);
     this.spawnT = rand(4, 8);
     this.assign(); this.assignPay(); this.renderOrders(); this.updateHud();
@@ -977,7 +993,7 @@ export class Game {
     if (this.mode === 'story'){
       $('hProg').innerHTML = this.goals.map(g => `<span style="display:block;${g.done ? 'opacity:.6;text-decoration:line-through' : ''}">${g.done ? '✅' : '⬜'} ${esc(this.goalText(g))}</span>`).join('');
       $('hGoalBar').style.width = (this.goals.length ? this.goals.filter(g => g.done).length / this.goals.length * 100 : 100) + '%';
-    } else { $('hProg').innerHTML = '👥 Obslouženo <b>' + st.served + '</b>'; $('hGoalBar').style.width = '100%'; }
+    } else { $('hProg').innerHTML = '👥 Obslouženo <b>' + st.served + '</b>' + (this.app.save?.rev?.n ? ' <b style="white-space:nowrap">★ ' + avg(this.app.save.rev) + '</b>' : ''); $('hGoalBar').style.width = '100%'; }
   }
   goalText(g){
     const n = g.n > 1 ? ` (${Math.min(g.have, g.n)}/${g.n})` : '';
@@ -1083,7 +1099,7 @@ export class Game {
 
   // ---------- per-frame ----------
   update(dt){
-    this.time += dt;
+    this.time += dt; this.showReviews(dt);
     const K = this.k, st = this.stall.stations;
     if (K.busy > 0){ K.busy -= dt; this.busyAnim?.(Math.min(1, 1 - K.busy / this.busyMax)); if (K.busy <= 0){ K.busy = 0; this.player.working = false; this.player.locked = false; const f = this.busyFn, a = this.busyAnim; this.busyFn = null; this.busyAnim = null; a?.(1); f && f(); this._sig = ''; } }
     if (this.tws?.length) for (const w of [...this.tws]){ w.t += dt; const k = Math.min(1, w.t / w.dur); w.fn(k); if (k >= 1){ this.tws.splice(this.tws.indexOf(w), 1); w.done?.(); } }
@@ -1241,6 +1257,7 @@ export class Game {
       if (c.state === 'queue' && c.spot != null) c.state = 'walkin';
       this.selfPickup(c, dt);
       if (c.state === 'wait'){
+        c.waited = (c.waited || 0) + dt;
         c.patience -= dt * (this.chatWith === c ? .5 : 1);
         if (c.changeAt && c.patience < c.changeAt){ c.changeAt = 0; const i = c.got.findIndex(g => !g); if (i >= 0){ const t = c.order[i].type; const vs = MENU[t].variants.filter(v => v !== c.order[i].v); if (vs.length){ c.order[i] = { type: t, v: pick(vs) }; const l = line('change', c.lang, { items: [c.order[i]] }); this.customerSay(c, l.text, l.tr); c.char.setEmote('think'); this.renderOrders(); this.app.toast('Změna objednávky!', 'gold'); } } }
         if (c.rudeAt && c.patience < c.rudeAt){ c.rudeAt = 0; if (c.kind === 'haggler') c.haggle = true; const l = line(c.kind === 'haggler' ? 'haggle' : 'rude', c.lang); this.customerSay(c, l.text, l.tr, 'angry'); c.char.setEmote(c.kind === 'haggler' ? 'think' : 'angry'); }

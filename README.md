@@ -56,6 +56,7 @@ Klíč se ukládá jen do localStorage tvého prohlížeče a posílá se přím
 - `js/characters.js` – procedurální postavy (16 účesů, 10 čepic, 7 typů zimních bund, emoce)
 - `js/game.js` – vaření, zákazníci, objednávky, chat, nadávky
 - `js/story.js` – příběh (5 večerů s úkoly), `js/dad.js` – povídání s tátou, `js/dialogue.js` – fráze ve 4 jazycích, `js/ai.js` – AI zákazníci
+- `js/progress.js` – recenze zákazníků a odznaky
 - `js/ui.js` – rozhraní, nastavení a interaktivní nápověda, `js/gfx.js` – předvolby grafiky a post-processing
 - `lib/` – Three.js r170 (lokálně, funguje i offline)
 

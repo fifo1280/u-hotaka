@@ -8,39 +8,40 @@
 <meta name="claude:search" content="A 3D cooking and story game set at a churros stall on a snowy Christmas market square at dusk. You fry churros, poffertjes and apple fritters, coat them in sugar, add dips and serve multilingual customers with subtitles, chat with them or scold rude ones. Warm string lights, a big Christmas tree and old town facades; story mode plus a sandbox.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=10.28">
+<link rel="stylesheet" href="css/style.css?v=10.29">
 <script type="importmap">
 {
  "imports": {
   "three": "./lib/three.module.js",
   "three/addons/": "./lib/addons/",
-  "./js/ai.js": "./js/ai.js?v=10.28",
-  "./js/audio.js": "./js/audio.js?v=10.28",
-  "./js/auth.js": "./js/auth.js?v=10.28",
-  "./js/characters.js": "./js/characters.js?v=10.28",
-  "./js/dad.js": "./js/dad.js?v=10.28",
-  "./js/dialogue.js": "./js/dialogue.js?v=10.28",
-  "./js/equipment.js": "./js/equipment.js?v=10.28",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=10.28",
-  "./js/game.js": "./js/game.js?v=10.28",
-  "./js/models.js": "./js/models.js?v=10.28",
-  "./js/sculpt.js": "./js/sculpt.js?v=10.28",
-  "./js/hairstyles.js": "./js/hairstyles.js?v=10.28",
-  "./js/term3d.js": "./js/term3d.js?v=10.28",
-  "./js/hlasky.js": "./js/hlasky.js?v=10.28",
-  "./js/gfx.js": "./js/gfx.js?v=10.28",
-  "./js/main.js": "./js/main.js?v=10.28",
-  "./js/player.js": "./js/player.js?v=10.28",
-  "./js/rares.js": "./js/rares.js?v=10.28",
-  "./js/sky.js": "./js/sky.js?v=10.28",
-  "./js/stall.js": "./js/stall.js?v=10.28",
-  "./js/story.js": "./js/story.js?v=10.28",
-  "./js/tables.js": "./js/tables.js?v=10.28",
-  "./js/textures.js": "./js/textures.js?v=10.28",
-  "./js/till.js": "./js/till.js?v=10.28",
-  "./js/ui.js": "./js/ui.js?v=10.28",
-  "./js/world.js": "./js/world.js?v=10.28",
-  "./js/world2.js": "./js/world2.js?v=10.28"
+  "./js/ai.js": "./js/ai.js?v=10.29",
+  "./js/audio.js": "./js/audio.js?v=10.29",
+  "./js/auth.js": "./js/auth.js?v=10.29",
+  "./js/characters.js": "./js/characters.js?v=10.29",
+  "./js/dad.js": "./js/dad.js?v=10.29",
+  "./js/dialogue.js": "./js/dialogue.js?v=10.29",
+  "./js/equipment.js": "./js/equipment.js?v=10.29",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=10.29",
+  "./js/game.js": "./js/game.js?v=10.29",
+  "./js/models.js": "./js/models.js?v=10.29",
+  "./js/sculpt.js": "./js/sculpt.js?v=10.29",
+  "./js/hairstyles.js": "./js/hairstyles.js?v=10.29",
+  "./js/term3d.js": "./js/term3d.js?v=10.29",
+  "./js/hlasky.js": "./js/hlasky.js?v=10.29",
+  "./js/gfx.js": "./js/gfx.js?v=10.29",
+  "./js/main.js": "./js/main.js?v=10.29",
+  "./js/player.js": "./js/player.js?v=10.29",
+  "./js/progress.js": "./js/progress.js?v=10.29",
+  "./js/rares.js": "./js/rares.js?v=10.29",
+  "./js/sky.js": "./js/sky.js?v=10.29",
+  "./js/stall.js": "./js/stall.js?v=10.29",
+  "./js/story.js": "./js/story.js?v=10.29",
+  "./js/tables.js": "./js/tables.js?v=10.29",
+  "./js/textures.js": "./js/textures.js?v=10.29",
+  "./js/till.js": "./js/till.js?v=10.29",
+  "./js/ui.js": "./js/ui.js?v=10.29",
+  "./js/world.js": "./js/world.js?v=10.29",
+  "./js/world2.js": "./js/world2.js?v=10.29"
  }
 }
 </script>
@@ -111,6 +112,7 @@
   <symbol id="i-cone" viewBox="0 0 24 24"><path d="M6 9.5h12L12 21.5z"/><path d="M6.3 9.5a5.7 5.7 0 0 1 11.4 0"/></symbol>
   <symbol id="i-erase" viewBox="0 0 24 24"><path d="M8.5 5.5h10.5a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H8.5L3 12z"/><path d="M11.5 9.5l5 5M16.5 9.5l-5 5"/></symbol>
   <symbol id="i-insta" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".5" fill="currentColor"/></symbol>
+  <symbol id="i-medal" viewBox="0 0 24 24"><path d="M8.6 10.2 5.5 3.5h4.2L12 8.4l2.3-4.9h4.2l-3.1 6.7"/><circle cx="12" cy="15" r="5.6"/><path d="M12 12.6l.8 1.6 1.7.2-1.25 1.2.3 1.7-1.55-.8-1.55.8.3-1.7-1.25-1.2 1.7-.2z"/></symbol>
  </defs>
 </svg>
 <canvas id="scene"></canvas>
@@ -151,6 +153,7 @@
     <button class="mm-item primary" id="btnStory"><svg class="ic"><use href="#i-play"/></svg><span class="mm-txt"><b>Příběh</b><small id="mmStoryInfo">Večery u stánku s tátou</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
     <button class="mm-item" id="btnSandbox"><svg class="ic"><use href="#i-stall"/></svg><span class="mm-txt"><b>Volná hra</b><small>Bez úkolů a časového limitu</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
     <button class="mm-item" id="btnIndex"><svg class="ic"><use href="#i-cards"/></svg><span class="mm-txt"><b>Index lidí</b><small>Sbírka vzácných zákazníků</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+    <button class="mm-item" id="btnFame"><svg class="ic"><use href="#i-medal"/></svg><span class="mm-txt"><b>Odznaky a recenze</b><small id="mmFameInfo">Co o stánku říkají lidé</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
     <button class="mm-item" id="btnPhoto"><svg class="ic"><use href="#i-camera"/></svg><span class="mm-txt"><b>Prohlídka trhu</b><small>Volná kamera po náměstí</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
     </nav>
     <div class="mm-sec">Atmosféra</div>
@@ -162,7 +165,7 @@
     <button class="mm-item" id="btnLog"><svg class="ic"><use href="#i-doc"/></svg><span class="mm-txt"><b>Co je nového</b><small>Seznam změn ve hře</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
     </nav>
     <footer class="mm-foot"><div id="menuUser" class="mm-user"></div><button class="mm-link" id="btnLogout" title="Odhlásit"><svg class="ic"><use href="#i-logout"/></svg><span>Odhlásit</span></button></footer>
-    <div class="mm-ver">v<b>10.27</b> · Hoťák &amp; Dawid Kazimierski</div>
+    <div class="mm-ver">v<b>10.29</b> · Hoťák &amp; Dawid Kazimierski</div>
   </aside>
 </div>
 
@@ -247,6 +250,7 @@
   </aside>
 </div></div>
 <div id="indexScr" class="overlay hidden"><div class="panel wide"><header class="ov-head"><h2>Index lidí</h2><button class="icon ghosticon" id="indexX"><svg class="ic"><use href="#i-close"/></svg></button></header><p class="hint" id="indexSum"></p><div id="indexBody"></div><div class="row end"><button class="btn primary" id="indexClose">Zavřít</button></div></div></div>
+<div id="fameScr" class="overlay hidden"><div class="panel wide"><header class="ov-head"><h2>Odznaky a recenze</h2><button class="icon ghosticon" id="fameX" title="Zavřít" aria-label="Zavřít"><svg class="ic"><use href="#i-close"/></svg></button></header><nav class="tabs seg" id="fameTabs"><button data-ft="badges" class="on"><svg class="ic"><use href="#i-medal"/></svg><span>Odznaky</span></button><button data-ft="reviews"><svg class="ic"><use href="#i-star"/></svg><span>Recenze</span></button></nav><div id="fameBody"></div><div class="row end"><button class="btn primary" id="fameClose">Zavřít</button></div></div></div>
 <div id="log" class="overlay hidden"><div class="panel wide"><header class="ov-head"><h2>Co je nového</h2><button class="icon ghosticon" id="logX"><svg class="ic"><use href="#i-close"/></svg></button></header><div id="logBody"></div><div class="row end"><button class="btn primary" id="logClose">Zavřít</button></div></div></div>
 
 <!-- HELP CENTER (recipes, controls, FAQ, live advice) -->
@@ -287,9 +291,9 @@
 <!-- PAUSE / DAY END -->
 <div id="modal" class="screen"><div class="panel narrow" id="modalBody"></div></div>
 
-<div id="toast"></div>
+<div id="toast"><div id="revPop" class="hidden" aria-live="polite"></div></div>
 <div id="fps" class="hidden"></div>
 
-<script type="module" src="js/main.js?v=10.28"></script>
+<script type="module" src="js/main.js?v=10.29"></script>
 </body>
 </html>
