@@ -85,7 +85,7 @@ let gfxJob = 0;
 async function applyGfx(){
   const s = app.settings, q = s.quality, job = ++gfxJob;
   CHAR_Q.hairHi = hairHiFor(q);   // people built from now on
-  const pot = q === 'potato' || s.res < .7; Object.assign(LOD_CFG, pot ? { near: 20, out: 16, half: 144 } : { near: 64, out: 49, half: 576 });
+  const pot = q === 'potato' || s.res < .7; lodPot = pot; LOD_CFG.half = pot ? 144 : 576; updLOD();
   camera.far = pot ? 80 : 900; camera.updateProjectionMatrix(); app.updDist = pot ? 400 : 900;
   const o = { res: s.res, shadows: s.shadows, ao: s.ao, ssr: s.ssr, bloom: s.bloom, aa: s.aa, grade: s.grade, lampShadows: s.lampShadows, aniso: s.aniso };
   await gfx.apply(o, { moon, stallLight: ctx.stallLight });
@@ -99,9 +99,19 @@ async function applyGfx(){
 // a preset copies a whole set of values; "custom" means the player changed something in Pokročilé
 function setPreset(q){ const s = app.settings, p = PRESETS[q]; if (!p) return; Object.assign(s, p); s.quality = q; s.snowAmt = p.snow; s.snow = true; s.autoRes = !['extreme', 'rt'].includes(q); saveSettings(); applyGfx(); }
 const recommend = () => gfx.recommend(isTouch, app.gpu);
+// v10.28 perf: people switch to their light far model by how big they are on screen, not by a fixed distance.
+// Calibrated so a 1080p picture behaves exactly as before (8 m); smaller pictures (phones, small windows, lower resolution)
+// switch sooner – the person is the same number of pixels tall at the switch. Never later than before.
+let lodPot = false;
+function updLOD(){
+  const H = renderer.domElement.height || innerHeight, d0 = lodPot ? Math.sqrt(20) : 8;
+  const d = Math.min(d0, Math.max(3.5, 1.7 * H / (2 * Math.tan(camera.fov * Math.PI / 360) * 170)));
+  LOD_CFG.near = d * d; LOD_CFG.out = (d * .875) ** 2;
+}
 function resize(){
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); gfx.setSize(w, h, renderer.getPixelRatio());
   camera.aspect = w / h; camera.fov = Math.min(100, app.settings.fov * (w / h < 1 ? 1.35 : 1)); camera.updateProjectionMatrix();
+  updLOD();
   fpCamera.aspect = camera.aspect; fpCamera.fov = camera.fov; fpCamera.updateProjectionMatrix();
 }
 addEventListener('resize', () => { pendingPR = true; });   // v10.4: applied in the frame loop, right before rendering (no blank frame)

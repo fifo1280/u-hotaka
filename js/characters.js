@@ -226,7 +226,8 @@ if (vFab.z > .5){
   fabW = clamp(1. + (ft.r - .5) * 2. * k, 0., 2.); fabG = ft.g;
   vec2 ddx = dFdx(fu), ddy = dFdy(fu);
   float fall = 1. - smoothstep(.15, .5, max(length(ddx), length(ddy)) * 16.);   // fade the bump out where the weave is sub-pixel
-  fabDH = vec2(texture(fabTex, vec3(fu + ddx, fid)).g - ft.g, texture(fabTex, vec3(fu + ddy, fid)).g - ft.g) * k * 2.2 * fall;
+  if (fall * k > 0.){   // v10.28 perf: no extra weave lookups where the bump has faded out anyway (far people, distant cloth)
+    fabDH = vec2(textureGrad(fabTex, vec3(fu + ddx, fid), ddx, ddy).g - ft.g, textureGrad(fabTex, vec3(fu + ddy, fid), ddx, ddy).g - ft.g) * k * 2.2 * fall; }
 }`).replace('#include <color_fragment>', `#include <color_fragment>
 if (vFab.z > .5){
   int pid = int(vPat.w + .5);
@@ -240,7 +241,7 @@ if (vFab.z > .5){
   }
   diffuseColor.rgb *= fabW;
 }`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-if (vFab.z > .5){
+if (vFab.z > .5 && (fabDH.x != 0. || fabDH.y != 0.)){
   vec3 vSigmaX = normalize(dFdx(-vViewPosition)), vSigmaY = normalize(dFdy(-vViewPosition)), vN = normal;
   vec3 R1 = cross(vSigmaY, vN), R2 = cross(vN, vSigmaX); float fDet = dot(vSigmaX, R1) * faceDirection;
   vec3 vGrad = sign(fDet) * (fabDH.x * R1 + fabDH.y * R2);
@@ -254,7 +255,7 @@ if (vFab.z > .5){
 }
 #include <opaque_fragment>`);
     };
-    SHARED_MAT.customProgramCacheKey = () => 'fab4';
+    SHARED_MAT.customProgramCacheKey = () => 'fab5';
   }
   return SHARED_MAT;
 }
