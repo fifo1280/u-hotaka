@@ -2,6 +2,11 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.27 – přehlednější kasa
+- Nahoře je vždy jeden velký pokyn, co udělat teď: naťukej, dej hotově nebo kartou, vrať 8,00 €, potvrď částku.
+- Zboží je rozdělené do skupin Churros, Lívanečky a Ostatní. Co si zákazník objednal, svítí, zbytek je ztlumený (když máš zapnuté nápovědy).
+- Při vracení a placení kartou zmizely zbytečné údaje, zůstalo jen to, co zrovna potřebuješ.
+
 ## v10.26 – kasa úplně znovu
 - Celá kasa je nakreslená od nuly: vlevo zboží, šuplík nebo terminál, vpravo tiskárna, ze které vyjíždí účtenka. Na telefonu jsou tlačítka větší a celková částka je vždycky vidět.
 - Vlastní obrázky místo emoji: každý churros, lívaneček, Apfelkrapfen i kakao má svůj model z Blenderu s vlastní polevou. Stejné obrázky jsou i na lístcích objednávek.

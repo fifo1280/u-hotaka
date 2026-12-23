@@ -46,9 +46,11 @@ export function roll(el, s){
 export class Till {
   constructor(g){
     this.g = g; this.lines = new Map(); this.st = '';
-    $('posPlu').innerHTML = Object.entries(MENU).flatMap(([t, m]) => m.variants.map(v => { const o = { type: t, v }, many = m.variants.length > 1, top = many ? VARIANT_CS[v] || 's cukrem' : m.label, sub = many ? m.label : VARIANT_CS[v] || 'v hrnku';
-      return `<button class="plu-k${many ? '' : ' wide'}" data-t="${t}" data-v="${v}">${foodIco(o)}<span><em>${sub}</em><strong>${top}</strong><b>${euro(itemPrice(o))}</b></span><u></u></button>`; })).join('');
-    [...$('posPlu').children].forEach((b, i) => { b.style.setProperty('--i', i); if (i < 9) b.dataset.key = i + 1; });
+    // products in groups: the heading names the product, the key only its topping
+    const single = Object.entries(MENU).find(([, m]) => m.variants.length === 1)?.[0];
+    $('posPlu').innerHTML = Object.entries(MENU).flatMap(([t, m]) => m.variants.map((v, n) => { const o = { type: t, v }, many = m.variants.length > 1, top = many ? VARIANT_CS[v] || 's cukrem' : m.label, head = n ? '' : many ? `<h5 class="r${Math.ceil(m.variants.length / 3)}">${m.label}</h5>` : t === single ? '<h5 class="r1">Ostatní</h5>' : '';
+      return `${head}<button class="plu-k${many ? '' : ' wide'}" data-t="${t}" data-v="${v}">${foodIco(o)}<span><strong>${top}</strong><b>${euro(itemPrice(o))}</b></span><u></u></button>`; })).join('');
+    this.keys = [...document.querySelectorAll('#posPlu .plu-k')]; this.keys.forEach((b, i) => { b.style.setProperty('--i', i); if (i < 9) b.title = 'Klávesa ' + (i + 1); });
     document.querySelectorAll('#posKeys button').forEach((b, i) => { b.innerHTML = money(+b.dataset.v); b.style.setProperty('--i', i); });
     document.querySelectorAll('#pos [data-pay]').forEach(e => e.innerHTML = payIco(e.dataset.pay));
   }
@@ -89,8 +91,8 @@ export class Till {
       $('posItems').innerHTML = c.order.map(o => `<div data-o="${okey(o)}">${foodIco(o)}<span>${plain(o)}</span><svg class="tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7 12.5l3.5 3.5 6.5-7.5"/></svg></div>`).join(''); }
     const cnt = {}; g.rung.forEach(o => cnt[okey(o)] = (cnt[okey(o)] || 0) + 1); const lf = { ...cnt }, want = {}; c.order.forEach(o => want[okey(o)] = (want[okey(o)] || 0) + 1);
     for (const d of $('posItems').children){ const k = d.dataset.o, ok = lf[k] > 0; if (ok) lf[k]--; d.classList.toggle('ok', ok); }
-    for (const b of $('posPlu').children){ const k = b.dataset.t + '|' + b.dataset.v, n = cnt[k] || 0; b.classList.toggle('hint', hints && ring && (want[k] || 0) > n); const u = b.lastChild; if (u.textContent !== (n ? String(n) : '')){ u.textContent = n || ''; if (n) this.hit(u, 'pop'); } }
-    $('posPaid').innerHTML = c.card ? `${payIco(phone ? 'phone' : 'card')}<span>${phone ? 'Platí mobilem' : 'Platí kartou'} <b>${phone ? (c.pay.os === 'ios' ? 'Apple Pay' : 'Google Pay') : c.pay?.bank || ''}</b></span>` : `${payIco('cash')}<span>Platí hotově, ${ring ? 'má v ruce' : 'dal ti'} <b>${euro(c.tendered)}</b></span>`;
+    for (const b of this.keys){ const k = b.dataset.t + '|' + b.dataset.v, n = cnt[k] || 0; b.classList.toggle('hint', hints && ring && (want[k] || 0) > n); const u = b.lastChild; if (u.textContent !== (n ? String(n) : '')){ u.textContent = n || ''; if (n) this.hit(u, 'pop'); } }
+    $('posPaid').innerHTML = c.card ? `${payIco(phone ? 'phone' : 'card')}<span>${phone ? 'Platí mobilem' : 'Platí kartou'}</span>` : `${payIco('cash')}<span>Platí hotově</span>`;
     // bill
     { const R = $('posRcpt'); for (const [o, n] of this.lines) if (!g.rung.includes(o)){ this.lines.delete(o); n.removeAttribute('data-r'); n.classList.add('out'); setTimeout(() => n.remove(), calm() ? 0 : 200); }
       const spare = { ...want }; g.rung.forEach((o, i) => { let n = this.lines.get(o); if (!n){ n = document.createElement('div'); n.className = 'ln'; n.innerHTML = `<p><span>${plain(o)}</span><b>${euro(itemPrice(o))}</b></p>`; n.title = 'Klepnutím smažeš'; R.appendChild(n); this.lines.set(o, n); } n.dataset.r = i; n.classList.toggle('extra', !((spare[okey(o)] = (spare[okey(o)] || 0) - 1) >= 0)); });
@@ -101,19 +103,23 @@ export class Till {
       $('pos').dataset.st = st; $('posTray').innerHTML = ''; this.tk = [];
       if (cash){ $('posGot').innerHTML = NOTE[c.tendered] ? noteFace(c.tendered) : payIco('cash'); const got = $('posGot'); got.style.opacity = 0; requestAnimationFrame(() => this.fly($('posAva'), got, got.innerHTML, { ms: 520, lift: 40, size: 0, end: () => { got.style.opacity = ''; this.hit(got, 'land'); } })); } }
     if (cash){
-      $('posGotV').textContent = euro(c.tendered); $('posBillV').textContent = euro(c.price); $('posDueL').textContent = c.keep ? 'Spropitné' : 'Vrátit'; $('posDue').textContent = euro(Math.max(0, due));
+      $('posGotV').textContent = euro(c.tendered); $('posBillV').textContent = euro(c.price);
       $('posGive2').style.display = need ? '' : 'none'; $('posExact').style.display = need ? 'none' : ''; $('posExact').querySelector('b').textContent = c.keep ? 'Zbytek si nechte' : 'Dal ti to přesně'; $('posExact').querySelector('span').textContent = c.keep ? `Spropitné ${euro(due)} je tvoje.` : 'Nic nevracíš, stačí vytisknout účtenku.';
       const T = $('posTray'), t = g.tray; if (this.tk.length !== t.length || this.tk.some((v, i) => v !== t[i])){ T.innerHTML = t.map((v, i) => `<button data-k="${i}" class="${v >= 5 ? 'note' : 'coin'}" title="Vrátit do šuplíku">${money(v)}</button>`).join(''); this.tk = [...t]; }
-      roll($('posGiven'), euro(given)); const ex = Math.abs(left) < .001; $('posLeft').textContent = !hints ? '' : ex ? 'Sedí přesně' : left > 0 ? `chybí ${euro(left)}` : `o ${euro(-left)} víc`; $('posHand').className = 't-hand' + (hints ? ex ? ' ok' : left < 0 ? ' over' : '' : '');
+      roll($('posGiven'), euro(given)); const ex = Math.abs(left) < .001; $('posLeft').textContent = !hints ? 'V ruce' : ex ? 'Sedí přesně' : left > 0 ? given ? `Ještě ${euro(left)}` : 'V ruce' : `O ${euro(-left)} víc`; $('posHand').className = 't-hand' + (hints ? ex ? ' ok' : left < 0 ? ' over' : '' : '');
       $('posBar').style.transform = `scaleX(${hints && due > 0 ? Math.min(1, given / due) : 0})`;
       const ks = [...document.querySelectorAll('#posKeys [data-v]')], best = Math.max(...ks.map(b => +b.dataset.v).filter(v => v <= left + .001)); ks.forEach(b => b.classList.toggle('hint', hints && need && left > .001 && +b.dataset.v === best)); }
+    // one sentence that says what to do right now
+    { const n = g.rung.length, extra = Object.values(lf).some(v => v > 0), missing = c.order.length - n, pay = c.card ? 'Kartou' : 'Hotově', t = g.termPh;
+      const say = ring ? (hints && extra ? 'Něco je navíc, smaž to' : hints && n && g.rungOk() ? `Klepni na ${pay}` : n && hints ? `Naťukej ještě ${missing}` : 'Naťukej, co si dali') : cash ? (!need ? (c.keep ? 'Zbytek je pro tebe' : 'Dal ti to přesně') : `Vrať <b>${euro(due)}</b>`) : g.cardStage === 2 ? 'Zaplaceno' : g.termWait ? 'Potvrď částku' : { dec: 'Karta neprošla', err: 'Zkouší to znovu', pin: 'Zadává PIN', proc: 'Banka ověřuje platbu' }[t] || 'Počkej, zákazník platí', D = $('posDo');
+      if (D.dataset.s !== say){ D.dataset.s = say; D.innerHTML = say; this.hit(D, 'in'); } $('posPlu').classList.toggle('dim', hints && (n ? !extra : true)); }
     // buttons
     const show = (id, on) => $(id).style.display = on ? '' : 'none', okRung = ring && g.rung.length > 0 && g.rungOk();
     show('posStorno', ring); show('posPayCash', ring); show('posPayCard', ring); show('posCfm', !ring); show('posClear', need); show('posInsta', c.insta && !c.instaDone);
     $('posStorno').disabled = $('posPayCash').disabled = $('posPayCard').disabled = !g.rung.length; $('posClear').disabled = !g.tray.length;
     $('posPayCash').classList.toggle('want', hints && okRung && !c.card); $('posPayCard').classList.toggle('want', hints && okRung && !!c.card);
     const ph = g.termPh, ready = st === 'card' ? g.cardStage === 2 || g.termWait : !need || !hints || Math.abs(left) < .001;
-    const label = st !== 'card' ? (c.keep ? 'Nechat si zbytek' : need ? 'Vydat zpátky' : 'Vytisknout účtenku') : g.cardStage === 2 ? 'Vytisknout účtenku' : g.termWait ? 'Potvrdit částku' : { dec: 'Platba zamítnuta', err: 'Chyba čtení', pin: 'Zákazník zadává PIN', read: 'Čtení…', proc: 'Banka ověřuje platbu' }[ph] || (phone ? 'Čeká se na mobil' : 'Čeká se na kartu');
+    const label = st !== 'card' ? (c.keep ? 'Nechat si zbytek' : need ? 'Vydat zpátky' : 'Vytisknout účtenku') : g.cardStage === 2 ? 'Vytisknout účtenku' : g.termWait ? 'Potvrdit částku' : { dec: 'Zamítnuto', err: 'Chyba čtení' }[ph] || 'Čekej…';
     const B = $('posCfm'), busy = st === 'card' && !ready, sig = label + busy; if (B.dataset.s !== sig){ B.dataset.s = sig; B.innerHTML = (busy ? '<i class="spin"></i>' : ic('check')) + `<span>${label}</span>`; }
     B.disabled = busy; B.classList.toggle('want', ready); B.classList.toggle('bad', busy && (ph === 'dec' || ph === 'err'));
   }

@@ -8,39 +8,39 @@
 <meta name="claude:search" content="A 3D cooking and story game set at a churros stall on a snowy Christmas market square at dusk. You fry churros, poffertjes and apple fritters, coat them in sugar, add dips and serve multilingual customers with subtitles, chat with them or scold rude ones. Warm string lights, a big Christmas tree and old town facades; story mode plus a sandbox.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=10.26">
+<link rel="stylesheet" href="css/style.css?v=10.27">
 <script type="importmap">
 {
  "imports": {
   "three": "./lib/three.module.js",
   "three/addons/": "./lib/addons/",
-  "./js/ai.js": "./js/ai.js?v=10.26",
-  "./js/audio.js": "./js/audio.js?v=10.26",
-  "./js/auth.js": "./js/auth.js?v=10.26",
-  "./js/characters.js": "./js/characters.js?v=10.26",
-  "./js/dad.js": "./js/dad.js?v=10.26",
-  "./js/dialogue.js": "./js/dialogue.js?v=10.26",
-  "./js/equipment.js": "./js/equipment.js?v=10.26",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=10.26",
-  "./js/game.js": "./js/game.js?v=10.26",
-  "./js/models.js": "./js/models.js?v=10.26",
-  "./js/sculpt.js": "./js/sculpt.js?v=10.26",
-  "./js/hairstyles.js": "./js/hairstyles.js?v=10.26",
-  "./js/term3d.js": "./js/term3d.js?v=10.26",
-  "./js/hlasky.js": "./js/hlasky.js?v=10.26",
-  "./js/gfx.js": "./js/gfx.js?v=10.26",
-  "./js/main.js": "./js/main.js?v=10.26",
-  "./js/player.js": "./js/player.js?v=10.26",
-  "./js/rares.js": "./js/rares.js?v=10.26",
-  "./js/sky.js": "./js/sky.js?v=10.26",
-  "./js/stall.js": "./js/stall.js?v=10.26",
-  "./js/story.js": "./js/story.js?v=10.26",
-  "./js/tables.js": "./js/tables.js?v=10.26",
-  "./js/textures.js": "./js/textures.js?v=10.26",
-  "./js/till.js": "./js/till.js?v=10.26",
-  "./js/ui.js": "./js/ui.js?v=10.26",
-  "./js/world.js": "./js/world.js?v=10.26",
-  "./js/world2.js": "./js/world2.js?v=10.26"
+  "./js/ai.js": "./js/ai.js?v=10.27",
+  "./js/audio.js": "./js/audio.js?v=10.27",
+  "./js/auth.js": "./js/auth.js?v=10.27",
+  "./js/characters.js": "./js/characters.js?v=10.27",
+  "./js/dad.js": "./js/dad.js?v=10.27",
+  "./js/dialogue.js": "./js/dialogue.js?v=10.27",
+  "./js/equipment.js": "./js/equipment.js?v=10.27",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=10.27",
+  "./js/game.js": "./js/game.js?v=10.27",
+  "./js/models.js": "./js/models.js?v=10.27",
+  "./js/sculpt.js": "./js/sculpt.js?v=10.27",
+  "./js/hairstyles.js": "./js/hairstyles.js?v=10.27",
+  "./js/term3d.js": "./js/term3d.js?v=10.27",
+  "./js/hlasky.js": "./js/hlasky.js?v=10.27",
+  "./js/gfx.js": "./js/gfx.js?v=10.27",
+  "./js/main.js": "./js/main.js?v=10.27",
+  "./js/player.js": "./js/player.js?v=10.27",
+  "./js/rares.js": "./js/rares.js?v=10.27",
+  "./js/sky.js": "./js/sky.js?v=10.27",
+  "./js/stall.js": "./js/stall.js?v=10.27",
+  "./js/story.js": "./js/story.js?v=10.27",
+  "./js/tables.js": "./js/tables.js?v=10.27",
+  "./js/textures.js": "./js/textures.js?v=10.27",
+  "./js/till.js": "./js/till.js?v=10.27",
+  "./js/ui.js": "./js/ui.js?v=10.27",
+  "./js/world.js": "./js/world.js?v=10.27",
+  "./js/world2.js": "./js/world2.js?v=10.27"
  }
 }
 </script>
@@ -162,7 +162,7 @@
     <button class="mm-item" id="btnLog"><svg class="ic"><use href="#i-doc"/></svg><span class="mm-txt"><b>Co je nového</b><small>Seznam změn ve hře</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
     </nav>
     <footer class="mm-foot"><div id="menuUser" class="mm-user"></div><button class="mm-link" id="btnLogout" title="Odhlásit"><svg class="ic"><use href="#i-logout"/></svg><span>Odhlásit</span></button></footer>
-    <div class="mm-ver">v<b>10.26</b> · Hoťák &amp; Dawid Kazimierski</div>
+    <div class="mm-ver">v<b>10.27</b> · Hoťák &amp; Dawid Kazimierski</div>
   </aside>
 </div>
 
@@ -217,14 +217,15 @@
 <div id="pos" class="hidden"><div class="pos-box">
   <section class="t-main">
     <header class="t-cust"><div id="posAva" class="pos-ava"></div><div class="t-id"><div id="posWho" class="pos-who"></div><div id="posPaid" class="pos-paid"></div></div><button id="posClose" title="Zavřít (Esc)" aria-label="Zavřít"><svg class="ic"><use href="#i-close"/></svg></button></header>
+    <h3 id="posDo" class="t-do" aria-live="polite"></h3>
     <div id="posItems" class="t-want"></div>
     <div id="posInsta"><svg class="ic"><use href="#i-insta"/></svg><span id="posInstaQ"></span><button id="posGive" class="t-b"></button><button id="posNo" class="t-b dim">Ne</button></div>
     <div class="t-stage">
       <div id="posRing"><div id="posPlu" class="plu"></div></div>
       <div id="posCash">
-        <div class="t-eq"><div class="t-got"><div id="posGot"></div><p><span>Dostal jsi</span><b id="posGotV"></b></p></div><p><span>Účet</span><b id="posBillV"></b></p><p class="due"><span id="posDueL">Vrátit</span><b id="posDue"></b></p></div>
+        <div class="t-eq"><div id="posGot"></div><p>Dal ti <b id="posGotV"></b>, účet je <b id="posBillV"></b></p></div>
         <div id="posGive2">
-          <div id="posHand" class="t-hand"><div class="t-handt"><span>V ruce</span><b id="posGiven" class="roll"></b><em id="posLeft"></em></div><div id="posTray"></div><div class="t-bar"><i id="posBar"></i></div></div>
+          <div id="posHand" class="t-hand"><div class="t-handt"><em id="posLeft"></em><b id="posGiven" class="roll"></b></div><div id="posTray"></div><div class="t-bar"><i id="posBar"></i></div></div>
           <div id="posKeys" class="t-drawer"><div class="notes"><button data-v="5" class="note" aria-label="5 €"></button><button data-v="10" class="note" aria-label="10 €"></button><button data-v="20" class="note" aria-label="20 €"></button><button data-v="50" class="note" aria-label="50 €"></button></div><div class="coins"><button data-v="2" class="coin" aria-label="2 €"></button><button data-v="1" class="coin" aria-label="1 €"></button><button data-v="0.5" class="coin" aria-label="50 centů"></button><button data-v="0.2" class="coin" aria-label="20 centů"></button><button data-v="0.1" class="coin" aria-label="10 centů"></button><button data-v="0.05" class="coin" aria-label="5 centů"></button></div></div>
         </div>
         <div id="posExact"><i data-pay="cash"></i><p><b></b><span></span></p></div>
@@ -289,6 +290,6 @@
 <div id="toast"></div>
 <div id="fps" class="hidden"></div>
 
-<script type="module" src="js/main.js?v=10.26"></script>
+<script type="module" src="js/main.js?v=10.27"></script>
 </body>
 </html>
