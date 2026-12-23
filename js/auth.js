@@ -1,6 +1,7 @@
 // Accounts + cloud save. Uses Firebase (Auth + Firestore) when js/firebase-config.js is filled in,
 // otherwise falls back to local accounts on this device + export/import save codes.
 import { firebaseConfig } from './firebase-config.js';
+import { mergeProgress } from './progress.js';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 let fb = null; // {auth, db, mods}
@@ -66,6 +67,7 @@ export const Auth = {
     r.story = { ...sa, ...sb, day: Math.max(sa.day || 0, sb.day || 0), done: !!(sa.done || sb.done) };
     const seen = new Set();
     r.contacts = [...(a.contacts || []), ...(b.contacts || [])].filter(c => { const k = c.t + '|' + c.name; if (seen.has(k)) return false; seen.add(k); return true; }).sort((x, y) => x.t - y.t);
+    mergeProgress(r, a, b);
     r.updated = Math.max(a.updated || 0, b.updated || 0);
     return r;
   },

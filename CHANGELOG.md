@@ -2,6 +2,12 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.29 – recenze a odznaky
+- **Recenze od zákazníků:** po zaplacení ti lidé píšou hodnocení s 1 až 5 hvězdičkami a krátkým komentářem. Záleží hlavně na jídle, spálené a syrové dostane nejvýš 2 hvězdičky. Hvězdu ubere i hodně dlouhé čekání.
+- **21 odznaků:** třeba za 100 churros, 5 pětihvězdičkových recenzí za sebou, dohraný příběh nebo celý Index lidí. U každého vidíš, kolik ti ještě chybí. Vzácní lidé, peníze a dohraný příběh z dřívějška se počítají, ostatní se počítá od této verze.
+- Přehled je v menu i v pauze pod „Odznaky a recenze“. Hodnocení a nové odznaky ukáže i konec směny. Všechno se ukládá do účtu.
+- Menu zase ukazuje správné číslo verze, takže hra pozná, že je na internetu novější.
+
 ## v10.28 – menší optimalizace výkonu
 - Sloučená geometrie náměstí zůstává indexovaná: grafika počítá o 43 % méně vrcholů a mapa zabere zhruba o 25 MB méně grafické paměti. Obraz je stejný.
 - Lidé přepínají na lehčí model podle toho, jak velcí jsou na obrazovce. Na 1080p se nic nemění, na mobilu a v menším okně se přepnou dřív, ale vždy při stejné velikosti v pixelech.
