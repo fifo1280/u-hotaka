@@ -70,12 +70,14 @@ const BAKED = new Map();
 const qR = v => v == null ? v : Math.round(v * 5) / 5, qM = v => v == null ? v : Math.round(v * 4) / 4;   // roughness/metalness quantised for batching
 const matKey = m => [m.type, m.map?.uuid, m.emissive?.getHexString(), m.emissiveIntensity, m.emissiveMap?.uuid, qR(m.roughness), qM(m.metalness), m.transparent, m.opacity, m.side, m.alphaTest, m.toneMapped,
   m.depthWrite, m.depthTest, m.normalMap?.uuid, m.bumpMap?.uuid, m.bumpScale, m.roughnessMap?.uuid, m.metalnessMap?.uuid, m.alphaMap?.uuid, m.aoMap?.uuid, m.fog, m.blending, m.flatShading, m.polygonOffset, m.polygonOffsetFactor, m.wireframe, m.envMapIntensity].join('|');
+const seq = n => { const a = new Uint32Array(n); for (let i = 0; i < n; i++) a[i] = i; return new THREE.BufferAttribute(a, 1); };
 export function mergeStatic(root, keep = new Set()){
   root.updateMatrixWorld(true);
   const groups = new Map(), remove = [];
   const bakeable = m => !keep.has(m) && m.color && !m.vertexColors && !m.isShaderMaterial && m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile && !m.userData.noBake;
   const put = (m, cast, g) => {
     let k, mm = m;
+    if (!g.index) g.setIndex(seq(g.attributes.position.count));   // v10.28 perf: merged meshes stay indexed (shared vertices are shaded once, not 3×)
     if (bakeable(m)){
       k = 'B' + matKey(m); if (!BAKED.has(k)){ const c = m.clone(); c.color.set('#ffffff'); c.vertexColors = true; if (c.roughness != null){ c.roughness = qR(c.roughness); c.metalness = qM(c.metalness); } BAKED.set(k, c); } mm = BAKED.get(k);
       const n = g.attributes.position.count, ca = new Float32Array(n * 3); for (let i = 0; i < n; i++){ ca[i * 3] = m.color.r; ca[i * 3 + 1] = m.color.g; ca[i * 3 + 2] = m.color.b; }
@@ -88,7 +90,8 @@ export function mergeStatic(root, keep = new Set()){
     const multi = Array.isArray(o.material);
     if (multi ? !o.geometry.groups.length || o.material.some(m => !m.visible) : !o.material.visible) return;
     for (let p = o; p; p = p.parent) if (p.userData.dynamic || p.userData.station || p.userData.char) return;
-    let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    const multi_ = multi && o.geometry.index;
+    let g = multi_ ? o.geometry.toNonIndexed() : o.geometry.clone();
     for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a);
     if (!g.attributes.normal) g.computeVertexNormals();
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
@@ -116,10 +119,11 @@ export function mergeLocal(obj){
     if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material)) return;
     for (let p = o; p; p = p.parent){ if (anim.has(p)) return; if (p === obj) break; }
     const k = o.material.uuid; if (!groups.has(k)) groups.set(k, { mat: o.material, geos: [] });
-    let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    const g = o.geometry.clone();
     for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a);
     if (!g.attributes.normal) g.computeVertexNormals();
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    if (!g.index) g.setIndex(seq(g.attributes.position.count));
     g.applyMatrix4(inv.clone().multiply(o.matrixWorld)); groups.get(k).geos.push(g); remove.push(o);
   });
   for (const o of remove) o.parent.remove(o);

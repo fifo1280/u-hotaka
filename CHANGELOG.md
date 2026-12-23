@@ -2,6 +2,11 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.28 – menší optimalizace výkonu
+- Sloučená geometrie náměstí zůstává indexovaná: grafika počítá o 43 % méně vrcholů a mapa zabere zhruba o 25 MB méně grafické paměti. Obraz je stejný.
+- Lidé přepínají na lehčí model podle toho, jak velcí jsou na obrazovce. Na 1080p se nic nemění, na mobilu a v menším okně se přepnou dřív, ale vždy při stejné velikosti v pixelech.
+- Látky na oblečení už nečtou texturu vazby navíc tam, kde vazba stejně není vidět (vzdálení lidé, malé kusy látky).
+
 ## v10.27 – přehlednější kasa
 - Nahoře je vždy jeden velký pokyn, co udělat teď: naťukej, dej hotově nebo kartou, vrať 8,00 €, potvrď částku.
 - Zboží je rozdělené do skupin Churros, Lívanečky a Ostatní. Co si zákazník objednal, svítí, zbytek je ztlumený (když máš zapnuté nápovědy).
