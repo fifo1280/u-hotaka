@@ -587,10 +587,10 @@ export function makeSnow(scene, count){
   for (let i = 0; i < count; i++){ p[i * 3] = (Math.random() - .5) * 50; p[i * 3 + 1] = Math.random() * 20; p[i * 3 + 2] = (Math.random() - .5) * 50 + 4; v[i] = .4 + Math.random() * .7; }
   geo.setAttribute('position', new THREE.BufferAttribute(p, 3)); geo.setAttribute('aV', new THREE.BufferAttribute(v, 1));
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uMap: { value: T.snowSprite() }, uScale: { value: innerHeight * .5 } },
-    vertexShader: `uniform float uTime; uniform float uScale; attribute float aV; varying float vA;
+    uniforms: { uTime: { value: 0 }, uMap: { value: T.snowSprite() }, uScale: { value: innerHeight * .5 }, uPx: { value: 1 } },
+    vertexShader: `uniform float uTime; uniform float uScale; uniform float uPx; attribute float aV; varying float vA;
       void main(){ vec3 q = position; q.y = mod(q.y - uTime * aV, 20.0); q.x += sin(uTime * .7 + position.z) * .4;
-        vec4 mv = modelViewMatrix * vec4(q, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = min(.09 * uScale / -mv.z, 9.0); vA = smoothstep(40.0, 8.0, -mv.z) * smoothstep(.8, 2.5, -mv.z); }`,
+        vec4 mv = modelViewMatrix * vec4(q, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = min(.09 * uScale / -mv.z, 9.0) * uPx; vA = smoothstep(40.0, 8.0, -mv.z) * smoothstep(.8, 2.5, -mv.z); }`,
     fragmentShader: `uniform sampler2D uMap; varying float vA; void main(){ vec4 c = texture2D(uMap, gl_PointCoord); gl_FragColor = vec4(1.0, 1.0, 1.0, c.a * .9 * vA); }`,
     transparent: true, depthWrite: false,
   });

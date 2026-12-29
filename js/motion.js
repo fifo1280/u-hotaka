@@ -24,7 +24,7 @@ function footPath(u, st, front, back, run, lift){
 
 // what the hands, head and back do in every gesture. Points are metres in the body's own frame (x = left, y = up from the ground, z = forward)
 const swing = (t, f) => sin(t * f);
-const ACT = {
+export const ACT = {
   wave: (o, t) => { o.R.set(-.4 + swing(t, 9.5) * .085, 1.72, .14); o.r = 1; o.poleR = -1.4; o.hz = .08; o.brow = .2; o.browY = .003; o.mw = 1.2; },
   happy: (o, t, m) => { o.brow = .3; o.browY = .004; o.mw = 1.35; o.mo = 1.2; o.dy = -.012 * abs(swing(t, 6)); o.hz = swing(t, 3) * .05; o.hx = -.05;
     if (m.bagL && !m.c.holding){ o.r = 1; o.R.set(-.24, 1.5 + abs(swing(t, 6)) * .05, .2); } else if (m.c.holding){ o.l = 1; o.L.set(.2, 1.36 + abs(swing(t, 6)) * .04, .27); } else { const k = abs(swing(t, 8)) * .075; o.r = o.l = 1; o.R.set(-.045 - k, 1.27, .29); o.L.set(.045 + k, 1.29, .29); } },

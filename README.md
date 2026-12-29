@@ -23,6 +23,8 @@ a otevři `http://localhost:8080`.
 (u lisu **podržet**), `1–7` další volby (dip, poleva…), `X` vyhodit, `T` mluvit se zákazníkem, `V` 1./3. osoba,
 `R` recepty, `H` nápověda, `G` doveď mě, `Esc` pauza. Kliknutí na stanici = Hoťák k ní sám dojde.
 
+**Fotomód:** `P` ve hře, ikonka foťáku nahoře, v menu nebo v pauze. `WASD` + `Q`/`E` létání, myš rozhlížení, kolečko zoom, `mezerník` vyfotit, `F` čas, `H` schovat tlačítka.
+
 **Mobil / tablet:** levý palec = joystick, pravá strana = kamera, klepnutí na stanici = dojít k ní, velké tlačítko ✋ = použít.
 
 - Stánek má **dveře vlevo** – Hoťák může vyjít na náměstí. Stanice jsou na zadním pultu, výdej a pokladna vpředu.
@@ -58,6 +60,7 @@ Klíč se ukládá jen do localStorage tvého prohlížeče a posílá se přím
 - `js/game.js` – vaření, zákazníci, objednávky, chat, nadávky
 - `js/story.js` – příběh (5 večerů s úkoly), `js/dad.js` – povídání s tátou, `js/dialogue.js` – fráze ve 4 jazycích, `js/ai.js` – AI zákazníci
 - `js/progress.js` – recenze zákazníků a odznaky
+- `js/photomode.js`, `css/photo.css` – fotomód (volná kamera, filtry, rozostření, pózy, rámečky, uložení)
 - `js/ui.js` – rozhraní, nastavení a interaktivní nápověda, `js/gfx.js` – předvolby grafiky a post-processing
 - `lib/` – Three.js r170 (lokálně, funguje i offline)
 
