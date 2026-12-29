@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createGfx, PRESETS, GFX_KEYS } from './gfx.js';
-import { initLayout, initHeldIcon, buildSettings, Helper, Tour, ic as icon } from './ui.js';
+import { initLayout, buildSettings, Helper, Tour, ic as icon } from './ui.js';
 import { buildWorld, makeSnow, Bulbs, mergeStatic } from './world.js';
 import { buildStall } from './stall.js';
 import { loadModels } from './models.js';
@@ -14,6 +14,8 @@ import { loadPhotos as T_loadPhotos, setTexScale as T_setTexScale, setPersistCan
 import { FX } from './fx.js';
 import { Audio } from './audio.js';
 import { Auth } from './auth.js';
+import { noEmo } from './text.js';
+import { flagIco } from './till.js';
 import { RARES, RARITY, CATS } from './rares.js';
 import { BADGES, checkBadges, badgeCount, badgeHTML, badgesHTML, reviewsHTML, starsHTML, avg } from './progress.js';
 import { preloadLocal, localSupported, puterSignedIn, puterSignIn, loadPuter, setPuterOK, chromeCheck, chromeDownload, setLocalModel, autoEngine } from './ai.js';
@@ -296,7 +298,7 @@ const cam = { pos: VIEWS.menu.pos.clone(), look: VIEWS.menu.look.clone(), orbit:
 function updateCamera(dt, t){
   if (app.view === 'game'){ player.updateCamera(camera, dt); cam.pos.copy(camera.position); cam.look.copy(player.camLook); return; }
   let tp, tl;
-  if (app.view === 'menu'){ tp = VIEWS.menu.pos.clone().add(new THREE.Vector3(Math.sin(t * .08) * 1.6, Math.sin(t * .11) * .3, Math.cos(t * .08) * .6)); tl = VIEWS.menu.look; }
+  if (app.view === 'menu'){ tp = VIEWS.menu.pos.clone().add(new THREE.Vector3(Math.sin(t * .08) * 1.6, Math.sin(t * .11) * .3, Math.cos(t * .08) * .6)); tl = VIEWS.menu.look; if (app.layout === 'pp') tl = tl.clone().setY(-2.6); }
   else if (app.view === 'photo'){ const o = cam.orbit; tl = new THREE.Vector3(0, 2, 2); tp = new THREE.Vector3(Math.sin(o.az) * Math.cos(o.el) * o.r, Math.sin(o.el) * o.r + 1, Math.cos(o.az) * Math.cos(o.el) * o.r + 2); }
   else { tp = cam.storyPos || VIEWS.front.pos; tl = cam.storyLook || VIEWS.front.look; }
   const k = 1 - Math.pow(.03, dt);
@@ -401,21 +403,25 @@ function talk(){ game.dadTalk.open(); }   // v10.4: T / the bubble only talk to 
 $('mTalk').onclick = talk;
 
 // ---------- HUD helpers ----------
-app.toast = (t, cls = '', long = 0) => { const d = document.createElement('div'); d.className = 'toast ' + cls + (long ? ' long' : ''); d.textContent = t; if (long) d.style.animationDuration = long + 's'; $('toast').appendChild(d); for (const c of [...$('toast').querySelectorAll('.toast')]){ if ($('toast').querySelectorAll('.toast').length <= 3) break; if (!c.classList.contains('long') || c === d) c.remove(); } setTimeout(() => d.remove(), long ? long * 1000 + 200 : 1900); };   // long: an important alert that stays on screen
+app.toast = (t, cls = '', long = 0) => {   // long: an important alert that stays on screen
+  const text = noEmo(t), box = $('toast'), all = [...box.querySelectorAll('.toast')]; if (!text) return;
+  for (const c of all) if (c.textContent === text) c.remove();   // the same message twice = just show it again
+  const d = document.createElement('div'); d.className = 'toast ' + cls + (long ? ' long' : ''); d.textContent = text; const s = long || 2.4; d.style.animationDuration = s + 's'; box.appendChild(d);
+  const live = [...box.querySelectorAll('.toast')]; for (const c of live){ if (box.querySelectorAll('.toast').length <= 2) break; if (!c.classList.contains('long') || c === d) c.remove(); }
+  setTimeout(() => d.remove(), s * 1000 + 50);
+};
 app.sub = (name, lang, text, tr, cls = '') => {
   if (!app.settings.subs) return;
   const d = document.createElement('div'); d.className = 'sub-line ' + cls;
   d.innerHTML = `<div class="n"></div><div class="o"></div>${tr ? '<div class="t"></div>' : ''}`;
-  d.querySelector('.n').textContent = name + ' ' + (FLAGS[lang] || ''); d.querySelector('.o').textContent = text; if (tr) d.querySelector('.t').textContent = '🇨🇿 ' + tr;
+  d.querySelector('.n').innerHTML = flagIco(lang); d.querySelector('.n').prepend(name + ' '); d.querySelector('.o').textContent = noEmo(text); if (tr) d.querySelector('.t').textContent = noEmo(tr);
   $('subs').appendChild(d); while ($('subs').children.length > 2) $('subs').firstChild.remove();
   setTimeout(() => { d.style.transition = 'opacity .5s'; d.style.opacity = 0; setTimeout(() => d.remove(), 500); }, 4500 + text.length * 45);
 };
 
 // help center (recipes, controls, FAQ, live advice) – js/ui.js
 function toggleBook(on, tab = 'recipes'){ if (on) helper.openCenter(tab); else helper.closeCenter(); }
-$('hudBook').onclick = () => toggleBook(true);
 function toggleCam(){ player.mode = player.mode === 'tp' ? 'fp' : 'tp'; game?.renderHeld(); app.toast(player.mode === 'fp' ? 'Pohled 1. osoby' : 'Pohled 3. osoby'); }
-$('hudCam').onclick = toggleCam;
 
 // ---------- screens ----------
 function show(id){ for (const s of ['loading', 'auth', 'menu', 'settings', 'modal']) $(s).classList.toggle('show', s === id); }
@@ -426,7 +432,8 @@ function enterMenu(){
   hotak.group.visible = true; hotak.group.position.set(-1.2, .18, .4); hotak.group.rotation.y = 0; hotak.walk = 0; dawid.group.position.set(1.4, .18, .05); dawid.group.rotation.y = 0;
   { const nm = String(Auth.user?.name || 'Host').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     $('menuUser').innerHTML = `${ic('user')}<span><b>${nm}</b><small>${cloudLine()}</small></span>`; $('btnLogout').querySelector('span').textContent = Auth.user?.uid === 'guest' ? 'Přihlásit' : 'Odhlásit';
-    const S = app.save?.story, d = S?.day; $('mmStoryInfo').textContent = S?.done && !d ? 'Příběh dokončen ✓ · hrát znovu' : d ? `Pokračovat · večer ${Math.min(DAYS.length, d + 1)} z ${DAYS.length}` : `${DAYS.length} večerů u stánku s tátou`; }
+    const S = app.save?.story, d = S?.day; $('mmStoryInfo').textContent = S?.done && !d ? 'Dohráno, hrát znovu' : d ? `Pokračovat, večer ${Math.min(DAYS.length, d + 1)} z ${DAYS.length}` : `${DAYS.length} večerů u stánku s tátou`;
+    $('mmIndexInfo').textContent = `${RARES.filter(r => app.save?.index?.[r.id]).length} z ${RARES.length}`; }
   $('revPop').classList.add('hidden'); app.badges(); fameInfo();
 }
 app.persist = (now = false) => { if (!app.save) app.save = {}; app.save.money = game.money; app.save.rep = game.rep; Auth.save(app.save, now); };
@@ -437,7 +444,7 @@ app.badges = () => {   // called after every customer and on entering the menu
   app.toast(got.length === 1 ? `🏅 Nový odznak: ${got[0].n}` : `🏅 Nové odznaky: ${got.length}`, 'gold', 4); Audio.play('good');
   Auth.save(app.save);
 };
-const fameInfo = () => { const a = avg(app.save?.rev); $('mmFameInfo').textContent = `${badgeCount(app.save)} z ${BADGES.length} odznaků${a ? ` · hodnocení ${a} z 5` : ''}`; };
+const fameInfo = () => { const a = avg(app.save?.rev); $('mmFameInfo').textContent = `${badgeCount(app.save)} z ${BADGES.length}${a ? `, recenze ${a}` : ''}`; };
 function openFame(tab = 'badges'){
   for (const b of $('fameTabs').children){ const on = b.dataset.ft === tab; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
   $('fameBody').innerHTML = tab === 'badges' ? `<p class="hint">Máš ${badgeCount(app.save)} z ${BADGES.length} odznaků.</p>${badgesHTML(app.save)}` : reviewsHTML(app.save);
@@ -446,7 +453,7 @@ function openFame(tab = 'badges'){
 const closeFame = () => $('fameScr').classList.add('hidden');
 $('btnFame').onclick = () => openFame();
 $('fameTabs').onclick = e => { const b = e.target.closest('[data-ft]'); if (b) openFame(b.dataset.ft); };
-$('fameClose').onclick = $('fameX').onclick = closeFame;
+$('fameX').onclick = closeFame;
 // send a pending cloud save right away when the app is closed or sent to the background (phones!)
 addEventListener('pagehide', () => Auth.flush());
 document.addEventListener('visibilitychange', async () => {
@@ -507,15 +514,14 @@ app.hooks = {
 };
 const helper = app.helper = new Helper(app, { walkTo: t => { if (t.cust){ const c = t.cust; c.state === 'topay' ? game.openPOS(c) : game.walkToCustomer(c); } else if (t.key === 'dawid') game.dadTalk?.open(); else if (t.key) game.walkToStation(t.key); } });
 const tour = app.tour = new Tour(app);
-initHeldIcon();
 function showControls(){
   game.running = false;
   const t = isTouch, row = (i, b, sp) => `<div>${icon(i)}<span><b>${b}</b><span>${sp}</span></span></div>`;
-  $('modalBody').innerHTML = `<h2>${icon('help')}Vítej u stánku!</h2>
+  $('modalBody').className = 'panel narrow'; $('modalBody').innerHTML = `<h2>Vítej u stánku!</h2>
     <p class="hint">Neboj, nic nespěchá. Hra ti vždycky ukáže, co dělat dál.</p>
     <div class="ctrl-grid">${t ? row('touch', 'Levý palec', 'chůze') + row('view', 'Pravá strana', 'rozhlížení') + row('target', 'Ťukni na stroj', 'Hoťák k němu dojde') + row('hand', 'Žluté tlačítko', 'použít (nalévání = drž)')
       : row('key', 'W A S D', 'chůze (Shift = běh)') + row('mouse', 'Myš', 'rozhlížení – klikni do scény') + row('hand', 'E nebo klik', 'použít (nalévání = drž)') + row('help', 'H', 'nápověda kdykoli')}</div>
-    <p class="hint">Vlevo nahoře je panel <b>Teď udělej</b> – vždy ti řekne další krok. Když nevíš kudy kam, zmáčkni <b>Doveď mě</b>.</p>
+    <p class="hint">Panel vlevo nahoře ti vždy řekne další krok. Když nevíš kudy kam, zmáčkni <b>Doveď mě</b>.</p>
     <button class="btn primary" id="ctrlTour">${icon('play')}Ukaž mi, co je na obrazovce</button><button class="btn" id="ctrlOk">Rozumím, jdeme na to</button>`;
   show('modal');
   $('ctrlOk').onclick = () => { localStorage.setItem('uh_ctrl_seen', '1'); show(null); game.running = true; };
@@ -530,7 +536,8 @@ async function cutscene(lines){
     if (who === 'dawid'){ cam.storyPos = new THREE.Vector3(3.9, 1.95, 3.5); cam.storyLook = new THREE.Vector3(2.7, 1.55, .35); dawid.say(4); dawid.group.rotation.y = .45; }
     else if (who === 'hotak'){ cam.storyPos = new THREE.Vector3(-2.4, 1.95, 3.5); cam.storyLook = new THREE.Vector3(-1.15, 1.55, .4); hotak.say(4); hotak.group.rotation.y = -.4; }
     else { cam.storyPos = VIEWS.front.pos.clone().add(new THREE.Vector3(0, 1, 3)); cam.storyLook = new THREE.Vector3(-1, 3.5, -4); }
-    $('stName').textContent = name; $('stText').textContent = text; $('stTr').textContent = tr ? '🇨🇿 ' + tr : '';
+    $('stName').textContent = name; $('stText').textContent = text; $('stTr').textContent = noEmo(tr); $('stText').textContent = noEmo(text);
+    for (const id of ['stName', 'stText', 'stTr']) $(id).animate?.([{ transform: 'translateY(10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, delay: id === 'stTr' ? 140 : 0, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.3,1)' });
     $('stName').style.display = name ? '' : 'none';
     await new Promise(res => {
       const done = () => { $('story').removeEventListener('click', done); removeEventListener('keydown', key); res(); };
@@ -547,13 +554,15 @@ app.endDay = () => {
   const day = game.day, story = game.mode === 'story', st = game.stats;
   const ratio = st.served ? st.perfect / st.served : 0, stars = !story ? 0 : ratio > .7 ? 3 : ratio > .4 ? 2 : 1;
   game.stop(); unlockPtr(); app.persist();
-  const goals = story ? game.goals.map(g => `<div>${g.done ? '✅' : '⏭'} ${game.goalText(g).replace(/[&<>]/g, '')}</div>`).join('') : '';
-  $('modalBody').innerHTML = `<h2>${story ? day.title : 'Konec směny'}</h2>${story ? `<div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>` : ''}
-    <p class="hint" style="text-align:center">${story ? `Večer ${app.save.story.day + 1} z ${DAYS.length} je za námi. 🎄` : ''}</p>${goals ? `<div class="hint" style="margin:6px 0 10px">${goals}</div>` : ''}
-    <div class="stats"><span>Obslouženo</span><b>${st.served}</b><span>Popovídáno s lidmi</span><b>${st.chats}</b><span>Perfektních porcí</span><b>${st.perfect}</b><span>Dýška</span><b>€ ${st.tips.toFixed(2)}</b><span>Nových followerů 📸</span><b>${st.followers || 0}</b>${st.rev?.n ? `<span>Hodnocení od lidí</span><b class="rv-end">${starsHTML(Math.round(st.rev.sum / st.rev.n))} ${avg(st.rev)}</b>` : ''}</div>${st.badges?.length ? `<div class="bdg-grid one">${st.badges.map(b => badgeHTML(b, app.save)).join('')}</div>` : ''}
-    <button class="btn primary" id="mNext">${story ? 'Pokračovat ▸' : 'Do menu'}</button><button class="btn ghost" id="mMenu">Menu</button>`;
+  const goals = story ? game.goals.map(g => `<div class="${g.done ? '' : 'no'}">${ic(g.done ? 'check' : 'close')}${noEmo(game.goalText(g)).replace(/[&<>]/g, '')}</div>`).join('') : '';
+  const eur = v => v.toFixed(2).replace('.', ',') + ' €', rows = [['Obslouženo', st.served], ['Perfektních porcí', st.perfect], ['Popovídáno s lidmi', st.chats], ['Dýška', st.tips && eur(st.tips)], ['Nových sledujících', st.followers]].filter((r, i) => !i || r[1]);
+  $('modalBody').className = 'panel narrow';
+  $('modalBody').innerHTML = `<h2>${story ? day.title : 'Konec směny'}</h2>${story ? `<div class="stars" role="img" aria-label="${stars} ze 3 hvězd">${[0, 1, 2].map(i => `<svg class="${i < stars ? 'on' : ''}" style="--i:${i}" viewBox="0 0 24 24"><use href="#i-star"/></svg>`).join('')}</div>` : ''}
+    <div class="end-sum">${eur(game.dayMoney)}<small>dnešní tržba</small></div>${goals ? `<div class="end-goals">${goals}</div>` : ''}
+    <div class="stats">${rows.map(([n, v]) => `<span>${n}</span><b>${v}</b>`).join('')}${st.rev?.n ? `<span>Hodnocení od lidí</span><b class="rv-end">${starsHTML(Math.round(st.rev.sum / st.rev.n))} ${avg(st.rev)}</b>` : ''}</div>${st.badges?.length ? `<div class="bdg-grid one">${st.badges.map(b => badgeHTML(b, app.save)).join('')}</div>` : ''}
+    <button class="btn primary" id="mNext">${story ? 'Pokračovat' : 'Do menu'}</button>${story ? '<button class="btn ghost" id="mMenu">Do menu</button>' : ''}`;
   show('modal');
-  $('mMenu').onclick = enterMenu;
+  $('mMenu')?.addEventListener('click', enterMenu);
   $('mNext').onclick = async () => {
     if (!story) return enterMenu();
     app.save.story.day++; Auth.save(app.save, true); await cutscene(day.outro);
@@ -564,11 +573,16 @@ app.endDay = () => {
 function pause(){
   if (app.view !== 'game') return;
   game.running = false; player.keys.clear(); game.releaseHold(); game.endCrank(); unlockPtr();
-  $('modalBody').innerHTML = `<h2>Pauza</h2><button class="btn primary" id="pRes">${ic('play')}Pokračovat</button><button class="btn" id="pBook">${ic('help')}Nápověda a recepty</button>${game.mode === 'sandbox' ? `<label class="hint" style="display:block;margin:8px 0">Nával zákazníků <input type="range" id="pRate" min=".3" max="3" step=".1" value="${app.sandboxRate || 1}" style="width:100%"></label><button class="btn" id="pEnd">${ic('flag')}Ukončit směnu</button>` : `<button class="btn" id="pEnd">${ic('flag')}Přeskočit večer</button>`}<button class="btn" id="pFame">${ic('medal')}Odznaky a recenze</button><button class="btn" id="pSet">${ic('sliders')}Nastavení</button><button class="btn ghost" id="pMenu">${ic('exit')}Odejít do menu</button>`;
+  $('modalBody').className = 'panel narrow pause';
+  $('modalBody').innerHTML = `<h2>Pauza</h2><button class="btn primary" id="pRes">${ic('play')}Pokračovat</button>
+    <div class="p-grid"><button class="btn" id="pBook">${ic('help')}Nápověda</button><button class="btn" id="pSet">${ic('sliders')}Nastavení</button><button class="btn" id="pFame">${ic('medal')}Odznaky</button><button class="btn" id="pCam">${ic('view')}<span>${player.mode === 'tp' ? 'Vidět očima Hoťáka' : 'Vidět Hoťáka zezadu'}</span></button></div>
+    ${game.mode === 'sandbox' ? `<label class="p-rate">Zákazníků<input type="range" id="pRate" min=".3" max="3" step=".1" value="${app.sandboxRate || 1}"></label>` : ''}
+    <div class="p-end"><button class="btn ghost" id="pEnd">${game.mode === 'sandbox' ? 'Ukončit směnu' : 'Přeskočit večer'}</button><button class="btn ghost" id="pMenu">Odejít do menu</button></div>`;
   show('modal');
   $('pRes').onclick = () => { show(null); game.running = true; if (!isTouch) lockPtr(); };
   $('pBook').onclick = () => { show(null); toggleBook(true, 'now'); };
   $('pFame').onclick = () => openFame();
+  $('pCam').onclick = () => { toggleCam(); $('pRes').click(); };
   $('pSet').onclick = () => openSettings(() => pause());
   $('pMenu').onclick = () => { app.persist(); enterMenu(); };
   $('pRate')?.addEventListener('input', e => app.sandboxRate = +e.target.value);
@@ -619,7 +633,7 @@ async function gpuDiag(){
   if (!navigator.gpu) return;
   try { const out = []; for (const pp of ['high-performance', 'low-power']){ const a = await navigator.gpu.requestAdapter({ powerPreference: pp }); const i = a?.info || (await a?.requestAdapterInfo?.()) || {}; out.push(`${pp === 'high-performance' ? 'výkonná' : 'úsporná'}: ${[i.vendor, i.architecture, i.description].filter(Boolean).join(' ') || '?'}`); } $('gpuInfo').innerHTML += `<br><small>Dostupné GPU (WebGPU): ${out.join(' · ')}</small>`; } catch {}
 }
-$('setClose').onclick = $('setBack').onclick = () => { readAI(); if (setBack) setBack(); else enterMenu(); };
+$('setClose').onclick = () => { readAI(); if (setBack) setBack(); else enterMenu(); };
 $('exportSave').onclick = async () => { const code = Auth.exportCode(app.save || {}); try { await navigator.clipboard.writeText(code); app.toast('Kód zkopírován', 'good'); } catch { prompt('Zkopíruj si kód:', code); } };
 $('importSave').onclick = () => { const code = prompt('Vlož kód uložení:'); if (!code) return; try { app.save = Auth.importCode(code); Auth.save(app.save); app.toast('Načteno', 'good'); } catch { app.toast('Neplatný kód', 'bad'); } };
 // v10.23: the v10.20 login outage could overwrite money with a fresh guest save – every account may restore its amount once
@@ -662,9 +676,9 @@ $('btnPhoto').onclick = () => {
 $('btnSettings').onclick = () => openSettings();
 $('btnHelp').onclick = () => toggleBook(true, 'now');
 // ---- update button: bypass every cache and load the newest build ----
-const CUR_VER = document.querySelector('.mm-ver b')?.textContent || '';
+const CUR_VER = document.querySelector('[data-c=mm-ver] b')?.textContent || '';
 const latestVer = async () => { const t = await (await fetch('index.html?nc=' + Date.now(), { cache: 'no-store' })).text(); return t.match(/mm-ver">v<b>([^<]+)</)?.[1] || ''; };
-const checkUpdate = async () => { try { const v = await latestVer(); if (v && v !== CUR_VER){ $('mmUpdInfo').textContent = `K dispozici je v${v} (máš v${CUR_VER})`; $('btnUpdate').classList.add('primary'); } else if (v) $('mmUpdInfo').textContent = `Máš nejnovější verzi v${CUR_VER}`; } catch {} };
+const checkUpdate = async () => { try { const v = await latestVer(); if (v && v !== CUR_VER){ $('mmUpdInfo').textContent = `Vyšla nová verze ${v}. Načíst`; $('btnUpdate').classList.add('new'); } } catch {} };
 setTimeout(checkUpdate, 2500);
 $('btnUpdate').onclick = async () => {
   $('mmUpdInfo').textContent = 'Načítám novou verzi…';
@@ -692,8 +706,10 @@ $('btnIndex').onclick = () => {
   $('indexSum').textContent = `Sesbíráno ${got} / ${RARES.length}. Vzácní zákazníci chodí náhodně – obsluž je a zapíšou se sem (ukládá se do účtu).`;
   $('indexBody').innerHTML = html; $('indexScr').classList.remove('hidden');
 };
-$('indexClose').onclick = $('indexX').onclick = () => $('indexScr').classList.add('hidden');
-$('logClose').onclick = $('logX').onclick = () => $('log').classList.add('hidden');
+$('indexX').onclick = () => $('indexScr').classList.add('hidden');
+$('logX').onclick = () => $('log').classList.add('hidden');
+for (const id of ['indexScr', 'fameScr', 'log', 'book']) $(id).addEventListener('click', e => { if (e.target === $(id)) $(id).querySelector('.ov-head .icon').click(); });
+addEventListener('keydown', e => { if (e.key !== 'Escape' || app.view !== 'menu') return; for (const id of ['indexScr', 'log', 'book']) if (!$(id).classList.contains('hidden')){ $(id).querySelector('.ov-head .icon').click(); return; } if ($('settings').classList.contains('show')) $('setClose').click(); });
 $('gpuReload').onclick = () => { readAI(); location.reload(); };
 $('aiDownload').onclick = async () => {
   const a = await chromeCheck();

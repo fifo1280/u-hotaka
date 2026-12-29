@@ -1,5 +1,6 @@
 // Talking with dad (Dawid): a conversation panel with topics, story talks for each evening and free text (AI or offline brain).
 // Every line is [polish, czech]. Hoťák's choices show the Czech text on the button; the log shows the Polish line with the translation.
+import { noEmo } from './text.js';
 import { aiReply, aiReady } from './ai.js';
 
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -131,31 +132,29 @@ const OFFLINE = [
 const DEFAULT = [['Hm? Mów głośniej, synku, frytkownica szumi.', 'Hm? Mluv hlasitěji, synku, fritéza šumí.'], ['Ciekawe… opowiesz mi więcej po zamknięciu?', 'Zajímavé… povíš mi víc po zavíračce?'], ['Ha! Ty zawsze coś wymyślisz.', 'Ha! Ty si vždycky něco vymyslíš.'], ['Tak, tak. A teraz do roboty, bo klienci czekają!', 'Jo, jo. A teď do práce, zákazníci čekají!']];
 
 const CSS = `
-#dadTalk{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(620px,96vw);height:min(72vh,660px);z-index:20;display:flex;flex-direction:column;background:rgba(18,22,34,.94);border:1px solid #ffffff2a;border-radius:20px;box-shadow:0 18px 50px #000a;color:#fff;font:15px/1.4 system-ui,sans-serif;backdrop-filter:blur(12px)}
-#dadTalk.hidden{display:none}
-#dadTalk .dt-head{display:flex;align-items:center;gap:10px;padding:12px 14px 8px;border-bottom:1px solid #ffffff14}
-#dadTalk .dt-ava{width:38px;height:38px;border-radius:50%;background:#c8202f;display:grid;place-items:center;font-size:20px;flex:none}
-#dadTalk .dt-head b{display:block;font-size:16px}
-#dadTalk .dt-head small{color:#ffd24a;font-size:12px}
-#dadTalk .dt-x{margin-left:auto;background:#ffffff14;border:0;color:#fff;width:40px;height:40px;border-radius:12px;font-size:18px;cursor:pointer}
-#dadTalk .dt-log{flex:1;overflow:auto;padding:10px 14px;display:flex;flex-direction:column;gap:8px;min-height:110px;overscroll-behavior:contain}
-#dadTalk .dt-m{padding:8px 12px;border-radius:14px;background:#ffffff12;max-width:90%;align-self:flex-start}
-#dadTalk .dt-m.me{align-self:flex-end;background:#2a6fb3cc}
-#dadTalk .dt-m.sys{align-self:center;background:none;color:#ffd24a;font-size:13px;text-align:center}
-#dadTalk .dt-m i{display:block;font-size:13px;color:#b9e3ff;margin-top:3px;font-style:normal}
-#dadTalk .dt-m.typing{opacity:.6;font-style:italic}
-#dadTalk .dt-ch{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 12px;max-height:45%;overflow:auto;border-top:1px solid #ffffff14}
+#dadTalk{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));translate:-50% 0;width:min(620px,96vw);height:min(72vh,660px);z-index:20;display:flex;flex-direction:column;background:var(--card2);border-radius:24px;box-shadow:0 20px 50px rgba(0,0,0,.45);font-size:15px;line-height:1.4;transition:transform .34s var(--in),opacity .2s,visibility 0s}
+#dadTalk.hidden{display:flex!important;visibility:hidden;opacity:0;pointer-events:none;transform:translateY(30px);transition:transform .18s var(--out),opacity .18s,visibility 0s .18s}
+#dadTalk .dt-head{display:flex;align-items:center;gap:10px;padding:16px 16px 8px 22px}
+#dadTalk .dt-head b{display:block;font-size:20px;font-weight:700}
+#dadTalk .dt-head small{color:var(--muted);font-size:14px}
+#dadTalk .dt-x{margin-left:auto}
+#dadTalk .dt-log{flex:1;overflow:auto;padding:8px 18px;display:flex;flex-direction:column;gap:8px;min-height:110px;overscroll-behavior:contain;touch-action:pan-y}
+#dadTalk .dt-m{padding:9px 14px;border-radius:5px 17px 17px 17px;background:var(--pan);max-width:88%;align-self:flex-start;animation:rise .26s var(--soft)}
+#dadTalk .dt-m.me{align-self:flex-end;background:var(--gold);color:var(--ink);border-radius:17px 5px 17px 17px}
+#dadTalk .dt-m.sys{align-self:center;background:none;color:var(--gold);font-size:14px;text-align:center}
+#dadTalk .dt-m i{display:block;font-size:14px;color:var(--muted);margin-top:3px;font-style:normal}#dadTalk .dt-m.me i{color:inherit;opacity:.75}
+#dadTalk .dt-m.typing{opacity:.7}
+#dadTalk .dt-ch{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:10px 16px;max-height:45%;overflow:auto}
 #dadTalk .dt-ch.one{grid-template-columns:1fr}
-#dadTalk .dt-ch button.story{grid-column:1/-1}
+#dadTalk .dt-ch button.story{grid-column:1/-1;background:var(--gold);color:var(--ink)}
 @media (max-width:520px){#dadTalk .dt-ch{grid-template-columns:1fr}}
-#dadTalk .dt-ch button{text-align:left;border:1px solid #ffffff22;background:#ffffff10;color:#fff;border-radius:12px;padding:11px 12px;font-size:15px;cursor:pointer;min-height:44px}
-#dadTalk .dt-ch button:hover{background:#ffffff22}
-#dadTalk .dt-ch button.story{border-color:#ffd24a;background:#ffd24a22}
-#dadTalk .dt-ch button kbd{display:inline-block;min-width:20px;margin-right:8px;padding:0 5px;border-radius:5px;background:#ffffff22;font:12px/18px system-ui;text-align:center}
-#dadTalk form{display:flex;gap:6px;padding:0 12px 12px}
-#dadTalk input{flex:1;min-width:0;background:#ffffff14;border:1px solid #ffffff22;border-radius:12px;color:#fff;padding:10px 12px;font-size:15px}
-#dadTalk form button{background:#c8202f;border:0;color:#fff;border-radius:12px;padding:0 16px;font-size:16px;cursor:pointer;min-height:44px}
-@media (max-height:520px){#dadTalk{height:94vh;bottom:3vh}#dadTalk .dt-ch button{padding:8px 10px;min-height:38px}}
+#dadTalk .dt-ch button{display:flex;align-items:center;gap:9px;text-align:left;border:0;background:var(--pan2);border-radius:14px;padding:10px 13px;font-size:15px;font-weight:500;line-height:1.3;min-height:46px;animation:rise .28s var(--soft) backwards}
+#dadTalk .dt-ch button kbd{flex:none;background:var(--deep);color:var(--txt)}body.touch #dadTalk .dt-ch kbd{display:none}
+#dadTalk form{display:flex;gap:7px;padding:2px 16px 16px}
+#dadTalk input{flex:1;min-width:0;margin:0;font-size:16px}
+#dadTalk form button{background:var(--gold);border:0;color:var(--ink);border-radius:13px;width:50px;display:grid;place-items:center;padding:0;min-height:46px}
+#dadTalk form .ic{transform:rotate(90deg);fill:currentColor;stroke:none}
+@media (max-height:520px){#dadTalk{height:94vh;bottom:3vh}#dadTalk .dt-ch button{padding:7px 11px;min-height:40px}#dadTalk .dt-head{padding:8px 10px 2px 18px}#dadTalk form{padding-bottom:10px}}
 `;
 
 export class DadTalk {
@@ -163,9 +162,9 @@ export class DadTalk {
     this.game = game; this.node = null; this.talk = null; this.pastI = 0; this.jokeI = 0; this.busy = false;
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     const el = this.el = document.createElement('div'); el.id = 'dadTalk'; el.className = 'hidden';
-    el.innerHTML = `<div class="dt-head"><div class="dt-ava">👨</div><div><b>Táta Dawid</b><small id="dtSub"></small></div><button class="dt-x" title="Zavřít (Esc)">✕</button></div>
+    el.innerHTML = `<div class="dt-head"><div><b>Táta Dawid</b><small id="dtSub"></small></div><button class="dt-x icon ghosticon" title="Zavřít (Esc)" aria-label="Zavřít"><svg class="ic"><use href="#i-close"/></svg></button></div>
       <div class="dt-log"></div><div class="dt-ch"></div>
-      <form><input placeholder="Napiš tátovi cokoliv…" autocomplete="off" enterkeyhint="send"><button>➤</button></form>`;
+      <form><input placeholder="Napiš tátovi cokoliv…" autocomplete="off" enterkeyhint="send"><button aria-label="Odeslat"><svg class="ic"><use href="#i-nav"/></svg></button></form>`;
     document.body.appendChild(el);
     this.log = el.querySelector('.dt-log'); this.ch = el.querySelector('.dt-ch'); this.input = el.querySelector('input');
     el.querySelector('.dt-x').onclick = () => this.close();
@@ -198,12 +197,12 @@ export class DadTalk {
   storyId(){ const g = this.game; if (g.mode !== 'story') return null; const goal = g.goals?.find(x => x.k === 'dad' && !x.done); return goal ? goal.id : null; }
   sub(t){ this.el.querySelector('#dtSub').textContent = t; }
   // ---------- log ----------
-  line(cls, text, tr){ const d = document.createElement('div'); d.className = 'dt-m ' + cls; d.textContent = text; if (tr){ const i = document.createElement('i'); i.textContent = '🇨🇿 ' + tr; d.appendChild(i); } this.log.appendChild(d); this.log.scrollTop = 1e6; return d; }
+  line(cls, text, tr){ const d = document.createElement('div'); d.className = 'dt-m ' + cls; d.textContent = noEmo(text); if (tr){ const i = document.createElement('i'); i.textContent = noEmo(tr); d.appendChild(i); } this.log.appendChild(d); this.log.scrollTop = 1e6; return d; }
   dad([pl, cs]){ this.line('', pl, cs); const g = this.game; g.dawid.say?.(Math.min(5, 1 + pl.length / 16)); }
   me([pl, cs]){ this.line('me', cs || pl); }
   buttons(list, one){
     this.ch.innerHTML = ''; this.ch.classList.toggle('one', !!one);
-    list.forEach((b, i) => { const el = document.createElement('button'); if (b.cls) el.className = b.cls; el.innerHTML = `<kbd>${i + 1}</kbd>${esc(b.label)}`; el.onclick = () => { if (!this.busy) b.fn(); }; this.ch.appendChild(el); });
+    list.forEach((b, i) => { const el = document.createElement('button'); if (b.cls) el.className = b.cls; el.innerHTML = `<kbd>${i + 1}</kbd>${esc(noEmo(b.label))}`; el.onclick = () => { if (!this.busy) b.fn(); }; this.ch.appendChild(el); });
   }
   // ---------- topic list ----------
   topics(){

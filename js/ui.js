@@ -3,12 +3,12 @@ import * as THREE from 'three';
 import { PRESETS, PRESET_INFO } from './gfx.js';
 import { RECIPES, STATIONS } from './game.js';
 import { MENU } from './dialogue.js';
+import { foodIco } from './till.js';
+import { noEmo } from './text.js';
 
 const $ = id => document.getElementById(id);
 export const ic = (n, cls = '') => `<svg class="ic ${cls}"><use href="#i-${n}"/></svg>`;
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const ITEM_IC = { churros: 'churros', poffertjes: 'poff', apfelkrapfen: 'donut', kakao: 'cup' };
-const STATION_IC = { press: 'wand', fryer: 'fire', sugar: 'spark', cone: 'cone', pan: 'poff', topping: 'spark', krapfen: 'donut', kakao: 'cup', pass: 'stall', door: 'door', register: 'register' };
 
 // =====================================================================================
 // Layout: one scale unit (--u) + a layout class per device shape
@@ -27,19 +27,11 @@ export function initLayout(app){
   apply(); app.applyLayout = apply;
 }
 
-// held item: emoji from the game → our icon set
-export function initHeldIcon(){
-  const el = $('heldIco'); if (!el) return;
-  const map = Object.fromEntries(Object.entries(MENU).map(([k, m]) => [m.icon, ITEM_IC[k]]));
-  const fix = () => { const t = el.textContent.trim(); if (!t || el.querySelector('svg')) return; el.innerHTML = ic(map[t] || 'hands'); };
-  new MutationObserver(fix).observe(el, { childList: true, characterData: true, subtree: true }); fix();
-}
-
 // =====================================================================================
 // Settings screen (built from a schema, everything explained in plain words)
 // =====================================================================================
 const TABS = [
-  ['gfx', 'monitor', 'Grafika'], ['audio', 'volume', 'Zvuk'], ['controls', 'gamepad', 'Ovládání'], ['game', 'stall', 'Hra a nápověda'], ['ai', 'brain', 'AI zákazníci'], ['acc', 'user', 'Účet'],
+  ['gfx', 'monitor', 'Grafika'], ['audio', 'volume', 'Zvuk'], ['controls', 'gamepad', 'Ovládání'], ['game', 'stall', 'Hra'], ['ai', 'brain', 'AI'], ['acc', 'user', 'Účet'],
 ];
 const sw = (k) => `<label class="sw"><input type="checkbox" data-k="${k}"><i></i></label>`;
 const opt = (icon, title, txt, ctl, cls = '') => `<div class="opt ${cls}">${ic(icon)}<div class="opt-txt"><b>${title}</b>${txt ? `<small>${txt}</small>` : ''}</div><div class="opt-ctl">${ctl}</div></div>`;
@@ -47,11 +39,10 @@ const range = (k, min, max, step, fmt = '') => `<input type="range" data-k="${k}
 const seg = (k, items) => `<div class="seg2" data-seg="${k}">${items.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div>`;
 
 function settingsHTML(app){
-  const dots = n => '<span class="dots">' + Array.from({ length: 7 }, (_, i) => `<i class="${i < n ? 'f' : ''}"></i>`).join('') + '</span>';
-  const presets = Object.entries(PRESET_INFO).map(([k, p]) => `<button class="preset" data-preset="${k}"><b>${p.name}${k === 'rt' ? ' <span class="tag rt">RT</span>' : ''}</b><small>${p.who}</small><span class="meters"><span class="mrow sm"><span>Plynulost</span>${dots(p.smooth + (p.smooth > 3 ? 2 : p.smooth > 1 ? 1 : 0))}</span><span class="mrow"><span>Krása</span>${dots(p.pretty)}</span></span></button>`).join('');
+  const presets = Object.entries(PRESET_INFO).map(([k, p]) => `<button class="preset" data-preset="${k}"><i class="pick"></i><span><b>${p.name}</b><small>${p.who}</small></span></button>`).join('');
   return {
-    gfx: `<h3 class="sp-title">Jak má hra vypadat?</h3><p class="sp-lead">Vyber jednu možnost. Čím víc vlevo, tím plynulejší. Čím víc vpravo, tím hezčí – ale potřebuje silnější zařízení. Když si nevíš rady, klikni na <b>Vybrat za mě</b>.</p>
-      <div class="reco">${ic('wand')}<div><b id="recoTitle">Doporučeno pro tvoje zařízení</b><span id="recoTxt"></span></div><button class="btn small primary" id="recoBtn">Vybrat za mě</button></div>
+    gfx: `<h3 class="sp-title">Jak má hra vypadat?</h3><p class="sp-lead">Nahoře je nejplynulejší, dole nejhezčí. Hezčí grafika chce silnější zařízení.</p>
+      <div class="reco">${ic('wand')}<div id="recoTxt"></div><button class="btn small primary" id="recoBtn">Vybrat za mě</button></div>
       <div class="presets" id="presetGrid">${presets}</div>
       ${opt('moon', 'Denní doba', 'Noc má světýlka a atmosféru, ve dne je víc vidět.', seg('tod', [['night', 'Noc'], ['day', 'Den']]))}
       <details class="adv" id="gfxAdv"><summary>${ic('sliders')}Pokročilé nastavení (pro znalce)${ic('chevd', 'chv')}</summary><div class="advbody">
@@ -74,10 +65,10 @@ function settingsHTML(app){
         <button class="btn" id="gpuReload" style="display:none">${ic('refresh')}Použít a restartovat hru</button>
         <div class="gpu-box" id="gpuInfo"></div>
       </div></details>`,
-    audio: `<h3 class="sp-title">Zvuk</h3><p class="sp-lead">Posuvníkem doleva ztišíš, doprava zesílíš.</p>
+    audio: `<h3 class="sp-title">Zvuk</h3>
       ${opt('volume', 'Hudba', 'Vánoční hudba na pozadí.', range('musicVol', 0, 1, .05, '%'), 'col')}
       ${opt('bulb', 'Zvukové efekty', 'Fritéza, zvonek, kasa, kroky…', range('sfxVol', 0, 1, .05, '%'), 'col')}`,
-    controls: `<h3 class="sp-title">Ovládání a rozhraní</h3><p class="sp-lead">Uprav si, jak velké je rozhraní a jak rychle se kamera otáčí.</p>
+    controls: `<h3 class="sp-title">Ovládání a rozhraní</h3>
       ${opt('phone', 'Velikost rozhraní', 'Zvětší nebo zmenší všechna tlačítka a texty. Změnu uvidíš hned.', range('uiScale', .7, 1.4, .05, '%'), 'col')}
       ${opt('mouse', 'Citlivost kamery', 'Jak rychle se rozhlížíš myší nebo prstem.', range('sens', .3, 2.5, .1, 'x'), 'col')}
       ${opt('touch', 'Vibrace', 'Telefon jemně zavibruje při důležitých věcech.', sw('vibe'))}
@@ -136,7 +127,7 @@ export function buildSettings(app, hooks){
     document.querySelectorAll('#setPages [data-k]').forEach(el => { const v = s[el.dataset.k]; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; if (el.type === 'range') fmtVal(el.dataset.k, v); });
     document.querySelectorAll('[data-seg]').forEach(x => syncSeg(x.dataset.seg));
     document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('on', b.dataset.preset === s.quality));
-    const r = hooks.recommend(); $('recoTxt').textContent = `Pro tohle zařízení doporučuju: ${PRESET_INFO[r].name}.` + (s.quality === 'custom' ? ' Teď máš vlastní nastavení.' : '');
+    const r = hooks.recommend(); $('recoTxt').innerHTML = `Pro tvoje zařízení je nejlepší <b>${PRESET_INFO[r].name}</b>.` + (s.quality === 'custom' ? ' Teď máš vlastní nastavení.' : ''); $('recoBtn').parentElement.style.display = s.quality === r ? 'none' : '';
   }
   return { refresh };
 }
@@ -162,9 +153,9 @@ const HOW = {
   krapfen: t => [['donut', 'Otevři vitrínu a <b>vezmi 3 Apfelkrapfen</b>.'], ['chef', 'Když je vitrína prázdná, <b>řekni tátovi</b> – doplní ji.']],
   kakao: t => [['cup', (t ? '<b>Drž</b> tlačítko Použít' : '<b>Drž</b> <kbd>E</kbd>') + ' a natáčej čokoládu.'], ['target', '<b>Pusť</b>, když je hrnek v zelené zóně – akorát po okraj.']],
   pass: t => [['stall', 'Hotové jídlo <b>polož na pult</b> vpředu – zákazník si ho sám vezme.'], ['hand', 'Nebo dojdi přímo k zákazníkovi a zmáčkni <b>Podat</b>.']],
-  cust: t => [['users', 'Zákazník stojí u pultu. Jeho objednávku vidíš na <b>lístku vpravo</b>.'], ['hand', (t ? 'Ťukni na něj nebo na lístku zmáčkni' : 'Podívej se na něj a zmáčkni <kbd>E</kbd>, nebo na lístku klikni na') + ' <b>Podat</b>.']],
+  cust: t => [['users', 'Zákazník stojí u pultu. Jeho objednávku vidíš na <b>papírovém lístku</b>.'], ['hand', (t ? 'Ťukni na něj nebo na lístku zmáčkni' : 'Podívej se na něj a zmáčkni <kbd>E</kbd>, nebo na lístku klikni na') + ' <b>Podat</b>.']],
   dawid: t => [['chef', 'Táta Dawid stojí <b>vpravo ve stánku</b>.'], ['chat', (t ? '<b>Ťukni na něj</b>' : 'Podívej se na něj a <b>klikni</b> nebo zmáčkni <kbd>T</kbd>') + ' – otevře se povídání. Vyber, co mu odpovíš, nebo mu napiš cokoli.']],
-  pay: t => [['register', 'Zákazník chce <b>zaplatit</b>. Na jeho lístku vpravo zmáčkni <b>Zaplatit</b>.'], ['register', 'Na kase naklikej objednávku na tlačítkách zboží (co zákazník chce, je vlevo).'], ['coin', 'Pak <b>HOTOVĚ</b> (otevře šuplík, vrať drobné a <b>Vydat drobné</b>) nebo <b>KARTOU</b> (potvrď částku zeleným ✓ na terminálu a počkej na SCHVÁLENO).']],
+  pay: t => [['register', 'Zákazník chce <b>zaplatit</b>. Na jeho lístku zmáčkni <b>Zaplatit</b>.'], ['register', 'Na kase naklikej objednávku na tlačítkách zboží (co zákazník chce, je vlevo).'], ['coin', 'Pak <b>HOTOVĚ</b> (otevře šuplík, vrať drobné a <b>Vydat drobné</b>) nebo <b>KARTOU</b> (potvrď částku zeleným ✓ na terminálu a počkej na SCHVÁLENO).']],
   idle: t => [['clock', 'Teď nikdo nečeká – <b>nikam nespěchej</b>.'], ['wand', 'Můžeš si předem připravit <b>těsto do lisu</b> a <b>zapnout fritézu</b>.'], ['chef', 'Nebo si <b>popovídej s tátou</b> či vyjdi dveřmi na náměstí.']],
 };
 
@@ -173,14 +164,12 @@ export class Helper {
     this.app = app; this.walkTo = walkTo; this.sig = ''; this.sigT = 0; this.snooze = 0; this.tips = new Set(JSON.parse(localStorage.getItem('uh_tips') || '[]'));
     this.proj = new THREE.Vector3(); this.coachOn = false; this.howOpen = false;
     $('objGo').onclick = () => this.go();
-    $('objHow').onclick = () => { this.howOpen = !this.howOpen; this.renderHow(true); };
-    $('objToggle').onclick = e => { e.stopPropagation(); const m = $('objective').classList.toggle('mini'); localStorage.setItem('uh_objMini', m ? '1' : '0'); };
+    $('objHow').onclick = () => { this.howOpen = !this.howOpen; $('objHow').setAttribute('aria-expanded', this.howOpen); this.renderHow(true); };
     $('coachX').onclick = () => this.hideCoach(true);
     $('hudHelp').onclick = () => this.openCenter('now');
-    if (localStorage.getItem('uh_objMini') === '1' || (localStorage.getItem('uh_objMini') == null && app.layout === 'pp')) $('objective').classList.add('mini');
     // help center tabs
     $('helpTabs').addEventListener('click', e => { const b = e.target.closest('button[data-ht]'); if (b) this.renderCenter(b.dataset.ht); });
-    for (const id of ['bookClose', 'bookX']) $(id).onclick = () => this.closeCenter();
+    $('bookX').onclick = () => this.closeCenter();
   }
   get level(){ return this.app.settings.helpLevel || 'normal'; }
   // what should the player do right now?  {key, text, target, howKey}
@@ -222,7 +211,6 @@ export class Helper {
     $('objective').classList.toggle('hidden', lvl === 'off');
     // v10 perf: layout reads (getBoundingClientRect/offsetWidth) force the browser to recompute the page layout – do them only a few times a second
     const slow = ((this._fr = (this._fr || 0) + 1) % 12) === 1;
-    if (slow){ const sb = $('stats').getBoundingClientRect(); if (sb.height){ const top = Math.round(sb.bottom + 8); if (top !== this._objTop){ this._objTop = top; $('objective').style.top = top + 'px'; } } }
     this.renderHow(false);
     // stuck detector: same advice for a long time → offer help
     const sig = (a?.text || '') + '|' + (a?.howKey || '');
@@ -233,7 +221,7 @@ export class Helper {
     const limit = lvl === 'max' ? 16 : 40;
     if (lvl !== 'off' && !this.coachOn && !this.snooze && this.sigT > limit && a?.howKey !== 'idle'){
       this.sigT = -30; this.coachKind = 'stuck';
-      this.showCoach('Nevíš si rady?', `${esc(a.text)}<br><span style="opacity:.8">${(HOW[a.howKey] || HOW.idle)(this.app.isTouch)[0][1]}</span>`, [
+      this.showCoach('Nevíš si rady?', `${esc(noEmo(a.text))}<br><span style="opacity:.8">${(HOW[a.howKey] || HOW.idle)(this.app.isTouch)[0][1]}</span>`, [
         { label: 'Doveď mě tam', icon: 'nav', gold: true, run: () => this.go() },
         { label: 'Vysvětli víc', icon: 'bulb', run: () => this.openCenter('now') },
         { label: 'Zvládnu to', run: () => { this.snooze = 120; } },
@@ -242,7 +230,7 @@ export class Helper {
     // first-time tips
     if (!this.coachOn && lvl !== 'off'){
       const w = g.customers.find(c => c.state === 'wait');
-      if (w) this.tipOnce('firstCustomer', 'Přišel zákazník!', 'Co chce, vidíš na <b>lístku vpravo nahoře</b>. Panel vlevo ti vždy řekne <b>další krok</b> – a žlutá šipka ukáže, kam jít.', [{ label: 'Doveď mě', icon: 'nav', gold: true, run: () => this.go() }]);
+      if (w) this.tipOnce('firstCustomer', 'Přišel zákazník!', 'Co chce, vidíš na <b>papírovém lístku</b>. Panel vlevo ti vždy řekne <b>další krok</b> – a žlutá šipka ukáže, kam jít.', [{ label: 'Doveď mě', icon: 'nav', gold: true, run: () => this.go() }]);
       else if (a?.pay) this.tipOnce('firstPay', 'Placení', 'Zmáčkni <b>Zaplatit</b> na lístku. Na kase naklikej objednávku a zvol <b>HOTOVĚ</b> nebo <b>KARTOU</b> podle toho, čím zákazník platí.', [{ label: 'Otevřít kasu', icon: 'register', gold: true, run: () => this.go() }]);
       else if (g.held && a?.howKey === 'pass') this.tipOnce('firstPass', 'Máš hotovo!', 'Hotové jídlo polož na <b>pult</b> vpředu nebo ho podej zákazníkovi.', [{ label: 'Doveď mě', icon: 'nav', gold: true, run: () => this.go() }]);
     }
@@ -277,20 +265,20 @@ export class Helper {
     const B = $('bookBody'), t = this.app.isTouch, g = this.app.game, inGame = this.app.view === 'game';
     if (tab === 'now'){
       const a = inGame ? this.advice() : null;
-      B.innerHTML = `<div class="help-now">${a ? `<div class="now-card"><div class="k">Teď udělej</div><div class="t">${esc(a.text || 'Nikam nespěchej')}</div><ul class="how-list">${(HOW[a.howKey] || HOW.idle)(t).map(([i, h]) => `<li>${ic(i)}<span>${h}</span></li>`).join('')}</ul>
+      B.innerHTML = `<div class="help-now">${a ? `<div class="now-card"><div class="k">Teď udělej</div><div class="t">${esc(noEmo(a.text) || 'Nikam nespěchej')}</div><ul class="how-list">${(HOW[a.howKey] || HOW.idle)(t).map(([i, h]) => `<li>${ic(i)}<span>${h}</span></li>`).join('')}</ul>
         <div class="help-actions">${a.target || a.pay ? `<button class="btn primary" id="hcGo">${ic('nav')}Doveď mě tam</button>` : ''}<button class="btn" id="hcRec">${ic('book')}Celý recept</button></div></div>` :
         `<div class="now-card"><div class="k">Jak začít</div><div class="t">Spusť Příběh nebo Volnou hru</div><ul class="how-list"><li>${ic('play')}<span><b>Příběh</b> tě provede krok za krokem.</span></li><li>${ic('stall')}<span><b>Volná hra</b> je bez úkolů – jen ty, stánek a zákazníci.</span></li></ul></div>`}
-        <div class="now-card" style="background:rgba(255,255,255,.04);border-color:var(--line)"><div class="k" style="color:var(--muted)">Jak funguje nápověda</div><ul class="how-list">
-          <li>${ic('target')}<span>Panel <b>Teď udělej</b> vlevo nahoře ti vždy ukazuje <b>další krok</b>.</span></li>
+        <div class="now-card"><div class="k">Jak funguje nápověda</div><ul class="how-list">
+          <li>${ic('target')}<span>Panel vlevo nahoře ti vždy ukazuje <b>další krok</b>.</span></li>
           <li>${ic('nav')}<span>Žlutá šipka ve scéně (a na kraji obrazovky) ukazuje, <b>kam jít</b>. Tlačítko <b>Doveď mě</b> tě tam dovede samo.</span></li>
-          <li>${ic('bulb')}<span>Když se zasekneš, hra ti sama poradí. Jak často, nastavíš v <b>Nastavení → Hra a nápověda</b>.</span></li></ul>
+          <li>${ic('bulb')}<span>Když se zasekneš, hra ti sama poradí. Jak často, nastavíš v <b>Nastavení → Hra</b>.</span></li></ul>
           <div class="help-actions"><button class="btn" id="hcTour">${ic('play')}Ukaž mi obrazovku</button></div></div></div>`;
       $('hcGo')?.addEventListener('click', () => { this.closeCenter(); this.go(); });
       $('hcRec')?.addEventListener('click', () => this.renderCenter('recipes'));
       $('hcTour').onclick = () => { this.closeCenter(); setTimeout(() => this.app.tour?.start(), 200); };
     } else if (tab === 'recipes'){
       const menu = g?.menu || Object.keys(RECIPES); const cur = inGame ? this.advice()?.plan?.type : null;
-      B.innerHTML = `<div class="recipes">${Object.entries(RECIPES).map(([k, r]) => `<div class="recipe${menu.includes(k) ? '' : ' off'}" ${k === cur ? 'style="border-color:var(--gold)"' : ''}><h3>${ic(ITEM_IC[k])}${r.name}<small>${MENU[k].price.toFixed(2).replace('.', ',')} €${menu.includes(k) ? '' : ' · zatím ne'}</small></h3><ol>${r.steps.map(s => `<li>${s}</li>`).join('')}</ol></div>`).join('')}</div>`;
+      B.innerHTML = `<div class="recipes">${Object.entries(RECIPES).map(([k, r]) => `<div class="recipe${menu.includes(k) ? '' : ' off'}" ${k === cur ? 'style="box-shadow:inset 0 0 0 2px var(--gold)"' : ''}><h3>${foodIco({ type: k })}${r.name}<small>${MENU[k].price.toFixed(2).replace('.', ',')} €${menu.includes(k) ? '' : ', zatím ne'}</small></h3><ol>${r.steps.map(s => `<li>${noEmo(s)}</li>`).join('')}</ol></div>`).join('')}</div>`;
     } else if (tab === 'controls'){
       const row = (i, k, b, s) => `<div>${i ? ic(i) : `<span class="keys">${k}</span>`}<span><b>${b}</b><span>${s}</span></span></div>`;
       B.innerHTML = t ? `<div class="ctrl-grid">
@@ -327,7 +315,7 @@ export class Helper {
 }
 
 const FAQ = [
-  { q: 'Co mám dělat jako první?', tags: 'zacatek start', a: 'Sleduj panel <b>Teď udělej</b> vlevo nahoře – vždy ti řekne další krok. Žlutá šipka ukáže, kam jít, a tlačítko <b>Doveď mě</b> tě tam dovede.', act: ['Ukaž mi obrazovku', h => { h.closeCenter(); setTimeout(() => h.app.tour?.start(), 200); }] },
+  { q: 'Co mám dělat jako první?', tags: 'zacatek start', a: 'Sleduj panel vlevo nahoře – vždy ti řekne další krok. Žlutá šipka ukáže, kam jít, a tlačítko <b>Doveď mě</b> tě tam dovede.', act: ['Ukaž mi obrazovku', h => { h.closeCenter(); setTimeout(() => h.app.tour?.start(), 200); }] },
   { q: 'Jak udělám churros?', tags: 'recept lis fritéza', a: '1) Zapni fritézu. 2) Naplň lis těstem. 3) Toč pákou a v zelené ustřihni. 4) Vytáhni z fritézy v zelené. 5) Vysyp do cukru. 6) Dej do kornoutku a přidej dip.', act: ['Otevřít recepty', h => h.renderCenter('recipes')] },
   { q: 'Lis nejde / nic neteče', tags: 'lis testo', a: 'Lis potřebuje <b>těsto</b> (Naplnit) a <b>horký olej</b> ve fritéze (zapni ji a počkej na 180 °C). Pak toč pákou dokola – na PC myší, na mobilu prstem v kroužku vpravo.' },
   { q: 'Jak funguje kasa?', tags: 'kasa platit markovat karta terminal', a: 'Naklikej na tlačítkách zboží všechno, co je v objednávce zákazníka (odškrtává se to). Omyl smažeš tlačítkem <b>Storno</b>. Pak zvol <b>HOTOVĚ</b>, nebo <b>KARTOU</b>, podle toho, co zákazník drží v ruce. Kartou se otevře terminál: potvrď částku zeleným ✓ a počkej na SCHVÁLENO. Někdy chce PIN, někdy karta neprojde a zákazník zkusí jinou.' },
@@ -339,7 +327,7 @@ const FAQ = [
   { q: 'Hra se seká', tags: 'lag fps pomale grafika', a: 'Otevři <b>Nastavení → Grafika</b> a zmáčkni <b>Vybrat za mě</b>, nebo vyber nižší možnost (třeba Vyvážená nebo Nízká).', act: ['Otevřít nastavení grafiky', h => { h.closeCenter(); h.app.hooks.openSettings?.('gfx'); }] },
   { q: 'Jak zapnu nejlepší grafiku?', tags: 'raytracing extreme ultra grafika', a: 'V <b>Nastavení → Grafika</b> vyber <b>Extrémní</b> nebo <b>Extrémní + odrazy</b>. Odrazy na mokré dlažbě fungují jako ray tracing přímo v prohlížeči (screen-space). Potřebuješ silné herní PC.', act: ['Otevřít nastavení grafiky', h => { h.closeCenter(); h.app.hooks.openSettings?.('gfx'); }] },
   { q: 'Tlačítka jsou moc malá / velká', tags: 'velikost ui', a: 'V <b>Nastavení → Ovládání</b> posuň <b>Velikost rozhraní</b>.', act: ['Otevřít nastavení', h => { h.closeCenter(); h.app.hooks.openSettings?.('controls'); }] },
-  { q: 'Nechci, aby mi hra radila', tags: 'napoveda vypnout', a: 'V <b>Nastavení → Hra a nápověda</b> přepni Nápovědu na <b>Vypnutá</b>.' },
+  { q: 'Nechci, aby mi hra radila', tags: 'napoveda vypnout', a: 'V <b>Nastavení → Hra</b> přepni Nápovědu na <b>Vypnutá</b>.' },
   { q: 'Jak se uloží můj postup?', tags: 'ulozit ucet', a: 'Hra ukládá sama. S účtem v cloudu se postup přenáší mezi zařízeními, bez účtu zůstává v tomhle prohlížeči. Kód uložení najdeš v <b>Nastavení → Účet</b>.' },
 ];
 
@@ -352,9 +340,8 @@ export class Tour {
     const t = this.app.isTouch;
     const S = [
       ['#stats', 'Tvůj stánek', 'Tady vidíš peníze a kolik lidí jsi obsloužil.'],
-      ['#objective', 'Teď udělej', 'Nejdůležitější místo! Vždy ti řekne <b>další krok</b>. <b>Doveď mě</b> tě tam dovede a <b>Jak na to?</b> vysvětlí, co přesně zmáčknout.'],
+      ['#objective', 'Co máš dělat', 'Nejdůležitější místo! Vždy ti řekne <b>další krok</b>. <b>Doveď mě</b> tě tam dovede a <b>Jak na to?</b> vysvětlí, co přesně zmáčknout.'],
       ['#orders', 'Objednávky', 'Každý zákazník má svůj lístek: co chce a jak dlouho ještě počká.'],
-      ['#held', 'Co držíš', 'Tady vidíš, co máš v ruce a co tomu ještě chybí. Koš to vyhodí.'],
       [t ? '#mUse' : '#cross', t ? 'Tlačítko Použít' : 'Zaměřovač', t ? 'Ťukni na stroj a pak zmáčkni tohle tlačítko. U nalévání ho drž.' : 'Podívej se na stroj – kroužek zežloutne. Pak zmáčkni <kbd>E</kbd>.'],
       ['#hudHelp', 'Nápověda', 'Když si nevíš rady, zmáčkni otazník' + (t ? '.' : ' nebo <kbd>H</kbd>.') + ' Najdeš tam recepty, ovládání a odpovědi na časté otázky.'],
     ];
