@@ -2,6 +2,11 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.50 – táta u kasy
+- **Táta obsluhuje kasu jen ve chvíli, kdy ty připravuješ objednávku** (něco držíš, pracuješ u stanice nebo se ti něco smaží či peče). Když nic nepřipravuješ, kasa je tvoje.
+- Jakmile začneš připravovat a někdo chce platit, táta jde ke kase hned a svoje rozdělané jídlo dodělá potom.
+- Když přestaneš vařit dřív, než ke kase dojde, nechá zákazníka tobě. Rozdělanou platbu vždycky dokončí.
+
 ## v10.29 – recenze a odznaky
 - **Recenze od zákazníků:** po zaplacení ti lidé píšou hodnocení s 1 až 5 hvězdičkami a krátkým komentářem. Záleží hlavně na jídle, spálené a syrové dostane nejvýš 2 hvězdičky. Hvězdu ubere i hodně dlouhé čekání.
 - **21 odznaků:** třeba za 100 churros, 5 pětihvězdičkových recenzí za sebou, dohraný příběh nebo celý Index lidí. U každého vidíš, kolik ti ještě chybí. Vzácní lidé, peníze a dohraný příběh z dřívějška se počítají, ostatní se počítá od této verze.

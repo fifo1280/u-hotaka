@@ -207,7 +207,7 @@ export class Game {
     this.goals = mode === 'story' ? (dayCfg.goals || []).map(g => ({ ...g, have: 0, done: false })) : [];
     this.quota = mode === 'story' ? (this.goals.find(g => g.k === 'serve')?.n || 0) : Infinity;
     this.closeT = null; this.dadTalk?.close();
-    this.dayT = 0; this.spawnT = 3; this.dayMoney = 0; this.dawidCook = true; this.job = null; this.jobT = 4; this.closePOS(); this.specialsLeft = [...(dayCfg.special || [])]; this.spawned = 0; this.specialNext = { served: 1, t: 50 };
+    this.dayT = 0; this.spawnT = 3; this.dayMoney = 0; this.dawidCook = true; this.job = null; this.dadTill = null; this.dadPress = null; this.prepT = 0; this.jobT = 4; this.closePOS(); this.specialsLeft = [...(dayCfg.special || [])]; this.spawned = 0; this.specialNext = { served: 1, t: 50 };
     this.stats = { served: 0, perfect: 0, lost: 0, insults: 0, tips: 0, chats: 0, followers: 0, rev: { n: 0, sum: 0 }, badges: [] };
     this.revQ = []; this.revT = 0; $('revPop').classList.add('hidden');
     for (const c of [...this.customers]) this.dropCustomer(c); this.customers = [];
@@ -365,7 +365,7 @@ export class Game {
       const sid = this.dadTalk?.storyId();
       info = '👨 <b>Dawid Kazimierski</b> – tvůj táta' + (sid ? '<br>⭐ <b>Chce si s tebou promluvit!</b>' : '');
       add(sid ? '⭐ Promluvit si s tátou' : '💬 Povídat si s tátou', () => this.dadTalk.open());
-      add(this.dawidCook ? '👨‍🍳 Táta dělá objednávky: ZAPNUTO (klik = vypnout)' : '👨‍🍳 Táto, dělej objednávky!', () => { this.dawidCook = !this.dawidCook; this.dawidSay(this.dawidCook ? ['Jasne, synku! Ja robię zamówienia, ty kasa i rozmowy!', 'Jasně, synku! Já dělám objednávky, ty pokladnu a povídání!'] : ['No dobrze, to teraz ty.', 'Dobře, tak teď ty.']); });
+      add(this.dawidCook ? '👨‍🍳 Táta dělá objednávky: ZAPNUTO (klik = vypnout)' : '👨‍🍳 Táto, dělej objednávky!', () => { this.dawidCook = !this.dawidCook; this.dawidSay(this.dawidCook ? ['Jasne, synku! Ja robię zamówienia, ty kasa i rozmowy!', 'Jasně, synku! Já dělám objednávky, ty pokladnu a povídání!'] : ['No dobrze, to teraz ty. Jak będziesz robił zamówienia, ja wezmę kasę.', 'Dobře, tak teď ty. Když budeš dělat objednávky, vezmu kasu.']); });
       if (K.krapfen < 6 && !(this.restocking > 0) && this.menu.includes('apfelkrapfen')) add('🍩 Doplň vitrínu, tati!', () => this.restock());
       return { o, info };
     }
@@ -1279,19 +1279,20 @@ export class Game {
   dawidCooking(dt){
     const d = this.dawid, K = this.k;
     if (this.restocking > 0 || K.jam > 0){ this.dadPress = null; this.dadTillStop(); if (this.job){ this.job = null; d.working = false; d.goal = d.home.clone(); } return; }
+    const prep = this.playerCooking(dt);
+    if (this.dadTill && !prep && !this.dadTill.t) this.dadTillStop();   // you stopped cooking before he got to the till → it is yours again
     if (this.dadTill){ this.dawidTill(dt); return; }
-    if (!this.dawidCook){ this.dadPress = null; if (this.job){ this.job = null; d.working = false; } this.dadIdle = (this.dadIdle || 0) + dt; if (this.dadIdle > .8) this.dadTillStart(); if (!this.dadTill && this.dadIdle > 1.5) d.goal = d.home.clone(); return; }
+    if (prep && !this.job?.out){ this.dadTillStart(); if (this.dadTill){ this.dadPress = null; return; } }   // his own cooking waits meanwhile
+    if (!this.dawidCook){ this.dadPress = null; if (this.job){ this.job = null; d.working = false; } this.dadIdle = (this.dadIdle || 0) + dt; if (this.dadIdle > 1.5) d.goal = d.home.clone(); return; }
     if (!this.job){
       // between jobs: try the next order right away; only after a moment with nothing to do he walks back to his spot (away from the till)
       this.dadIdle = (this.dadIdle || 0) + dt; if (this.dadIdle > 1.5 && d.goal.distanceTo(d.home) > .01){ d.goal = d.home.clone(); d.working = false; }
       this.jobT = (this.jobT || 0) - dt; if (this.jobT > 0) return;
-      // a line forming at the till beats cooking: with 2+ people waiting to pay he goes to the till first
-      if (this.customers.filter(x => x.state === 'topay' && !x.walkPay && x !== this.posC && !x.dadPay).length >= 2){ this.dadTillStart(); if (this.dadTill) return; }
       const free = this.slots.findIndex(x => !x); if (free < 0) return;
       const have = this.slots.filter(Boolean); if (this.held) have.push(this.held);
       let want = null;
       for (const c of this.customers) if (c.state === 'wait') c.order.forEach((o, i) => { if (want || c.got[i]) return; const ix = have.findIndex(x => matches(x, o)); if (ix >= 0) have.splice(ix, 1); else want = o; });
-      if (!want || (want.type === 'apfelkrapfen' && K.krapfen < 3)){ if (this.dadIdle > .8) this.dadTillStart(); return; }
+      if (!want || (want.type === 'apfelkrapfen' && K.krapfen < 3)) return;
       const st = { churros: 'fryer', poffertjes: 'pan', apfelkrapfen: 'krapfen', kakao: 'kakao' }[want.type], S = this.stall.stations[st];
       if (want.type === 'churros') K.fryOn = true; else if (want.type === 'poffertjes') K.panOn = true;
       const fromStock = (want.type === 'churros' && K.stock?.n > 0) || (want.type === 'poffertjes' && K.pstock?.n > 0);
@@ -1324,14 +1325,22 @@ export class Game {
       this.job = null; this.jobT = .25; this.dadIdle = 0; d.working = false; this._sig = '';
     }
   }
-  // nothing to cook → dad takes a paying customer at the till (never the one you have open)
+  // v10.50: is the player preparing an order right now? (hands full, working at a station, own food on the heat, or a short while after)
+  playerCooking(dt){
+    const K = this.k;
+    if (this.posC){ this.prepT = 0; return false; }
+    const on = this.held || this.hold || this.crankOn || this.cutting || K.busy > 0 || (K.fryer && K.fryer.t < FRY_TIME * 1.5) || (K.pan && K.pan.t < (K.pan.side === 'A' ? PAN_A : PAN_B) * 1.5);   // burnt, forgotten food does not count
+    this.prepT = on ? 6 : Math.max(0, (this.prepT || 0) - dt);
+    return this.prepT > 0;
+  }
+  // dad runs the till only while you are preparing orders (never for the customer you have open)
   dadTillStart(){
     const c = this.customers.find(x => x.state === 'topay' && !x.walkPay && x !== this.posC && !x.dadPay); if (!c) return;
-    c.dadPay = true; this.dadTill = { c, t: 0, dur: c.card ? 4 + Math.random() * 2 : 6 + Math.random() * 3 };
+    c.dadPay = true; this.dadTill = { c, t: 0, back: this.job ? this.dawid.goal : null, dur: c.card ? 4 + Math.random() * 2 : 6 + Math.random() * 3 };
     this.dawid.goal = new THREE.Vector3(2.55, 0, .45); this.dawid.working = false; this.renderOrders();
     if (Math.random() < .5) this.dawidSay(['Ja skasuję!', 'Já to zkasíruju!']);
   }
-  dadTillStop(){ const T = this.dadTill; if (!T) return; T.c.dadPay = false; this.dadTill = null; this.renderOrders(); }
+  dadTillStop(){ const T = this.dadTill; if (!T) return; T.c.dadPay = false; this.dadTill = null; this.dawid.working = false; this.dadIdle = 0; if (T.back && this.job) this.dawid.goal = T.back; this.renderOrders(); }
   dawidTill(dt){
     const T = this.dadTill, c = T.c, d = this.dawid, f = v => v.toFixed(2).replace('.', ',') + ' €';
     if (c.state !== 'topay' || !this.customers.includes(c)){ this.dadTillStop(); return; }
@@ -1343,7 +1352,7 @@ export class Game {
     if (c.card && T.t > 2.2 && !T.beep){ T.beep = 1; Audio.play('tapbeep'); if (c.pay?.kind === 'phone') setTimeout(() => Audio.play(c.pay.os === 'ios' ? 'applepay' : 'gpay'), 120); if (fx) this.stall.setCard?.('proc'); }
     if (T.t >= T.dur){
       if (fx){ if (c.card){ this.stall.setCard?.('ok'); setTimeout(() => !this.posC && this.stall.setCard?.('idle'), 1500); } else this.animDrawer(false); this.stall.setPosText?.(''); this.animReceipt(); }
-      if (c.card) Audio.play('approved'); this.dadTill = null; d.working = false; this.dadIdle = 0; this.jobT = .25;
+      if (c.card) Audio.play('approved'); this.dadTill = null; d.working = false; this.dadIdle = 0; this.jobT = .25; if (T.back && this.job) d.goal = T.back;
       this.app.toast(`👨 Táta zkasíroval ${c.name} (${f(c.price)}${c.card ? (c.pay?.kind === 'phone' ? ', mobilem' : ', kartou') : ', hotově'})`, 'good');
       c.perfectChange = true; this.settle(c, {});
     }

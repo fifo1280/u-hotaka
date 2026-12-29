@@ -228,7 +228,7 @@ export class DadTalk {
   toggleCook(){
     const g = this.game; g.dawidCook = !g.dawidCook;
     if (g.dawidCook){ this.me(['Tato, rób ze mną zamówienia!', 'Tati, vař se mnou objednávky!']); this.reply(['Jasne! Ja robię zamówienia, ty kasa i rozmowy.', 'Jasně! Já dělám objednávky, ty pokladnu a povídání.']); }
-    else { this.me(['Teraz zrobię to sam.', 'Teď to udělám sám.']); this.reply(['Dobrze, pokaż, co umiesz!', 'Dobře, ukaž, co umíš!']); }
+    else { this.me(['Teraz zrobię to sam.', 'Teď to udělám sám.']); this.reply(['Dobrze, pokaż, co umiesz! Jak robisz zamówienia, ja biorę kasę.', 'Dobře, ukaž, co umíš! Když děláš objednávky, já beru kasu.']); }
   }
   tip(){
     const g = this.game, p = g.planCache || g.plan?.();
