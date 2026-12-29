@@ -106,7 +106,7 @@ for i in range(70):
     t = i / 69; x = -W / 2 + t * W; y = H - .22 - abs(math.sin(t * math.pi * 3)) * .1
     for k in range(3):
         G.cyl(pine, .035, 0, .1, Matrix.Translation((x + random.uniform(-.03, .03), y + random.uniform(-.03, .03), D / 2 + .1)) @ R(random.uniform(-2, 2), 0, random.uniform(-2, 2)), seg=4, smooth=False)
-    if i % 6 == 3: G.cyl(berry, .02, .02, .03, Matrix.Translation((x, y - .06, D / 2 + .14)), seg=8)
+    if i % 6 == 3: G.cyl(berry, .02, .02, .03, Matrix.Translation((x, y - .036, D / 2 + .14)), seg=8)
 G.done(root)
 export(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/models/hut.glb') if 'tools' in os.path.abspath(__file__) else '/home/user/u-hotaka/assets/models/hut.glb')
 if '--preview' in sys.argv: preview('/tmp/blend/hut.png', eye=(3.5, 3.0, 5.5), at=(0, 1.6, 0), size=(900, 620), lens=35)

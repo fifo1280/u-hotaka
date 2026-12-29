@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createGfx, PRESETS, GFX_KEYS } from './gfx.js';
 import { initLayout, buildSettings, Helper, Tour, ic as icon } from './ui.js';
+import { initEnv, setWarm } from './mats.js';
 import { buildWorld, makeSnow, Bulbs, mergeStatic } from './world.js';
 import { buildStall } from './stall.js';
 import { loadModels } from './models.js';
@@ -130,8 +131,9 @@ const peds = [];
 async function build(){
   setLoad(10, 'Dláždíme Untermarkt…'); await frame();
   bulbs = ctx.bulbs = new Bulbs(scene, 6000); FX.init(scene);
-  await Promise.all([T_loadPhotos(), loadFaces(), loadModels()]);
+  await Promise.all([T_loadPhotos(), loadFaces(), loadModels(isTouch)]);
   T_setTexScale(app.settings.quality === 'potato' ? .4 : isTouch ? .6 : app.settings.quality === 'low' ? .6 : 1); T_setPersist(isTouch);
+  initEnv(renderer);
   const W = buildWorld(scene, ctx);
   setLoad(45, 'Stavíme stánek U Hoťáka…'); await frame();
   stall = app.stall = buildStall(scene, ctx);
@@ -264,8 +266,8 @@ function ambientGreetings(dt){
 
 // ---------- time of day ----------
 const TOD = {
-  night: { fog: '#3a4568', fd: .018, hemiS: '#7f93c8', hemiG: '#2a2018', hemi: .8, moon: '#a8b8ff', moonI: .9, moonP: [-10, 18, 12], exp: 1.05, bloom: .5, bright: 1, tree: 16, skyline: '#141c33', fpH: 1.2, fpS: 1.3 },
-  day:   { fog: '#c4d4e4', fd: .0085, hemiS: '#dbe8ff', hemiG: '#8a8274', hemi: 1.5, moon: '#fff0d4', moonI: 2.6, moonP: [14, 24, 9], exp: .95, bloom: .12, bright: .08, tree: 0, skyline: '#8294ae', fpH: 1.9, fpS: 2.4 },
+  night: { fog: '#3a4568', fd: .018, hemiS: '#8b9abf', hemiG: '#302620', hemi: .85, moon: '#b2bfe4', moonI: .95, moonP: [-10, 18, 12], exp: 1.12, bloom: .36, bright: 1, tree: 16, skyline: '#141c33', fpH: 1.2, fpS: 1.3 },
+  day:   { fog: '#c4d4e4', fd: .0085, hemiS: '#dbe8ff', hemiG: '#8a8274', hemi: 1.5, moon: '#fff0d4', moonI: 2.6, moonP: [14, 24, 9], exp: 1, bloom: .1, bright: .08, tree: 0, skyline: '#8294ae', fpH: 1.9, fpS: 2.4 },
 };
 function applyTOD(mode){
   const T = TOD[mode] || TOD.night, day = mode === 'day'; app.settings.tod = day ? 'day' : 'night';
@@ -283,6 +285,9 @@ function applyTOD(mode){
   if (ctx.skyline) ctx.skyline.color.set(T.skyline);
   FX.day(day);
   if (ctx.stallLight) ctx.stallLight.intensity = day ? 4 : 13;
+  setWarm(day ? .3 : 1);
+  // reflections follow the light outside
+  scene.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) if (m.envMap && m.isMeshStandardMaterial){ m.userData.e0 ??= m.envMapIntensity; m.envMapIntensity = m.userData.e0 * (day ? 1.35 : 1); } });
   fpHemi.intensity = T.fpH; fpSun.intensity = T.fpS;
   renderer.shadowMap.needsUpdate = true;
   document.querySelectorAll('[data-tod]').forEach(b => b.classList.toggle('on', b.dataset.tod === app.settings.tod));

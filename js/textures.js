@@ -29,7 +29,7 @@ function tex(c, srgb = true, rep){
 // ---------- real photo textures (assets/tex) ----------
 export const PH = {};
 export function loadPhotos(){
-  return Promise.all(['wood', 'cobble', 'spruce', 'snow', 'plaster', 'stone', 'fire', 'oil', 'churros', 'hairg', 'linenG', 'leatherG', 'knitG', 'slate', 'steel', 'canvas', 'wetcobble', 'poff', 'krapfen', 'choco', 'sugar', 'tiles', 'paintwood', 'roof', 'cardboard', 'window', 'denimG', 'nylonG', 'furG', 'dip_schoko', 'dip_weiss', 'dip_nutella', 'dip_oreo', 'dip_karamell', 'potsteel', 'tread', 'food_churros', 'food_poffertjes', 'food_krapfen', 'food_kakao', 'awning', 'chalk', 'woolG', 'cottonG', 'board', 'plastic', 'sky', 'snowpatch', 'skyday', 'clock', 'bronze', 'ice', 'granite', 'giftwrap', 'bark', 'castiron', 'barrel', 'door', 'hut_gluehwein', 'hut_bratwurst', 'hut_lebkuchen', 'hut_langos', 'hut_crepes', 'hut_kunst', 'hut_pulsnitzer', 'hut_bowle', 'hut_kaese', 'hut_pyramide', 'poster', 'ceramic', 'fleeceG', 'corduroyG', 'rubberG', 'shopwindow'].map(n => new Promise(res => { const i = new Image(); i.onload = () => { PH[n] = i; res(); }; i.onerror = () => res(); i.src = `assets/tex/${n}.jpg`; })));
+  return Promise.all(['wood', 'cobble', 'spruce', 'snow', 'plaster', 'stone', 'fire', 'oil', 'churros', 'hairg', 'linenG', 'leatherG', 'knitG', 'slate', 'steel', 'canvas', 'wetcobble', 'poff', 'krapfen', 'choco', 'sugar', 'tiles', 'paintwood', 'roof', 'cardboard', 'window', 'denimG', 'nylonG', 'furG', 'dip_schoko', 'dip_weiss', 'dip_nutella', 'dip_oreo', 'dip_karamell', 'potsteel', 'tread', 'food_churros', 'food_poffertjes', 'food_krapfen', 'food_kakao', 'awning', 'chalk', 'woolG', 'cottonG', 'board', 'plastic', 'sky', 'snowpatch', 'skyday', 'clock', 'bronze', 'ice', 'granite', 'giftwrap', 'bark', 'castiron', 'barrel', 'door', 'hut_gluehwein', 'hut_bratwurst', 'hut_lebkuchen', 'hut_langos', 'hut_crepes', 'hut_kunst', 'hut_pulsnitzer', 'hut_bowle', 'hut_kaese', 'hut_pyramide', 'poster', 'ceramic', 'fleeceG', 'corduroyG', 'rubberG', 'shopwindow', 'grain', 'brushed', 'dough'].map(n => new Promise(res => { const i = new Image(); i.onload = () => { PH[n] = i; res(); }; i.onerror = () => res(); i.src = `assets/tex/${n}.jpg`; })));
 }
 function photoTex(name, rep, { srgb = true, mirror = false, gray = false } = {}){
   const im = PH[name]; if (!im) return null;
@@ -499,7 +499,7 @@ export function paintedPlanks(paint = '#f39a40', rep = [4, 1], photoRep = null){
   const S = 512, [c, g] = cv(S, S);
   if (PH.paintwood){   // photo of weathered orange-painted planks, nudged towards the requested paint
     g.filter = 'brightness(1.12) saturate(1.05)'; g.drawImage(PH.paintwood, 0, 0, S, S); g.filter = 'none';
-    g.globalAlpha = .18; g.globalCompositeOperation = 'color'; g.fillStyle = paint; g.fillRect(0, 0, S, S); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    g.globalAlpha = .62; g.globalCompositeOperation = 'color'; g.fillStyle = paint; g.fillRect(0, 0, S, S); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     return tex(c, true, photoRep || rep);
   }
   g.fillStyle = paint; g.fillRect(0, 0, S, S);

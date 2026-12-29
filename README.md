@@ -55,6 +55,8 @@ Klíč se ukládá jen do localStorage tvého prohlížeče a posílá se přím
 ## Struktura
 - `js/world.js` – náměstí (fasády, radniční věž, Neptunova kašna, strom, stánky, řetězy světel, Herrnhutské hvězdy, sníh)
 - `js/stall.js` – stánek podle fotky + stroje (lis na churros, fritéza, pánev na poffertjes, vitrína…)
+- `js/equipment.js`, `js/food.js`, `js/pour.js` – stroje, jídlo a animace nalévání, `js/mats.js` – společné materiály a odlesky
+- `tools/blender/` – skripty pro Blender (`kit.py` + `kitchen`, `shop`, `square`, `nature`); po sestavení `pack2.mjs` (zmenšení) a `lite.mjs` (verze pro telefon)
 - `js/characters.js` – procedurální postavy (16 účesů, 10 čepic, 7 typů zimních bund, emoce)
 - `js/motion.js` – pohyb postav (chůze, gesta, ruce), `js/fx.js` – pára, kouř, dech a jiskry
 - `js/game.js` – vaření, zákazníci, objednávky, chat, nadávky

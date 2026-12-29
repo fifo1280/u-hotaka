@@ -3,8 +3,10 @@ import * as THREE from 'three';
 import { Till, euro, foodIco, payIco, flagIco } from './till.js';
 import { Character, randomLook } from './characters.js';
 import { MENU, NAMES, FLAGS, itemPrice, itemLabel, line, PLAYER, DAWID, pick, VARIANT_CS, offlineReply, EXTRA, HOTAK, forGender } from './dialogue.js';
-import { paperCone } from './stall.js';
-import { PAN_HOLES } from './equipment.js';
+import { PAN_HOLES, CONE_SPOT } from './equipment.js';
+import { itemMesh, fryCol } from './food.js';
+import { startPour } from './pour.js';
+import { ENV } from './mats.js';
 import { Audio } from './audio.js';
 import { FX } from './fx.js';
 import { aiReply, aiOrderLine, aiReady } from './ai.js';
@@ -50,7 +52,7 @@ export function routeAround(p, t){
 }
 const PAY_SPOT = (i) => new THREE.Vector3(2.45 + (i % 2) * .15, 0, 2.35 + i * .8);   // line at the till
 const SPOTS = [new THREE.Vector3(-1.5, 0, 2.4), new THREE.Vector3(1.5, 0, 2.4)];
-const SPAWNS = [[-15, 6], [15, 6], [-6, 19], [7, 20], [16, -2], [-16, -2], [0, 20]];
+const SPAWNS = [[-14.3, 1.9], [14.3, 1.4], [-6.05, 19], [6.6, 19], [14.4, -1.5], [-14.4, -2.2], [14.3, 2.3]];   // always in front of the houses, never inside a wall
 const spawnPoint = () => pick(SPAWNS);
 // ---- payment wallets & bank cards (bank names only, own colours, no logos) ----
 // [name, gradient a, gradient b, text colour]
@@ -125,40 +127,6 @@ export const RECIPES = {
   kakao: { icon: '☕', name: 'Horká čokoláda', steps: ['☕ Drž E a natoč čokoládu po okraj (zastav v zelené)', '🧺 Polož na pult – zákazník si to vezme'] },
 };
 
-let _rg = null;
-function ridgedGeo(r, len){ // star-shaped (ridged) churro cross-section
-  if (_rg) return _rg;
-  const g = new THREE.CylinderGeometry(r, r, len, 24, 1); const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++){ const x = p.getX(i), z = p.getZ(i), a = Math.atan2(z, x), k = 1 + .16 * Math.cos(a * 8); p.setX(i, x * k); p.setZ(i, z * k); }
-  g.computeVertexNormals(); return (_rg = g);
-}
-function itemMesh(it){
-  const g = new THREE.Group();
-  const M = c => new THREE.MeshStandardMaterial({ color: c, roughness: .7 });
-  if (it.type === 'churros'){
-    if (it.cone) g.add(paperCone());
-    const col = it.q > BURNT ? '#5a2c10' : it.q < RAW ? '#f0dca0' : '#e0a050', tint = it.sugar ? '#f0c888' : col;
-    const cm = T.churrosPhoto([5, 1]); const sm = new THREE.MeshStandardMaterial({ map: cm, color: tint, roughness: .75 });
-    const rg = ridgedGeo(.011, it.cone ? .15 : .22);
-    if (it.cone){   // sticks fan out of the cone: the lower 40 % sits inside the paper
-      for (let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2 + .3, r = i < 5 ? .014 : 0, tilt = i < 5 ? .16 : 0; const s = new THREE.Mesh(rg, sm); s.castShadow = true;
-        s.position.set(Math.cos(a) * r, .185 + (i % 3) * .008, Math.sin(a) * r); s.rotation.set(Math.sin(a) * tilt, i, -Math.cos(a) * tilt); g.add(s); }
-    } else for (let i = 0; i < 4; i++){ const s = new THREE.Mesh(rg, sm); s.castShadow = true; s.position.set((i - 1.5) * .02, .08, (i % 2) * .012); s.rotation.z = (i - 1.5) * .12 + Math.PI / 2; s.rotation.y = i * .7; g.add(s); }
-    if (it.v && it.v !== 'none'){ const cols = { cokolada: '#3a1a0a', bila: '#f2e6c8', nutella: '#5a2e12', oreo: '#2a2a2a', karamel: '#c87a20' }; const cup = new THREE.Mesh(new THREE.CylinderGeometry(.03, .025, .04, 12), M('#f7f1e3')); cup.position.set(.07, .02, 0); g.add(cup); const top = new THREE.Mesh(new THREE.CircleGeometry(.027, 12), M(cols[it.v])); top.rotation.x = -Math.PI / 2; top.position.set(.07, .041, 0); g.add(top); }
-  } else if (it.type === 'poffertjes'){
-    g.add(new THREE.Mesh(new THREE.BoxGeometry(.16, .015, .1), M('#f4efe0')));
-    const bm = M(it.q > BURNT ? '#6a3208' : '#d89a40');
-    for (let i = 0; i < 9; i++){ const b = new THREE.Mesh(new THREE.SphereGeometry(.016, 8, 6), bm); b.scale.y = .6; b.position.set((i % 3 - 1) * .04, .015, (Math.floor(i / 3) - 1) * .028); g.add(b); }
-    if (it.v){ const t = new THREE.Mesh(new THREE.SphereGeometry(.03, 8, 6), M({ cukr: '#ffffff', nutella: '#5a2e12', jahody: '#d82a3a' }[it.v])); t.scale.y = .4; t.position.y = .03; g.add(t); }
-  } else if (it.type === 'apfelkrapfen'){
-    g.add(new THREE.Mesh(new THREE.BoxGeometry(.16, .015, .1), M('#f4efe0')));
-    for (let i = 0; i < 3; i++){ const k = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), M(it.sugar ? '#e8c890' : '#c8822e')); k.scale.y = .6; k.position.set((i - 1) * .05, .025, 0); g.add(k); }
-  } else {
-    const cup = new THREE.Mesh(new THREE.CylinderGeometry(.04, .032, .1, 14), M('#c8202f')); cup.position.y = .05; g.add(cup);
-    const top = new THREE.Mesh(new THREE.CircleGeometry(.038, 14), M('#3a1a0a')); top.rotation.x = -Math.PI / 2; top.position.y = .098; g.add(top);
-  }
-  return g;
-}
 const complete = it => it && !it.batch && (it.type === 'churros' ? it.sugar && it.cone && it.v != null : it.type === 'poffertjes' ? it.v != null : it.type === 'apfelkrapfen' ? it.sugar : true);
 const matches = (it, o) => it && complete(it) && it.type === o.type && it.v === o.v;
 function qWord(q){ return q > BURNT ? 'spálené 🔥' : q < RAW ? 'syrové' : q >= PERF[0] && q <= PERF[1] ? 'perfektní ✨' : q > PERF[1] ? 'tmavší' : 'světlejší'; }
@@ -183,11 +151,10 @@ const FOCUS = {
 };
 const ease = k => k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
 const seg = (k, a, b) => Math.min(1, Math.max(0, (k - a) / (b - a)));
-const DIP_I = { cokolada: 0, bila: 1, nutella: 2, oreo: 3, karamel: 4 }, TOP_I = { nutella: 0, jahody: 1, cukr: 2 };
 
 export class Game {
   constructor(app){
-    this.app = app; this.scene = app.scene; this.stall = app.stall; this.settings = app.settings;
+    this._v1 = new THREE.Vector3(); this._v2 = new THREE.Vector3(); this._m1 = new THREE.Matrix4(); this.app = app; this.scene = app.scene; this.stall = app.stall; this.settings = app.settings;
     this.customers = []; this.held = null; this.slots = Array(7).fill(null); this.slotMeshes = Array(7).fill(null);
     this.k = { dough: 0, fryer: null, pan: null, krapfen: 12, jam: 0, busy: 0, stock: null, fryOn: false, temp: 20, panOn: false, heat: 0 };
     this.money = 0; this.rep = 50; this.running = false; this.dayT = 0; this.spawnT = 3; this.chatWith = null;
@@ -289,6 +256,7 @@ export class Game {
   }
   trash(){ if (!this.held) return; this.held = null; this.renderHeld(); Audio.play('bad'); this.app.toast('Vyhozeno 🗑', 'bad'); }
   renderHeld(){
+    if (this.k.busy <= 0){ this._pour?.end(); this._cone?.removeFromParent(); this._cone = null; }
     const it = this.held; if (it) $('heldIco').innerHTML = foodIco({ type: it.type, v: it.v }); if (it) $('heldTxt').innerHTML = heldDesc(it);
     $('held').classList.toggle('full', !!it);
     if (this.heldMesh){ this.heldMesh.parent?.remove(this.heldMesh); this.heldMesh = null; }
@@ -436,18 +404,18 @@ export class Game {
       const S = K.stock;
       if (h?.type === 'churros' && h.batch){ if (S) info = `V cukru ještě leží <b>${S.n}</b> porce – nejdřív je rozdej.`; add(`✨ Vysypat do cukru a obalit (${h.batch} porce)`, () => { Audio.play('shake'); this.rolling = true; this.doBusy(2.2, () => { this.rolling = false; K.stock = { n: h.batch, q: h.q, size: h.size }; this.held = null; this.renderHeld(); }, 'Válím churros v cukru se skořicí…', k => this.animRoll(k)); }, !!S); }
       else if (h?.type === 'churros' && !h.sugar) add('✨ Obalit v cukru se skořicí', () => { Audio.play('shake'); this.rolling = true; this.doBusy(1.3, () => { this.rolling = false; h.sugar = true; this.renderHeld(); }, 'Válím churros v cukru…', k => this.animRoll(k)); });
-      else if (h?.type === 'apfelkrapfen' && !h.sugar) add('✨ Posypat skořicovým cukrem', () => { Audio.play('shake'); this.doBusy(1.1, () => { h.sugar = true; h.v = 'skorice'; this.renderHeld(); }, 'Sypu cukr…', k => this.animShaker(k)); });
+      else if (h?.type === 'apfelkrapfen' && !h.sugar) add('✨ Posypat skořicovým cukrem', () => startPour(this, 'sugar', h, null, 'Sypu skořicový cukr…', () => { h.sugar = true; h.v = 'skorice'; this.renderHeld(); }));
       else if (S && !h){ info = `V cukru: <b>${S.n}×</b> porce churros (${qWord(S.q)})`; add(`🥢 Vzít porci z cukru (zbývá ${S.n})`, () => this.doBusy(.6, () => { this.held = { type: 'churros', sugar: true, cone: false, v: null, q: S.q, size: S.size }; if (--S.n <= 0) K.stock = null; this.renderHeld(); Audio.play('click'); }, 'Beru porci kleštěmi…')); }
       else if (S) info = `V cukru: <b>${S.n}×</b> porce · <i>nejdřív odlož, co držíš</i>`;
       else info = 'Sem patří čerstvé churros z fritézy nebo Apfelkrapfen.';
     } else if (k === 'cone'){
       if (h?.type === 'churros' && !h.sugar) info = 'Nejdřív obal churros v cukru 🧂 (vlevo).';
-      else if (h?.type === 'churros' && !h.cone) add('🍦 Dát do kornoutku', () => this.doBusy(.9, () => { h.cone = true; Audio.play('click'); this.renderHeld(); }, 'Beru kornoutek ze stojanu…', k => this.animCone(k)));
+      else if (h?.type === 'churros' && !h.cone) add('🍦 Dát do kornoutku', () => this.doBusy(1.7, () => { h.cone = true; Audio.play('click'); this.renderHeld(); }, 'Skládám churros do kornoutku…', k => this.animCone(k, h)));
       else if (h?.type === 'churros' && h.v == null){
         info = 'Vyber dip:';
         const vs = [...MENU.churros.variants]; const want = need?.type === 'churros' ? need.v : null;
         if (want != null && vs.includes(want)){ vs.splice(vs.indexOf(want), 1); vs.unshift(want); }
-        for (const v of vs) add((v === want ? '⭐ ' : '') + DIP[v], () => this.doBusy(.9, () => { h.v = v; Audio.play('pour'); this.renderHeld(); }, 'Nabírám dip…', k => this.animSpoon('cone', DIP_I[v], k)));
+        for (const v of vs) add((v === want ? '⭐ ' : '') + DIP[v], () => startPour(this, 'cone', h, v, v === 'none' ? 'Bez dipu…' : 'Polévám churros…', () => { h.v = v; this.renderHeld(); }));
       } else info = 'Sem přijde churros obalené v cukru.';
     } else if (k === 'pan'){
       const p = K.pan;
@@ -464,7 +432,7 @@ export class Game {
         const vs = [...MENU.poffertjes.variants]; const want = need?.type === 'poffertjes' ? need.v : null;
         if (want && vs.includes(want)){ vs.splice(vs.indexOf(want), 1); vs.unshift(want); }
         info = 'Vyber polevu:';
-        for (const v of vs) add((v === want ? '⭐ ' : '') + TOP[v], () => this.doBusy(.9, () => { h.v = v; Audio.play('shake'); this.renderHeld(); }, 'Zdobím…', k => this.animSpoon('topping', TOP_I[v], k)));
+        for (const v of vs) add((v === want ? '⭐ ' : '') + TOP[v], () => startPour(this, 'topping', h, v, v === 'cukr' ? 'Sypu cukr…' : 'Polévám lívanečky…', () => { h.v = v; this.renderHeld(); }));
       } else info = 'Sem patří lívanečky z pánve.';
     } else if (k === 'krapfen'){
       info = `Ve vitríně: <b>${K.krapfen}</b> ks` + (this.restocking > 0 ? ' · táta peče další…' : '');
@@ -547,17 +515,23 @@ export class Game {
   }
   // --- small machine animations driven by doBusy progress
   animFill(k){ const r = this.stall.stations.press.obj.userData.anim.rack; r.position.y = (r.userData.y0 ??= r.position.y) + Math.sin(Math.PI * k) * .12; if (k > .45 && k < .5) Audio.play('pour'); }
-  animRoll(k){ const A = this.stall.stations.sugar.obj.userData.anim, r = A.roller, on = k < .97; r.visible = on; A.dust.visible = on; r.children.forEach(c => { c.visible = true; });
-    r.position.set(Math.sin(k * Math.PI * 3) * .1, .1 + Math.sin(k * Math.PI) * .02, Math.cos(k * Math.PI * 3) * .03); r.rotation.x = -Math.sin(k * Math.PI * 3) * 3; r.rotation.y = .1;
-    const m = new THREE.Matrix4(); for (let i = 0; i < 30; i++){ const ph = (k * 4 + i / 30) % 1; m.makeTranslation(r.position.x + Math.sin(i * 7.1) * .12, .09 + ph * .06 * Math.abs(Math.sin(i)), r.position.z + Math.cos(i * 3.3) * .06); A.dust.setMatrixAt(i, m); } A.dust.instanceMatrix.needsUpdate = true; }
-  animShaker(k){ const s = this.stall.stations.sugar.obj.userData.anim.shaker, a = ease(seg(k, 0, .25)), b = ease(seg(k, .8, 1)), w = a * (1 - b);
-    s.position.set(-.17 + w * .19, .07 + w * (.2 + Math.abs(Math.sin(k * 40)) * .025), .11 - w * .11); s.rotation.z = w * 2.4; }
-  animCone(k){ const c = this.stall.stations.cone.obj.userData.anim.cones.children[4]; if (!c) return; const u = Math.sin(Math.PI * k); c.position.set(-.09, .03 + u * .16, u * .12); c.rotation.x = .08 - u * .4; c.visible = k < .95; if (k >= 1){ c.visible = true; c.position.set(-.09, .03, 0); c.rotation.x = .08; } }
-  animSpoon(st, i, k){ const sp = this.stall.stations[st].obj.userData.anim.spoons.children[i]; if (!sp) return; const base = st === 'cone' ? .35 : .4, u = Math.sin(Math.PI * k);
-    sp.rotation.z = base - u * .35; sp.position.y = (st === 'cone' ? .1 : .14) - Math.sin(Math.PI * Math.min(1, k * 2)) * .05 + u * .05; }
+  // the sticks roll in the cinnamon sugar, sugar jumps up around them
+  animRoll(k){ const O = this.stall.stations.sugar.obj, A = O.userData.anim, r = A.roller, on = k < .985, u = Math.sin(k * Math.PI * 5) * (1 - k * .55), drop = 1 - ease(seg(k, 0, .14)); r.visible = on; if (on && k < .02) Audio.play('click');
+    const n = (this.held?.batch || this.k.stock?.n || 1) * 3; r.position.set(0, .083 + drop * .16, 0); r.rotation.set(0, 0, 0);
+    r.children.forEach((c, i) => { c.visible = i < n; c.position.z = (i - (n - 1) / 2) * .0252 + u * .018; c.rotation.x = -u * 2.4 + i; c.position.y = Math.abs(Math.sin(k * 26 + i * 1.7)) * .003 * (1 - k); });
+    const q = ease(seg(k, .12, .3)) * (1 - seg(k, .85, .95)); O.userData.sprinkle.mesh.material.color.set('#f0cfa0'); q > .01 ? O.userData.sprinkle.set(this._v1.set(0, .13, u * .02), .082, .13, k * 3, q, .9, 2.2) : O.userData.sprinkle.hide(); }
+  // a cone comes off the stack into the holder ring and the sticks slide into it
+  animCone(k, it){ const O = this.stall.stations.cone.obj, C = O.userData.anim.cones.children, c = C[C.length - 1]; if (!c) return; c.userData.r0 ??= { p: c.position.clone(), y: c.rotation.y };
+    const a = ease(seg(k, 0, .32)), put = ease(seg(k, .36, .7)), back = ease(seg(k, .84, 1)), hand = this._v1.set(.1, .06, .5);
+    if (k < .02 && !this._cone){ const m = itemMesh({ ...it, cone: true, v: null }); this._cone = m; O.add(m); if (this.heldMesh) this.heldMesh.visible = false; }
+    const m = this._cone; if (!m) return; const full = k >= .32; c.visible = !full; m.visible = k > .3; m.children[0].visible = full;
+    c.position.lerpVectors(c.userData.r0.p, CONE_SPOT, a); c.position.y += Math.sin(a * Math.PI) * .13; c.rotation.y = c.userData.r0.y * (1 - a);
+    m.position.copy(CONE_SPOT).lerp(hand, back); m.position.y += Math.sin(back * Math.PI) * .04; m.children[1].position.set(.03 * (1 - put), .2 * (1 - put), .16 * (1 - put) ** 2); m.children[1].rotation.x = (1 - put) * .5;
+    if (put >= 1 && !m.userData.snd){ m.userData.snd = 1; Audio.play('click'); }
+    if (k >= 1){ m.removeFromParent(); this._cone = null; c.visible = true; c.position.copy(c.userData.r0.p); c.rotation.y = c.userData.r0.y; if (this.heldMesh) this.heldMesh.visible = true; } }
   animFork(k, flip){ const A = this.stall.stations.pan.obj.userData.anim, f = A.fork, a = ease(seg(k, 0, .12)), b = ease(seg(k, .88, 1)), w = a * (1 - b), sw = seg(k, .12, .88);
     const n = PAN_HOLES.length, fi = Math.min(n - 1, Math.floor(sw * n)), [x, z] = PAN_HOLES[fi], hop = (sw * n) % 1;
-    f.position.set(.05 + (x - .05) * w, .006 + w * (.19 + Math.sin(hop * Math.PI) * .03), .3 + (z - .3) * w); f.rotation.set(0, .15 * (1 - w) + w * .9, w * (.5 + Math.sin(hop * Math.PI) * .4));
+    f.position.set(.05 + (x - .05) * w, .006 + w * (.19 + Math.sin(hop * Math.PI) * .03), .28 + (z - .28) * w); f.rotation.set(0, .15 * (1 - w) + w * .9, w * (.5 + Math.sin(hop * Math.PI) * .4));
     // each ball pops up and rolls over as the fork passes it
     const B = A.balls, m = this._fm ??= new THREE.Matrix4(), q = this._fq ??= new THREE.Quaternion(), e = this._fe ??= new THREE.Euler(), v = this._fv ??= new THREE.Vector3(), sc = this._fs ??= new THREE.Vector3(1, .6, 1);
     for (let i = 0; i < B.count; i++){ const [hx, hz] = PAN_HOLES[i]; let lift = 0, rot = 0;
@@ -1164,7 +1138,7 @@ export class Game {
     }
     if (this.hold){
       const h = this.hold, rate = h.kind === 'pan' ? .55 : .5; h.q += dt * rate;
-      if (h.kind === 'pan'){ const pa2 = st.pan.obj.userData.anim; pa2.balls.visible = true; pa2.balls.count = Math.max(1, Math.ceil(PAN_HOLES.length * Math.min(1, h.q / .9))); }
+      if (h.kind === 'pan'){ const pa2 = st.pan.obj.userData.anim; pa2.balls.visible = true; pa2.balls.count = Math.max(1, Math.min(PAN_HOLES.length, Math.ceil(PAN_HOLES.length * Math.min(1, h.q / .9) + .4))); }
       if (h.q >= 1.25) this.releaseHold();
     }
     this.stall.updateDoor?.(dt);
@@ -1177,9 +1151,9 @@ export class Game {
     // fryer
     const fa = st.fryer.obj.userData.anim;
     if (K.fryer){ K.fryer.t += dt; const q = K.fryer.t / FRY_TIME; fa.spiral.visible = true; fa.bub.visible = true;
-      const c = new THREE.Color('#f4dca0'); if (q < 1) c.lerp(new THREE.Color('#d8902e'), q); else c.set('#d8902e').lerp(new THREE.Color('#2a1404'), Math.min(1, (q - 1) / .5)); fa.dough.color.copy(c);
-      if ((this._bubT = (this._bubT || 0) + dt) > .08){ this._bubT = 0; const m = new THREE.Matrix4(); for (let i = 0; i < 40; i++){ const a = i * 2.4 + this.time * 3, r = (i % 10) * .022; m.makeTranslation(Math.cos(a) * r, .265 + Math.abs(Math.sin(this.time * 9 + i)) * .006, Math.sin(a) * r * .7); fa.bub.setMatrixAt(i, m); } fa.bub.instanceMatrix.needsUpdate = true; }
-      fa.spiral.rotation.y += dt * .3;
+      fa.dough.color.copy(fryCol(q));
+      { const m = this._m1, n = fa.bub.count; for (let i = 0; i < n; i++){ const p = i * .618 % 1, f = (this.time * (1.1 + p * .9) + p * 7) % 1, cyc = Math.floor(this.time * (1.1 + p * .9) + p * 7), s_ = Math.sin(f * Math.PI) ** .6 * (.45 + p * .9), a = i * 2.399 + cyc * 1.7, r = (.25 + .75 * ((i * 37 % 91) / 91)); m.makeScale(s_, s_ * .8, s_).setPosition(Math.cos(a) * r * .14, .2405, .02 + Math.sin(a) * r * .115); fa.bub.setMatrixAt(i, m); } fa.bub.instanceMatrix.needsUpdate = true; }
+      fa.spiral.children.forEach((s_, i) => { s_.position.y = Math.sin(this.time * 3.1 + i * 1.9) * .0022; s_.rotation.x += dt * (.25 + (i % 3) * .12); });
       if (q > BURNT && !K.fryer.smoked){ K.fryer.smoked = true; this.app.toast('Churros se pálí! 🔥', 'bad'); }
     } else { fa.spiral.visible = false; fa.bub.visible = false; }
     { // fryer power, oil temperature, display, lamp, basket
@@ -1189,12 +1163,12 @@ export class Game {
       fa.knob.rotation.z += ((K.fryOn ? -2.2 : 0) - fa.knob.rotation.z) * Math.min(1, dt * 6);
       fa.lampM.color.set(!K.fryOn ? '#2a0a08' : K.temp >= 175 ? '#3aff6a' : (Math.sin(this.time * 8) > 0 ? '#ff8a1a' : '#5a2a08'));
       const B = fa.basket, by = B.userData.y0 ??= B.position.y, down = K.fryer && !this.lifting;   // a sprung basket: dips in, comes up, and shakes the oil off
-      this.bkv = ((this.bkv || 0) + ((down ? by - .08 : this.lifting ? by + .07 : by) - B.position.y) * 140 * dt) * Math.exp(-dt * 13); B.position.y += this.bkv * dt;
+      this.bkv = ((this.bkv || 0) + ((down ? by - .097 : this.lifting ? by + .07 : by) - B.position.y) * 140 * dt) * Math.exp(-dt * 13); B.position.y += this.bkv * dt;
       const lk = this.lifting ? seg(1 - K.busy / this.busyMax, .35, .95) : 0; B.rotation.z = Math.sin(lk * 26) * Math.sin(lk * Math.PI) * .07;
       const op = B.getWorldPosition(this._op ??= new THREE.Vector3()); if (this.lifting && Math.random() < dt * 26) FX.crumbs(op.x, op.y - .02, op.z, 1, [.95, .62, .14]);
       if (K.fryer){ const q = K.fryer.t / FRY_TIME; if (q > BURNT) FX.smoke(dt, op.x, op.y + .06, op.z, { r: .1 }); else FX.steam(dt, op.x, op.y + .05, op.z, { n: 9, r: .11 }); }
       else if (K.fryOn && K.temp > 150) FX.steam(dt, op.x, op.y + .04, op.z, { n: 1.6, r: .1, a: .07 });
-      fa.oil.material.emissiveIntensity = .45 + (K.temp - 20) / 160 * .25;
+      fa.oil.material.emissiveIntensity = .3 + (K.temp - 20) / 160 * .25;
     }
     const pa = st.pan.obj.userData.anim;
     if (K.pan){ K.pan.t += dt; pa.balls.visible = true; const max = K.pan.side === 'A' ? PAN_A : PAN_B; const q = K.pan.t / max;
@@ -1203,25 +1177,34 @@ export class Game {
     } else if (!this.hold) pa.balls.visible = false;
     pa.boatBalls.count = (K.pstock?.n || 0) * 12;
     pa.steam.visible = false; if (K.pan){ const pp = st.pan.obj.getWorldPosition(this._pp ??= new THREE.Vector3()), q = K.pan.t / (K.pan.side === 'A' ? PAN_A : PAN_B); if (q > BURNT) FX.smoke(dt, pp.x, pp.y + .2, pp.z, { r: .14 }); else FX.steam(dt, pp.x, pp.y + .19, pp.z, { n: 7, r: .14 }); }
-    if (this.hold?.kind === 'kakao') { const kp = st.kakao.obj.getWorldPosition(this._kp ??= new THREE.Vector3()); FX.steam(dt, kp.x, kp.y + .12, kp.z + .2, { n: 8, r: .02, s1: .16 }); }
+    if (this.hold?.kind === 'kakao') { const kp = st.kakao.obj.getWorldPosition(this._kp ??= new THREE.Vector3()); FX.steam(dt, kp.x, kp.y + .11, kp.z + .15, { n: 8, r: .02, s1: .16 }); }
     this.slots.forEach((it, i) => { if (!it || (it.type !== 'kakao' && it.type !== 'churros')) return; it.born ??= this.time; if (it.type === 'kakao' || this.time - it.born < 14){ const sp = this.stall.slotPos[i], g = this.stall.group.position; FX.steam(dt, g.x + sp[0], g.y + sp[1] + (it.type === 'kakao' ? .11 : .2), g.z + sp[2], { n: 2.4, r: .015, s0: .025, s1: .13, a: .11 }); } });
     { // gas flames, plate heat, batter bottle, pour stream
       K.heat = K.panOn ? Math.min(1, K.heat + dt * .4) : Math.max(0, K.heat - dt * .08);
       pa.flames.visible = K.panOn; if (K.panOn){ pa.flames.scale.y = .8 + Math.sin(this.time * 31) * .15 + Math.sin(this.time * 17) * .1; }
       if (!K.panOn && !this.busyAnim) for (const kn of pa.knobs.children) kn.rotation.z *= .85;
-      const pouring = this.hold?.kind === 'pan', bt = pa.bottle;
-      if (pouring){ const i = Math.min(PAN_HOLES.length - 1, Math.max(0, pa.balls.count - 1)), [hx, hz] = PAN_HOLES[i];
-        bt.position.x += (hx + .112 - bt.position.x) * Math.min(1, dt * 14); bt.position.y += (.35 - bt.position.y) * Math.min(1, dt * 10); bt.position.z += (hz - bt.position.z) * Math.min(1, dt * 14); bt.rotation.z += (2 - bt.rotation.z) * Math.min(1, dt * 10);
-        pa.pstream.visible = bt.rotation.z > 1.75; pa.pstream.position.set(hx, .19, hz); pa.pstream.scale.y = .045 + Math.sin(this.time * 40) * .004; }
-      else { bt.position.x += (.36 - bt.position.x) * Math.min(1, dt * 8); bt.position.y += (0 - bt.position.y) * Math.min(1, dt * 8); bt.position.z += (.12 - bt.position.z) * Math.min(1, dt * 8); bt.rotation.z += (0 - bt.rotation.z) * Math.min(1, dt * 8); pa.pstream.visible = false; }
+      const pouring = this.hold?.kind === 'pan', bt = pa.bottle, jt = bt.userData, S_ = st.pan.obj.userData.stream; jt.w ??= 0; jt.lt = (jt.lt || 0) + dt;
+      jt.w += ((pouring ? 1 : 0) - jt.w) * Math.min(1, dt * (pouring ? 9 : 6)); if (!pouring && jt.w < .002) jt.w = 0;
+      if (pouring || jt.w > 0){   // the jug travels over the holes, the batter follows as one ribbon, each hole swells up
+        const f = pouring ? Math.min(1, this.hold.q / .9) * PAN_HOLES.length - .5 : (jt.f ?? 0), i = Math.max(0, Math.min(PAN_HOLES.length - 1, Math.floor(f))), j = Math.min(PAN_HOLES.length - 1, i + 1), u = ease(seg(f - i, .55, 1)); jt.f = f;
+        const H = PAN_HOLES[i], J = PAN_HOLES[j], x = H[0] + (J[0] - H[0]) * u, z = H[1] + (J[1] - H[1]) * u, tilt = 1.28 * jt.w, c = Math.cos(tilt), n = Math.sin(tilt), hy = .262, sx = jt.spout?.x ?? -.066, sy = jt.spout?.y ?? .154;
+        this._v1.set(x + .012 - (sx * c - sy * n), hy - (sx * n + sy * c), z); bt.position.set(.36, 0, .13).lerp(this._v1, jt.w); bt.position.y += Math.sin(jt.w * Math.PI) * .03; bt.rotation.z = tilt;
+        this._v1.set(sx, sy, 0).applyEuler(bt.rotation).add(bt.position); jt.h = pouring && jt.w > .75 ? Math.min(1, (jt.h || 0) + dt * 6) : 0; if (jt.h > 0) S_.set(this._v1, this._v2.set(x, .172, z), this.time, jt.h, 0, 1); else S_.hide();
+        if (pouring){ const N = PAN_HOLES.length; for (let q_ = 0; q_ < N; q_++){ const g_ = ease(seg(f - q_, -.35, .9)); this._m1.makeScale(.3 + .7 * g_, .6 * g_ + .001, .3 + .7 * g_).setPosition(PAN_HOLES[q_][0], .1585 + .0085 * g_, PAN_HOLES[q_][1]); pa.balls.setMatrixAt(q_, this._m1); } pa.balls.instanceMatrix.needsUpdate = true; pa.balls.material.color.set('#f6e2b0'); }
+      } else { bt.position.set(.36, 0, .13); bt.rotation.z = 0; S_.hide(); }
     }
-    if (!this.rolling){ const sa = st.sugar.obj.userData.anim, n = K.stock?.n || 0; sa.roller.visible = n > 0; sa.dust.visible = false; if (n){ sa.roller.position.set(0, .095, 0); sa.roller.rotation.set(0, .1, 0); sa.roller.children.forEach((c, i) => { c.visible = i < n; }); } }
+    if (!this.rolling){ const sa = st.sugar.obj.userData.anim, n = K.stock?.n || 0; sa.roller.visible = n > 0; if (!this._pour) sa.dust.visible = false; if (n){ sa.roller.position.set(0, .083, 0); sa.roller.rotation.set(0, 0, 0); sa.roller.children.forEach((c, i) => { c.visible = i < n * 3; c.position.y = 0; c.position.z = -.1 + i * .0252; }); } }
     { // hot chocolate: lever, filling cup, stream
       const ca = st.kakao.obj.userData.anim, pour = this.hold?.kind === 'kakao';
       ca.lever.rotation.x += ((pour ? .75 : 0) - ca.lever.rotation.x) * Math.min(1, dt * 12);
       if (ca.paddle) ca.paddle.rotation.y += dt * (pour ? 4 : 1.2);
-      ca.cup.visible = pour; ca.stream.visible = pour && ca.lever.rotation.x > .4;
-      if (pour){ const q = Math.min(1.1, this.hold.q), ly = .01 + q * .072; ca.liq.position.y = ly; ca.liq.scale.setScalar(.9 + q * .12); const top = .1, bot = .04 + ly; ca.stream.position.set(0, (top + bot) / 2, .205); ca.stream.scale.y = Math.max(.001, top - bot); }
+      ca.cup.visible = pour; const S_ = st.kakao.obj.userData.stream;
+      ca.t = pour ? (ca.t || 0) + dt : 0;
+      if (pour){ const q = Math.min(1.08, this.hold.q), ly = .01 + q * .069; ca.cup.position.y = .0196; ca.liq.position.y = ly; ca.liq.scale.setScalar(.88 + q * .115);
+        S_.set(this._v1.set(0, .152, .152), this._v2.set(0, .0196 + ly, .152), this.time, seg(ca.t, .12, .3), 0, 1.05);
+        // rings run out from where the stream lands
+        const P_ = ca.liq.geometry.attributes.position, amp = .0011 * seg(ca.t, .25, .5); for (let i = 0; i < P_.count; i++){ const r_ = Math.hypot(P_.getX(i), P_.getY(i)); P_.setZ(i, Math.sin(r_ * 620 - this.time * 26) * amp * (1 - r_ / .036) + (r_ < .009 ? .0012 * amp / .0011 : 0)); } P_.needsUpdate = true; if ((ca.nv = (ca.nv || 0) + 1) % 2) ca.liq.geometry.computeVertexNormals(); }
+      else S_.hide();
     }
     { // v10.12: ambient life – hanging tools swing when you brush past them, lantern candles flicker
       const P = this.player.pos, hs = this.stall.hangs || [];

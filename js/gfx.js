@@ -6,6 +6,14 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
+// v10.50.4: muted film look (like the Hitman games) built into the tone mapping itself, so every preset – phones too – gets it for free:
+// calmer colours, a soft S-curve, slightly cool shadows and warm lights
+{ const C = THREE.ShaderChunk, a = C.tonemapping_pars_fragment.indexOf('vec3 ACESFilmicToneMapping'), b = C.tonemapping_pars_fragment.indexOf('return saturate( color );', a);
+  if (a >= 0 && b > a) C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.slice(0, b) + `color = saturate( color ); float lm = dot( color, vec3( .2126, .7152, .0722 ) );
+	color = mix( vec3( lm ), color, .8 ); color = pow( color, vec3( .84 ) ); color = mix( color, color * color * ( 3. - 2. * color ), .08 );
+	color += vec3( -.006, .001, .012 ) * ( 1. - smoothstep( 0., .35, lm ) ) + vec3( .014, .004, -.016 ) * smoothstep( .4, .9, lm );
+	` + C.tonemapping_pars_fragment.slice(b); }
+
 // Every preset is a full set of values. "Pokročilé" in the settings can override single ones.
 //  shadows: off | low | high | ultra | extreme   aa: off | msaa | smaa   lampShadows: stall lamp casts point-light shadows
 export const PRESETS = {
@@ -31,7 +39,7 @@ const SHADOW = { low: 1024, high: 2048, ultra: 4096, extreme: 8192 };
 
 // warm "cinematic" look: gentle vignette, film grain and a touch of warmth in the highlights (applied after tone mapping)
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: .32 }, uGrain: { value: .035 }, uWarm: { value: .05 } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: .36 }, uGrain: { value: .035 }, uWarm: { value: .035 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVig, uGrain, uWarm; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -40,7 +48,7 @@ const GradeShader = {
       float l = dot(c.rgb, vec3(.299, .587, .114));
       c.rgb += uWarm * vec3(.6, .25, -.35) * smoothstep(.45, 1., l);          // warm highlights
       c.rgb += uWarm * vec3(-.15, 0., .25) * (1. - smoothstep(0., .35, l));   // cool shadows
-      c.rgb = mix(vec3(l), c.rgb, 1.06);                                       // a bit more saturation
+      c.rgb = mix(vec3(l), c.rgb, .97);
       vec2 d = vUv - .5; c.rgb *= 1. - uVig * smoothstep(.25, .85, dot(d, d) * 2.2);
       c.rgb += (h(vUv * 917. + fract(uTime) * 61.) - .5) * uGrain;
       gl_FragColor = c;
@@ -54,7 +62,7 @@ export function createGfx({ renderer, scene, camera, fpScene, fpCamera, bloomRes
   const composer = new EffectComposer(renderer, rt);
   const renderPass = new RenderPass(scene, camera);
   const fpPass = new RenderPass(fpScene, fpCamera); fpPass.clear = false; fpPass.clearDepth = true;
-  const bloom = new UnrealBloomPass(bloomRes || new THREE.Vector2(innerWidth / 2, innerHeight / 2), .5, .45, .9);
+  const bloom = new UnrealBloomPass(bloomRes || new THREE.Vector2(innerWidth / 2, innerHeight / 2), .4, .5, 1.05);
   const output = new OutputPass();
   const grade = new ShaderPass(GradeShader);
   let gtao = null, ssr = null, smaa = null, loading = null;
