@@ -12,6 +12,7 @@ import { SPECIALS } from './story.js';
 import { DadTalk } from './dad.js';
 import * as T from './textures.js';
 import { GOODS } from './world2.js';
+import { noEmo, touchText } from './text.js';
 import { RARES, RARE_CHANCE, pickRare, rareLook, RARITY } from './rares.js';
 import { insideStall } from './player.js';
 import { Term3D } from './term3d.js';
@@ -213,7 +214,7 @@ export class Game {
     for (const c of [...this.customers]) this.dropCustomer(c); this.customers = [];
     this.held = null; this.slots = Array(7).fill(null); this.syncSlotMeshes();
     this.k = { dough: 0, fryer: null, pan: null, krapfen: 12, jam: 0, busy: 0, stock: null, fryOn: false, temp: 20, panOn: false, heat: 0 };
-    this.restocking = 0; this.hold = null; this.rolling = false; this.endCrank(); this.target = null; this._sig = ''; this._objSig = '';
+    this.restocking = 0; this.hold = null; this.rolling = false; this.endCrank(); this.target = null; this._sig = ''; this._objSig = ''; this._shown = undefined; $('orders').textContent = '';
     this.player.reset(-1.2, -.1, Math.PI); this.player.locked = false; this.player.focus = null; this.tws = []; this.cutting = false; this.lifting = false;
     this.dadCarry(null); this.dadTill = null; this.dawid.ty = null; this.dawid.working = false; this.dawid.group.position.set(1.4, .18, .05); this.dawid.goal = this.dawid.home.clone();
     this.stall.door.open = false; this.stall.door.t = 0;
@@ -288,8 +289,8 @@ export class Game {
   }
   trash(){ if (!this.held) return; this.held = null; this.renderHeld(); Audio.play('bad'); this.app.toast('Vyhozeno 🗑', 'bad'); }
   renderHeld(){
-    const it = this.held; if (it) $('heldIco').innerHTML = foodIco({ type: it.type, v: it.v }); else $('heldIco').textContent = '🤲'; $('heldTxt').innerHTML = heldDesc(it);
-    $('heldTrash').style.display = it ? '' : 'none'; $('held').classList.toggle('full', !!it);
+    const it = this.held; if (it) $('heldIco').innerHTML = foodIco({ type: it.type, v: it.v }); if (it) $('heldTxt').innerHTML = heldDesc(it);
+    $('held').classList.toggle('full', !!it);
     if (this.heldMesh){ this.heldMesh.parent?.remove(this.heldMesh); this.heldMesh = null; }
     if (it && this.player) this.player.arm.pick = 1;   // comes up from below into the hand
     if (this.hotak){
@@ -573,12 +574,13 @@ export class Game {
     const head = t.kind === 'cust' ? '🧍 Zákazník' : t.kind === 'dawid' ? '👨 Táta' : t.kind === 'shop' ? '🛒 Stánek' : `${STATIONS[t.key].e} ${STATIONS[t.key].n}`;
     // v7.4: live numbers in the info line (temperature, seconds…) are patched in place, so the buttons are never rebuilt under the finger/mouse
     const sig = t.key + '|' + busy + '|' + !!info + '|' + o.map(x => x.label + x.dis).join(',') + '|' + !!meter;
-    if (sig === this._sig && info && this.infoEl && this._info !== info){ this._info = info; this.infoEl.innerHTML = info; }
+    if (sig === this._sig && info && this.infoEl && this._info !== info){ this._info = info; this.infoEl.innerHTML = this.app.isTouch ? touchText(noEmo(info)) : noEmo(info); }
     if (sig !== this._sig){
       this._info = info;
       this._sig = sig;
       const pri = o.findIndex(y => !y.dis), touch = this.app.isTouch;
-      P.innerHTML = `<div class="p-head">${head}</div>${info ? `<div class="p-info">${info}</div>` : ''}${meter ? '<div class="meter"><div class="zone"></div><div class="fill"></div><div class="needle"></div></div>' : ''}${busy ? '<div class="busy"><i></i></div>' : ''}<div class="p-opts">${o.map((x, i) => `<button data-i="${i}" ${x.dis ? 'disabled' : ''} class="${i === pri ? 'pri' : ''}${x.hold ? ' hold' : ''}">${touch ? '' : `<kbd>${i === pri ? 'E' : i + 1}</kbd>`}${x.label}</button>`).join('')}</div>`;
+      P.classList.toggle('mini', !o.length && !meter && !busy);
+      P.innerHTML = `<div class="p-head">${noEmo(head)}</div>${info ? `<div class="p-info">${touch ? touchText(noEmo(info)) : noEmo(info)}</div>` : ''}${meter ? '<div class="meter"><div class="zone"></div><div class="fill"></div><div class="needle"></div></div>' : ''}${busy ? '<div class="busy"><i></i></div>' : ''}<div class="p-opts">${o.map((x, i) => `<button data-i="${i}" ${x.dis ? 'disabled' : ''} class="${i === pri ? 'pri' : ''}${x.hold ? ' hold' : ''}">${touch ? '' : `<kbd>${i === pri ? 'E' : i + 1}</kbd>`}${noEmo(x.label)}</button>`).join('')}</div>`;
       P.classList.remove('hidden');
       this.meterEls = meter ? { zone: P.querySelector('.zone'), fill: P.querySelector('.fill'), needle: P.querySelector('.needle') } : null;
       this.busyEl = P.querySelector('.busy i'); this.infoEl = P.querySelector('.p-info');
@@ -653,13 +655,10 @@ export class Game {
     return R;
   }
   renderObjective(p){
-    const title = p.cust ? `${FLAGS[p.cust.lang]} ${p.cust.name}: ${p.need ? MENU[p.need.type].icon + ' ' + itemLabel(p.need) : ''}` : (p.type ? RECIPES[p.type].icon + ' ' + RECIPES[p.type].name : '🎄 Připrav se');
-    const steps = p.type && this.settings.hints ? RECIPES[p.type].steps : [];
-    const stage = p.stage === 99 ? steps.length - 1 : p.stage;
-    const sig = title + p.text + stage + steps.length;
-    if (sig === this._objSig) return; this._objSig = sig;
-    $('objTitle').textContent = title; $('hintTxt').textContent = p.text || '';
-    $('objSteps').innerHTML = steps.map((s, i) => `<li class="${i < stage ? 'done' : i === stage ? 'now' : ''}">${s}</li>`).join('');
+    const text = this.app.isTouch ? touchText(noEmo(p.text)) : noEmo(p.text), el = $('hintTxt'); if (text === this._objSig) return; this._objSig = text;
+    // numbers that only count (oil temperature, portions left) change in place; a new step slides in
+    const step = text.replace(/\d+/g, ''); el.textContent = text;
+    if (step !== this._objStep){ this._objStep = step; el.animate?.([{ transform: 'translateX(-10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 280, easing: 'cubic-bezier(.2,.8,.3,1)' }); }
   }
   targetPos(tg){
     if (!tg) return null;
@@ -1018,11 +1017,18 @@ export class Game {
   }
   updateHud(){
     const st = this.stats;
-    $('hMoney').textContent = (this.mode === 'story' ? this.dayMoney : this.money).toFixed(2).replace('.', ',');
+    this.rollMoney(this.mode === 'story' ? this.dayMoney : this.money);
     if (this.mode === 'story'){
-      $('hProg').innerHTML = this.goals.map(g => `<span style="display:block;${g.done ? 'opacity:.6;text-decoration:line-through' : ''}">${g.done ? '✅' : '⬜'} ${esc(this.goalText(g))}</span>`).join('');
-      $('hGoalBar').style.width = (this.goals.length ? this.goals.filter(g => g.done).length / this.goals.length * 100 : 100) + '%';
-    } else { $('hProg').innerHTML = '👥 Obslouženo <b>' + st.served + '</b>' + (this.app.save?.rev?.n ? ' <b style="white-space:nowrap">★ ' + avg(this.app.save.rev) + '</b>' : ''); $('hGoalBar').style.width = '100%'; }
+      $('hProg').className = 's-prog goals';
+      $('hProg').innerHTML = this.goals.map(g => `<span class="${g.done ? 'done' : ''}"><i>${g.done ? '<svg class="ic"><use href="#i-check"/></svg>' : ''}</i>${esc(noEmo(this.goalText(g)))}</span>`).join('');
+    } else { const a = this.app.save?.rev?.n; $('hProg').className = 's-prog'; $('hProg').textContent = (a ? `★ ${avg(this.app.save.rev)}` : ''); $('hDay').textContent = `Obslouženo ${st.served}`; }
+  }
+  // the amount counts up to its new value and what you just got pops up next to it
+  rollMoney(to){
+    const el = $('hMoney'), from = this._shown ?? to, f = v => v.toFixed(2).replace('.', ','); cancelAnimationFrame(this._roll); this._shown = to;
+    if (!this.running || Math.abs(to - from) < .005){ el.textContent = f(to); return; }
+    if (to > from){ const d = document.createElement('span'); d.className = 'gain'; d.textContent = `+${f(to - from)} €`; $('stats').querySelector('.gain')?.remove(); $('stats').appendChild(d); setTimeout(() => d.remove(), 1500); }
+    const t0 = performance.now(), step = t => { const k = Math.min(1, Math.max(0, (t - t0) / 650)), e = 1 - (1 - k) ** 3; el.textContent = f(from + (to - from) * e); if (k < 1) this._roll = requestAnimationFrame(step); }; this._roll = requestAnimationFrame(step);
   }
   goalText(g){
     const n = g.n > 1 ? ` (${Math.min(g.have, g.n)}/${g.n})` : '';
@@ -1045,23 +1051,30 @@ export class Game {
 
   // ---------- order tickets ----------
   renderOrders(){
-    const box = $('orders'); box.innerHTML = '';
+    // tickets are kept between renders: a new one drops in, a changed one is rewritten in place, a finished one flies off and the rest close the gap
+    const box = $('orders'), old = new Map([...box.children].filter(d => !d.classList.contains('bye')).map(d => [d.dataset.id, d])), pos = new Map([...old.values()].map(d => [d, [d.offsetLeft, d.offsetTop]]));
     for (const c of this.customers.filter(c => c.state === 'wait' || c.state === 'order' || c.state === 'topay')){
-      const d = document.createElement('div'); d.className = 'order' + (c.special || c.rare ? ' special' : ''); d.dataset.id = c.id;
-      d.innerHTML = `<div class="who"><span>${flagIco(c.lang)} ${esc(c.name)}</span><span>${c.duo ? '<svg class="ic"><use href="#i-users"/></svg>' : c.rare || c.special ? '<svg class="ic"><use href="#i-star"/></svg>' : ''}</span></div>` +
+      const id = String(c.id); let d = old.get(id); old.delete(id);
+      if (!d){ d = document.createElement('div'); d.className = 'order new' + (c.special || c.rare ? ' special' : ''); d.dataset.id = id; d.addEventListener('animationend', () => d.classList.remove('new'), { once: true }); box.appendChild(d); }
+      const html = `<div class="who"><span>${flagIco(c.lang)} ${esc(c.name)}</span><span>${c.duo ? '<svg class="ic"><use href="#i-users"/></svg>' : c.rare || c.special ? '<svg class="ic"><use href="#i-star"/></svg>' : ''}</span></div>` +
         c.order.map((o, i) => `<div class="item${c.got[i] ? ' got' : ''}">${foodIco(o)}<span>${itemLabel(o)}</span></div>`).join('') +
-        `<div class="pat"><i></i></div>` + (c.state === 'wait' ? '<div class="obtns"><button class="serve">Podat</button></div>' : c.state === 'topay' ? (c.dadPay ? '<div class="obtns"><button class="serve pay" disabled>Kasíruje táta…</button></div>' : `<div class="obtns"><button class="serve pay">${payIco(c.card ? (c.pay?.kind === 'phone' ? 'phone' : 'card') : 'cash')}Zaplatit</button></div>`) : '<div class="ordering">objednává…</div>');
+        (c.state === 'wait' ? '<div class="pat"><i></i></div><button class="serve">Podat</button>' : c.state === 'topay' ? (c.dadPay ? '<button class="serve pay" disabled>Kasíruje táta</button>' : `<button class="serve pay">${payIco(c.card ? (c.pay?.kind === 'phone' ? 'phone' : 'card') : 'cash')}Zaplatit</button>`) : '<div class="ordering">Objednává…</div>');
+      if (d._html === html) continue; d._html = html; d.innerHTML = html;
       d.querySelector('.serve')?.addEventListener('click', e => { e.stopPropagation(); c.state === 'topay' ? this.openPOS(c) : this.serve(c); });
-      box.appendChild(d);
     }
+    for (const d of old.values()){
+      const [x, y] = pos.get(d); Object.assign(d.style, { position: 'absolute', left: x + 'px', top: y + 'px', width: d.offsetWidth + 'px' });
+      void d.offsetWidth; d.classList.add('bye'); setTimeout(() => d.remove(), 340);
+    }
+    for (const [d, [x, y]] of pos){ if (old.has(d.dataset.id)) continue; const dx = x - d.offsetLeft, dy = y - d.offsetTop; if (dx || dy) d.animate?.([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.3,1)' }); }
     this.updateOrderBars();
   }
   updateOrderBars(){
     for (const d of $('orders').children){
       const c = this.customers.find(c => c.id === d.dataset.id); if (!c) continue;
-      const p = Math.max(0, c.patience / c.patienceMax), i = d.querySelector('.pat i');
-      i.style.width = (p * 100) + '%'; i.style.background = p < .3 ? '#e84a4a' : p < .6 ? '#f0b030' : '#3cc878';
-      d.classList.toggle('angry', p < .3); d.classList.toggle('ready', c.state === 'wait' && !!this.findServe(c));
+      const p = Math.max(0, c.patience / c.patienceMax), i = d.querySelector('.pat i'), angry = c.state === 'wait' && p < .3;
+      if (i) i.style.width = (p * 100) + '%'; if (i) i.style.background = p < .3 ? '#d8432f' : p < .6 ? '#e8930c' : '#2a9a5a';
+      d.classList.toggle('angry', angry); d.classList.toggle('ready', c.state === 'wait' && !!this.findServe(c));
     }
   }
 
@@ -1069,7 +1082,7 @@ export class Game {
   openChat(c){
     return;   // v10.3: chatting with customers removed (their lines still show as subtitles)
     if (!c || c.state === 'leaving' || c.state === 'walkin') return;
-    this.chatWith = c; c.chatted = true; this.app.uiOpen?.(); $('chat').classList.remove('hidden'); $('chatWho').textContent = `${FLAGS[c.lang]} ${c.name}`;
+    this.chatWith = c; c.chatted = true; this.app.uiOpen?.(); $('chat').classList.remove('hidden'); $('chatWho').innerHTML = `${flagIco(c.lang)} ${esc(c.name)}`;
     $('chatLog').innerHTML = ''; this.chatLog(`Objednávka: ${c.order.map(itemLabel).join(' + ')}`, null, false, true);
     c.char.setEmote('wave', 1.2);
     if (!this.app.isTouch) setTimeout(() => $('chatInput').focus(), 50);
@@ -1226,7 +1239,7 @@ export class Game {
     for (const c of this.customers) if (c.state !== 'leaving') for (const h of [c.char, c.mate]) if (h) this.player.dyn.push({ x: h.group.position.x, z: h.group.position.z, r: .28 });
     this.player.update(dt);
         this.targetT = (this.targetT || 0) - dt;
-    if (this.targetT < 0){ this.targetT = .1; const fk = this.player.focus?.key; const t = fk ? this.interactables().find(i => i.key === fk) : this.findTarget(); if ((t?.key) !== (this.target?.key) || t?.c !== this.target?.c){ this._sig = ''; if (this.hold) this.releaseHold(); if (this.crankOn && t?.key !== this.crankKey) this.endCrank(); } this.target = t; $('cross').classList.toggle('on', !!t); }
+    if (this.targetT < 0){ this.targetT = .1; const fk = this.player.focus?.key; const t = fk ? this.interactables().find(i => i.key === fk) : this.findTarget(); if ((t?.key) !== (this.target?.key) || t?.c !== this.target?.c){ this._sig = ''; if (this.hold) this.releaseHold(); if (this.crankOn && t?.key !== this.crankKey) this.endCrank(); } this.target = t; $('cross').classList.toggle('on', !!t); $('mUse').classList.toggle('off', !t); }
     this.renderPrompt();
     // day timer / spawning
     if (this.running){

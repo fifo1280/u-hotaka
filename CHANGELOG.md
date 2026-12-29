@@ -2,6 +2,14 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.50.2 – nové rozhraní
+- **Jeden vzhled pro celou hru:** tmavě zelené tabule, papírové lístky a pruhovaná markýza ze stánku. Menu, nastavení, nápověda, pauza, kasa i povídání s tátou k sobě konečně patří.
+- **Méně věcí na obrazovce:** ve hře vidíš peníze, jeden pokyn, co dělat teď, a lístky. Panel s věcí v ruce je vidět, jen když něco držíš, tlačítko Podat, jen když je jídlo hotové. Recepty jsou v nápovědě a pohled kamery v pauze (nebo klávesa V).
+- **Menu je kratší.** Den a noc najdeš v Nastavení → Grafika.
+- **Mobil na výšku:** pokyn je přes celou šířku a lístky leží vedle sebe, takže se nic nepřekrývá.
+- **Nové animace rozhraní:** okna se plynule otevírají i zavírají, nový lístek spadne shora a hotový odletí, peníze se načítají a vedle vyskočí, kolik jsi dostal. Blikání, pulzování a třesení je pryč.
+- Emoji v rozhraní nahradily vlastní ikonky a obrázky jídla.
+
 ## v10.50.1 – nové animace
 - **Chůze úplně znovu:** nohy došlapují přesně na zem a krok se řídí skutečnou rychlostí, takže nikdo neklouže. Lidé se plynule rozcházejí, zastavují a otáčejí na místě, přenášejí váhu a dýchají.
 - **Nová gesta:** mávání, tleskání, přemýšlení, zlobení, leknutí i jídlo mají nové pohyby a plynule na sebe navazují. Při mluvení lidé gestikulují.
