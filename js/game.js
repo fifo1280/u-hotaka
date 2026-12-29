@@ -6,6 +6,7 @@ import { MENU, NAMES, FLAGS, itemPrice, itemLabel, line, PLAYER, DAWID, pick, VA
 import { paperCone } from './stall.js';
 import { PAN_HOLES } from './equipment.js';
 import { Audio } from './audio.js';
+import { FX } from './fx.js';
 import { aiReply, aiOrderLine, aiReady } from './ai.js';
 import { SPECIALS } from './story.js';
 import { DadTalk } from './dad.js';
@@ -194,7 +195,6 @@ export class Game {
     // bouncing guide arrow
     const am = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd24a').multiplyScalar(1.6), toneMapped: false });
     this.arrow = new THREE.Group(); const cone = new THREE.Mesh(new THREE.ConeGeometry(.09, .2, 4), am); cone.rotation.x = Math.PI; this.arrow.add(cone);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(.16, .012, 6, 24), am); ring.rotation.x = Math.PI / 2; ring.position.y = -.45; this.arrow.add(ring);
     this.arrow.visible = false; this.scene.add(this.arrow);
     this.buildUI();
     this.dadTalk = new DadTalk(this);
@@ -215,7 +215,7 @@ export class Game {
     this.k = { dough: 0, fryer: null, pan: null, krapfen: 12, jam: 0, busy: 0, stock: null, fryOn: false, temp: 20, panOn: false, heat: 0 };
     this.restocking = 0; this.hold = null; this.rolling = false; this.endCrank(); this.target = null; this._sig = ''; this._objSig = '';
     this.player.reset(-1.2, -.1, Math.PI); this.player.locked = false; this.player.focus = null; this.tws = []; this.cutting = false; this.lifting = false;
-    this.dawid.group.position.set(1.4, .18, .05); this.dawid.goal = this.dawid.home.clone();
+    this.dadCarry(null); this.dadTill = null; this.dawid.ty = null; this.dawid.working = false; this.dawid.group.position.set(1.4, .18, .05); this.dawid.goal = this.dawid.home.clone();
     this.stall.door.open = false; this.stall.door.t = 0;
     this.renderHeld(); this.renderOrders(); this.closeChat(); this.updateKrapfen();
     $('hDay').textContent = mode === 'story' ? dayCfg.title.split('·')[0].trim() : 'Volná hra';
@@ -229,7 +229,7 @@ export class Game {
   }
   dropMate(c){ if (!c.mate) return; this.scene.remove(c.mate.group); c.mate.dispose(); c.mate = null; c.char.link = 0; }
   releasePed(c){
-    const ped = c.ped; if (!ped) return; ped.claimed = false; ped.t = null; ped.pause = 0; ped.clear = 45; c.char.lookTarget = null; c.char.working = false;
+    const ped = c.ped; if (!ped) return; ped.claimed = false; ped.t = null; ped.pause = 0; ped.clear = 45; c.char.bored = false; c.char.ty = null; c.char.lookTarget = null; c.char.working = false;
   }
 
   // ---------- UI ----------
@@ -291,6 +291,7 @@ export class Game {
     const it = this.held; if (it) $('heldIco').innerHTML = foodIco({ type: it.type, v: it.v }); else $('heldIco').textContent = '🤲'; $('heldTxt').innerHTML = heldDesc(it);
     $('heldTrash').style.display = it ? '' : 'none'; $('held').classList.toggle('full', !!it);
     if (this.heldMesh){ this.heldMesh.parent?.remove(this.heldMesh); this.heldMesh = null; }
+    if (it && this.player) this.player.arm.pick = 1;   // comes up from below into the hand
     if (this.hotak){
       this.hotak.holding = !!it; this.player.holding = !!it;
       if (it){
@@ -308,6 +309,32 @@ export class Game {
       if (it){ const m = itemMesh(it); m.position.set(...this.stall.slotPos[i]); this.stall.group.add(m); this.slotMeshes[i] = m; }
     });
     this._sig = '';
+  }
+
+  // ---------- v10.50.1: food travels between hands and the counter instead of jumping ----------
+  eyePoint(){ const P = this.player, d = P.lookDir(); return P.mode === 'fp' ? P.eye().addScaledVector(d, .42).add(new THREE.Vector3(Math.cos(P.camYaw) * .16, -.24, -Math.sin(P.camYaw) * .16)) : this.hotak.hand.getWorldPosition(new THREE.Vector3()); }
+  // the dish on the counter slides in from a world point and settles
+  landOn(i, from){
+    const m = this.slotMeshes[i]; if (!m) return; const to = m.position.clone(), a = this.stall.group.worldToLocal(from.clone()), kako = this.slots[i]?.type === 'kakao', wp = from.clone();
+    this.tween(.42, k => { if (this.slotMeshes[i] !== m) return; const e = ease(seg(k, 0, .72)), q = seg(k, .72, 1), s = 1 + Math.sin(q * Math.PI) * .06; m.position.lerpVectors(a, to, e); m.position.y += Math.sin(e * Math.PI) * .1; m.scale.set(s, 2 - s, s); m.rotation.y = (1 - e) * .8; },
+      () => { if (this.slotMeshes[i] === m){ m.position.copy(to); m.scale.setScalar(1); m.rotation.y = 0; } });
+  }
+  // somebody takes a dish from a world point: the arm reaches out first, then the dish follows the hand
+  takeInto(ch, m, from){
+    const to = m.position.clone(), s1 = m.scale.x, L = new THREE.Vector3(); ch.reachTo(from, 'take', .85);
+    this.tween(.62, k => { if (m.parent !== ch.hand) return; const e = ease(seg(k, .5, 1)); ch.hand.updateWorldMatrix(true, false); ch.hand.worldToLocal(L.copy(from)); m.position.lerpVectors(L, to, e); m.scale.setScalar(1 + (s1 - 1) * e); }, () => { m.position.copy(to); m.scale.setScalar(s1); });
+  }
+  // dad carries the finished dish to the counter in his hand
+  dadCarry(o){
+    const d = this.dawid; if (this.dadDish){ this.dadDish.parent?.remove(this.dadDish); this.dadDish = null; } d.holding = !!o;
+    if (o){ const m = this.dadDish = itemMesh({ type: o.type, v: o.v, sugar: true, cone: true, q: 1 }); m.scale.setScalar(1.35); m.position.set(0, -.05, .06); d.hand.add(m); }
+  }
+  // what dad's hands are doing and where
+  dadTask(){
+    const st = this.stall.stations, j = this.job, T_ = this._dt ||= { n: '', p: new THREE.Vector3() }; let n, k;
+    if (this.k.jam > 0) [n, k] = ['crank', 'press']; else if (this.restocking > 0) [n, k] = ['krapfen', 'krapfen']; else if (this.dadTill) [n, k] = ['till', 'register'];
+    else if (j) [n, k] = j.press != null ? ['crank', 'press'] : j.fromStock && j.o.type === 'churros' ? ['sugar', 'sugar'] : { churros: j.t > j.dur * .62 ? ['sugar', 'sugar'] : ['fry', 'fryer'], poffertjes: ['pan', 'pan'], apfelkrapfen: ['krapfen', 'krapfen'], kakao: ['kakao', 'kakao'] }[j.o.type];
+    if (!n) return null; T_.n = n; const o = st[k].obj; if (n === 'crank') o.userData.anim.crank.getWorldPosition(T_.p); else { o.getWorldPosition(T_.p); T_.p.y += .06; } return T_;
   }
 
   // ---------- interaction targets (first person: whatever the crosshair points at) ----------
@@ -452,7 +479,7 @@ export class Game {
     } else if (k === 'pass'){
       const SP = this.stall.slotPos, px = this.passX ?? -1.2, byDist = i => Math.abs(SP[i][0] - px);
       const free = this.slots.map((x, i) => i).filter(i => !this.slots[i]).sort((a, b) => byDist(a) - byDist(b))[0];
-      if (h) add('📥 Položit na pult', () => { this.slots[free] = this.held; this.held = null; this.syncSlotMeshes(); this.renderHeld(); Audio.play('click'); }, free == null);
+      if (h) add('📥 Položit na pult', () => { const from = this.eyePoint(); this.slots[free] = this.held; this.held = null; this.syncSlotMeshes(); this.landOn(free, from); this.renderHeld(); Audio.play('click'); }, free == null);
       this.slots.map((x, i) => i).filter(i => this.slots[i]).sort((a, b) => byDist(a) - byDist(b)).slice(0, 3).forEach(i => { const s = this.slots[i]; add(`📤 Vzít zpět: ${MENU[s.type].icon} ${itemLabel(s)}${complete(s) ? '' : ' (nehotové)'}`, () => { this.held = s; this.slots[i] = null; this.syncSlotMeshes(); this.renderHeld(); Audio.play('click'); }, !!h); });
       info = 'Celý pult je výdej – polož hotové jídlo kamkoliv a zákazník si ho vezme sám.';
     }
@@ -486,7 +513,7 @@ export class Game {
   releaseHoldKey(){ if (this.hold) this.releaseHold(); }
   usePrimary(){ const i = (this.curOpts || []).findIndex(o => !o.dis); if (i >= 0) this.useOption(i); else if (this.target?.kind === 'cust') this.openChat(this.target.c); }
   // --- crank (the press lever): circle the mouse / finger, cut at the right length
-  startCrank(){ if (this.crankOn || this.k.dough <= 0 || this.k.fryer || this.cutting || !this.k.fryOn || this.k.temp < 170) return; this.crankOn = true; this.crankMode = 'press'; this.crankKey = 'press'; this.crankAng = 0; this.crankTurn = 0; this.crankProg = 0; this.crankPrev = null; this.cv = { x: 1, y: 0 }; this.player.locked = true; this.player.working = false; $('crank').classList.remove('hidden'); this.crankUI(); this.app.uiCrank?.(true); Audio.play('press'); this._sig = ''; }
+  startCrank(){ if (this.crankOn || this.k.dough <= 0 || this.k.fryer || this.cutting || !this.k.fryOn || this.k.temp < 170) return; this.crankOn = true; this._ca = 0; this.crankMode = 'press'; this.crankKey = 'press'; this.crankAng = 0; this.crankTurn = 0; this.crankProg = 0; this.crankPrev = null; this.cv = { x: 1, y: 0 }; this.player.locked = true; this.player.working = false; $('crank').classList.remove('hidden'); this.crankUI(); this.app.uiCrank?.(true); Audio.play('press'); this._sig = ''; }
   endCrank(){ if (!this.crankOn) return; this.crankOn = false; this.player.locked = false; this.player.arm.crank = null; $('crank').classList.add('hidden'); this.app.uiCrank?.(false); this._sig = ''; }
   crankMove(dx, dy){ if (!this.crankOn) return; const c = this.cv; c.x += dx / 55; c.y += dy / 55; this._crank(); }
   crankPoint(x, y){ if (!this.crankOn) return; const r = $('crank').getBoundingClientRect(); const c = this.cv; c.x = (x - (r.left + r.width / 2)) / (r.width * .35); c.y = (y - (r.top + r.height / 2)) / (r.height * .35); this._crank(); }
@@ -518,7 +545,7 @@ export class Game {
     });
   }
   // --- small machine animations driven by doBusy progress
-  animFill(k){ const r = this.stall.stations.press.obj.userData.anim.rack; r.position.y = .66 + Math.sin(Math.PI * k) * .12; if (k > .45 && k < .5) Audio.play('pour'); }
+  animFill(k){ const r = this.stall.stations.press.obj.userData.anim.rack; r.position.y = (r.userData.y0 ??= r.position.y) + Math.sin(Math.PI * k) * .12; if (k > .45 && k < .5) Audio.play('pour'); }
   animRoll(k){ const A = this.stall.stations.sugar.obj.userData.anim, r = A.roller, on = k < .97; r.visible = on; A.dust.visible = on; r.children.forEach(c => { c.visible = true; });
     r.position.set(Math.sin(k * Math.PI * 3) * .1, .1 + Math.sin(k * Math.PI) * .02, Math.cos(k * Math.PI * 3) * .03); r.rotation.x = -Math.sin(k * Math.PI * 3) * 3; r.rotation.y = .1;
     const m = new THREE.Matrix4(); for (let i = 0; i < 30; i++){ const ph = (k * 4 + i / 30) % 1; m.makeTranslation(r.position.x + Math.sin(i * 7.1) * .12, .09 + ph * .06 * Math.abs(Math.sin(i)), r.position.z + Math.cos(i * 3.3) * .06); A.dust.setMatrixAt(i, m); } A.dust.instanceMatrix.needsUpdate = true; }
@@ -568,7 +595,7 @@ export class Game {
   extrude(q){
     if (this.k.fryer || this.k.dough <= 0) return;
     this.k.dough--; const good = q >= .55 && q <= .85; const lenQ = good ? 1 : q < .55 ? .75 : .85;
-    this.k.fryer = { t: 0, len: lenQ }; Audio.play('pour'); Audio.sizzle(true);
+    this.k.fryer = { t: 0, len: lenQ }; { const p = this.stall.stations.fryer.obj.userData.anim.basket.getWorldPosition(new THREE.Vector3()); FX.crumbs(p.x, p.y, p.z, 12, [.95, .66, .18]); FX.puff(p.x, p.y + .03, p.z, 8); } Audio.play('pour'); Audio.sizzle(true);
     this.app.toast(good ? 'Pěkná porce! 👌' : q < .55 ? 'Krátké… (menší porce)' : 'Moc dlouhé!', good ? 'good' : 'bad');
     if (this.settings.vibe) navigator.vibrate?.(30);
     this._sig = '';
@@ -725,7 +752,7 @@ export class Game {
     if (c.spot != null) c.side = c.spot === 0 ? -1 : 1; else if (c.state === 'topay' || c.state === 'paid') c.side = 1;   // stands towards the middle of the counter
     const t = this._v.set(p.x + Math.cos(yaw) * PAIR_GAP * c.side, 0, p.z - Math.sin(yaw) * PAIR_GAP * c.side), dx = t.x - q.x, dz = t.z - q.z, d = Math.hypot(dx, dz), step = Math.min(d, (A.walk > .1 ? 2.4 : 1.5) * dt);
     if (d > 1e-4){ q.x += dx / d * step; q.z += dz / d * step; }
-    const go = d > .25 && A.walk < .3 ? Math.atan2(dx, dz) : yaw; let dy = go - m.group.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); m.group.rotation.y += dy * Math.min(1, dt * 8);
+    const go = d > .25 && A.walk < .3 ? Math.atan2(dx, dz) : yaw; let dy = go - m.group.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); m.group.rotation.y += THREE.MathUtils.clamp(dy * Math.min(1, dt * 8), -dt * 5, dt * 5);
     m.walk += ((d > .25 ? Math.max(.6, A.walk) : A.walk) - m.walk) * Math.min(1, dt * 6);
     const near = d < .12 && Math.abs(dy) < .35 && c.duo.hold && !A.holding && !m.holding; A.link = near ? c.side : 0; m.link = near ? -c.side : 0;
     // they look at each other now and then
@@ -754,7 +781,7 @@ export class Game {
   }
   assignPay(){ let i = 0; for (const c of this.customers) if (c.state === 'topay' || c.state === 'paid'){ const t = PAY_SPOT(i++); if (!c.target || c.target.distanceTo(t) > .05){ c.target = t; c.walkPay = true; } } }
   async arrive(c){
-    c.state = 'order'; c.char.walk = 0; c.char.group.rotation.y = Math.PI; this.renderOrders();
+    c.state = 'order'; c.char.walk = 0; c.char.turnTo(Math.PI); this.renderOrders();
     c.char.lookTarget = new THREE.Vector3(c.char.group.position.x, 1.6, 0);
     let say, tr;
     if (c.introLine){ [, say, tr] = c.introLine; }
@@ -793,8 +820,9 @@ export class Game {
     this.giveTo(c, found); this.hotak.setEmote('happy', .6);
   }
   giveTo(c, [s, i]){
+    const from = s[0] === 'slot' ? this.stall.group.localToWorld(new THREE.Vector3(...this.stall.slotPos[s[1]])) : this.eyePoint();
     const item = this.takeFrom(s); c.got[i] = true; if (item.q > BURNT) c.burnt = true; else if (item.q < RAW) c.raw = true; c.qualities.push(qScore(item.q) * (item.size ?? 1));
-    const m = itemMesh(item); m.scale.setScalar(1.5); m.position.set(0, -.05, .06); const who = c.mate && i === 1 ? c.mate : c.char; who.hand.add(m); who.holding = true; if (who === c.mate) who.setEmote('happy', .8);
+    const m = itemMesh(item); m.scale.setScalar(1.5); m.position.set(0, -.05, .06); const who = c.mate && i === 1 ? c.mate : c.char; who.hand.add(m); who.holding = true; this.takeInto(who, m, from); if (who === c.mate) who.setEmote('happy', .8);
     Audio.play('click');
     if (c.got.every(Boolean)) this.startCheckout(c); else this.renderOrders();
   }
@@ -803,7 +831,7 @@ export class Game {
     if (c.state !== 'wait') return; c.grabT = (c.grabT ?? .8) - dt; if (c.grabT > 0) return; c.grabT = .7;
     for (let k = 0; k < this.slots.length; k++){ const it = this.slots[k]; if (!it) continue;
       const i = c.order.findIndex((o, j) => !c.got[j] && matches(it, o)); if (i < 0) continue;
-      const sp = this.stall.slotPos[k], cp = c.char.group.position; c.char.group.rotation.y = Math.atan2(sp[0] - cp.x, sp[2] - cp.z);
+      const sp = this.stall.slotPos[k], cp = c.char.group.position; c.char.turnTo(Math.atan2(sp[0] - cp.x, sp[2] - cp.z));
       this.giveTo(c, [['slot', k, it], i]); c.char.setEmote('happy', 1);
       this.app.toast(`${c.name} si z pultu vzal/a ${MENU[it.type].icon} ${itemLabel(it).replace(/<[^>]+>/g, '')}`, 'good'); return; }
   }
@@ -849,7 +877,7 @@ export class Game {
     const sc = c._sc || (c._sc = { err: Math.random() < .2, pin: Math.random() < .3, dec: Math.random() < .12, slow: Math.random() < .25 });
     let declined = false;
     for (;;){
-      ph('tap'); await wait(700 + Math.random() * 700); if (!live()) return;
+      this.payReach(c, 'pay', 2.2); ph('tap'); await wait(700 + Math.random() * 700); if (!live()) return;
       ph('read'); this.stall.setCard?.('read'); if (phone()) Audio.play('faceid'); await wait(phone() ? 650 : 600); if (!live()) return;
       if (sc.err && !sc.errDone && !phone()){ sc.errDone = 1; ph('err'); Audio.play('error'); c.char.setEmote('think', 1.2); this.posMsg('Chyba čtení. Zákazník přikládá kartu znovu.', 'bad');
         await wait(1500); if (!live()) return; this.posMsg(''); ph('tap'); await wait(650); if (!live()) return; ph('read'); await wait(600); if (!live()) return; }
@@ -871,6 +899,7 @@ export class Game {
     }
     this.cardStage = 2; ph('ok'); Audio.play('approved'); this.stall.setCard?.('ok'); c.char.setEmote('happy', 1);
   }
+  payReach(c, how = 'pay', d = 1.3){ const r = this.stall.stations.register; if (r) c.char.reachTo(r.obj.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(-.12, .12, .16)), how, d); }
   animReceipt(){ const p = this.stall.stations.register?.obj.userData.anim.paper; if (!p) return; Audio.play('print'); this.tween(2.2, k => { p.scale.y = k < .45 ? .15 + seg(k, 0, .45) * 1.25 : k < .8 ? 1.4 : .15 + (1 - seg(k, .8, 1)) * 1.25; }); }
   closePOS(){ if (!this.posC) return; this.posC = null; clearTimeout(this._cardT); this.t3d?.stop(); this.stall.setPosText?.(''); setTimeout(() => this.stall.setCard?.('idle'), 1500); if (this.posStage === 'cash') this.animDrawer(false); this.posStage = ''; this.till.close(); this.player.locked = false; this.app.uiClose?.(); }
   // ---- ringing up: the player keys in the order, then chooses cash (drawer) or card (terminal) ----
@@ -1104,20 +1133,21 @@ export class Game {
     if (K.busy > 0){ K.busy -= dt; this.busyAnim?.(Math.min(1, 1 - K.busy / this.busyMax)); if (K.busy <= 0){ K.busy = 0; this.player.working = false; this.player.locked = false; const f = this.busyFn, a = this.busyAnim; this.busyFn = null; this.busyAnim = null; a?.(1); f && f(); this._sig = ''; } }
     if (this.tws?.length) for (const w of [...this.tws]){ w.t += dt; const k = Math.min(1, w.t / w.dur); w.fn(k); if (k >= 1){ this.tws.splice(this.tws.indexOf(w), 1); w.done?.(); } }
     // press: the lever is cranked by the player
-    const pan_ = st.press.obj.userData.anim, rack = pan_.rack;
+    const pan_ = st.press.obj.userData.anim, rack = pan_.rack, ry = rack.userData.y0 ??= rack.position.y;
     if (this.crankOn){
       if (K.fryer) this.endCrank();
       this.player.arm.crank = this.crankAng;
+      if (dt > 0) this.crv = THREE.MathUtils.clamp((this.crankAng - (this._ca ?? this.crankAng)) / dt, -12, 12) * .5 + (this.crv || 0) * .5; this._ca = this.crankAng;
       pan_.crank.rotation.x = this.crankAng;
-      const tgt = .66 - Math.min(1.1, this.crankProg) * .2; rack.position.y += (tgt - rack.position.y) * Math.min(1, dt * 12);
+      const tgt = ry - Math.min(1.1, this.crankProg) * .2; rack.position.y += (tgt - rack.position.y) * Math.min(1, dt * 12);
       if (this.crankProg >= 1.1) this.crankCut();
-    } else if (!this.busyAnim) rack.position.y += (.66 - rack.position.y) * .1;
+    } else if (!this.busyAnim) { rack.position.y += (ry - rack.position.y) * (1 - Math.exp(-dt * 6)); this.crv = (this.crv || 0) * Math.exp(-dt * 3.5); pan_.crank.rotation.x += this.crv * dt; }   // the crank spins out
     { // dough strand grows out of the nozzle while cranking
       const T_ = this.stall.tools;
       if (T_ && !this.cutting){ const on = this.crankOn && this.crankProg > .02; T_.strand.visible = on;
         if (on) T_.strand.userData.shape(.02 + Math.min(1.1, this.crankProg) * .36, this.time);
         else if (this.dadPress != null && !this.crankOn){ T_.strand.visible = this.dadPress > .02; T_.strand.userData.shape(.02 + Math.min(1.1, this.dadPress) * .36, this.time);   // dad cranks the press too
-          pan_.crank.rotation.x += dt * 5; rack.position.y += (.66 - Math.min(1.1, this.dadPress) * .2 - rack.position.y) * Math.min(1, dt * 12); } }
+          pan_.crank.rotation.x += dt * 5; rack.position.y += (ry - Math.min(1.1, this.dadPress) * .2 - rack.position.y) * Math.min(1, dt * 12); } }
     }
     if (this.hold){
       const h = this.hold, rate = h.kind === 'pan' ? .55 : .5; h.q += dt * rate;
@@ -1145,7 +1175,12 @@ export class Game {
       fa.sw.rotation.x += ((K.fryOn ? -.3 : .3) - fa.sw.rotation.x) * Math.min(1, dt * 18); fa.swM.emissiveIntensity = K.fryOn ? 1.3 : 0;
       fa.knob.rotation.z += ((K.fryOn ? -2.2 : 0) - fa.knob.rotation.z) * Math.min(1, dt * 6);
       fa.lampM.color.set(!K.fryOn ? '#2a0a08' : K.temp >= 175 ? '#3aff6a' : (Math.sin(this.time * 8) > 0 ? '#ff8a1a' : '#5a2a08'));
-      const by = K.fryer && !this.lifting ? .3 : .38; fa.basket.position.y += (by - fa.basket.position.y) * Math.min(1, dt * (this.lifting ? 7 : 5));
+      const B = fa.basket, by = B.userData.y0 ??= B.position.y, down = K.fryer && !this.lifting;   // a sprung basket: dips in, comes up, and shakes the oil off
+      this.bkv = ((this.bkv || 0) + ((down ? by - .08 : this.lifting ? by + .07 : by) - B.position.y) * 140 * dt) * Math.exp(-dt * 13); B.position.y += this.bkv * dt;
+      const lk = this.lifting ? seg(1 - K.busy / this.busyMax, .35, .95) : 0; B.rotation.z = Math.sin(lk * 26) * Math.sin(lk * Math.PI) * .07;
+      const op = B.getWorldPosition(this._op ??= new THREE.Vector3()); if (this.lifting && Math.random() < dt * 26) FX.crumbs(op.x, op.y - .02, op.z, 1, [.95, .62, .14]);
+      if (K.fryer){ const q = K.fryer.t / FRY_TIME; if (q > BURNT) FX.smoke(dt, op.x, op.y + .06, op.z, { r: .1 }); else FX.steam(dt, op.x, op.y + .05, op.z, { n: 9, r: .11 }); }
+      else if (K.fryOn && K.temp > 150) FX.steam(dt, op.x, op.y + .04, op.z, { n: 1.6, r: .1, a: .07 });
       fa.oil.material.emissiveIntensity = .45 + (K.temp - 20) / 160 * .25;
     }
     const pa = st.pan.obj.userData.anim;
@@ -1154,7 +1189,9 @@ export class Game {
       if (q > BURNT && !K.pan.smoked){ K.pan.smoked = true; this.app.toast('Lívanečky se pálí! 🔥', 'bad'); }
     } else if (!this.hold) pa.balls.visible = false;
     pa.boatBalls.count = (K.pstock?.n || 0) * 12;
-    { const on = !!K.pan; pa.steam.visible = on; if (on) for (const w of pa.steam.children){ const u = w.userData, f = (this.time * .35 + u.ph) % 1; w.position.set(u.x + Math.sin(f * 6 + u.ph * 9) * .02, .19 + f * .22, u.z); w.scale.setScalar(.04 + f * .07); w.material.opacity = Math.sin(f * Math.PI) * (.05 + Math.min(1, K.pan.t / 4) * .08); } }
+    pa.steam.visible = false; if (K.pan){ const pp = st.pan.obj.getWorldPosition(this._pp ??= new THREE.Vector3()), q = K.pan.t / (K.pan.side === 'A' ? PAN_A : PAN_B); if (q > BURNT) FX.smoke(dt, pp.x, pp.y + .2, pp.z, { r: .14 }); else FX.steam(dt, pp.x, pp.y + .19, pp.z, { n: 7, r: .14 }); }
+    if (this.hold?.kind === 'kakao') { const kp = st.kakao.obj.getWorldPosition(this._kp ??= new THREE.Vector3()); FX.steam(dt, kp.x, kp.y + .12, kp.z + .2, { n: 8, r: .02, s1: .16 }); }
+    this.slots.forEach((it, i) => { if (!it || (it.type !== 'kakao' && it.type !== 'churros')) return; it.born ??= this.time; if (it.type === 'kakao' || this.time - it.born < 14){ const sp = this.stall.slotPos[i], g = this.stall.group.position; FX.steam(dt, g.x + sp[0], g.y + sp[1] + (it.type === 'kakao' ? .11 : .2), g.z + sp[2], { n: 2.4, r: .015, s0: .025, s1: .13, a: .11 }); } });
     { // gas flames, plate heat, batter bottle, pour stream
       K.heat = K.panOn ? Math.min(1, K.heat + dt * .4) : Math.max(0, K.heat - dt * .08);
       pa.flames.visible = K.panOn; if (K.panOn){ pa.flames.scale.y = .8 + Math.sin(this.time * 31) * .15 + Math.sin(this.time * 17) * .1; }
@@ -1176,9 +1213,9 @@ export class Game {
     { // v10.12: ambient life – hanging tools swing when you brush past them, lantern candles flicker
       const P = this.player.pos, hs = this.stall.hangs || [];
       for (const h of hs){ const s = h.userData.sw, dx = P.x - h.position.x, near = Math.abs(dx) < .28 && P.z < -.2 && insideStall(P);
-        if (near && !s.hit){ s.v += (dx > 0 ? -1 : 1) * (1.6 + Math.random()); s.hit = true; if (Math.random() < .5) Audio.play('click'); } else if (!near) s.hit = false;
+        if (near && !s.hit){ s.v += (dx > 0 ? -1 : 1) * (1.6 + Math.random()); s.hit = true; } else if (!near) s.hit = false;
         s.v += (-s.a * 30 - s.v * 1.6) * dt; s.a += s.v * dt; h.rotation.z = s.a; h.rotation.x = s.a * .3; }
-      const gl = this.stall.glows || []; if (gl.length){ const f = 2 + Math.sin(this.time * 13) * .25 + Math.sin(this.time * 7.3 + 1) * .2 + (Math.random() - .5) * .3; for (const m of gl) m.emissiveIntensity = f; }   // the stirring paddle never stops (faster while pouring)
+      const gl = this.stall.glows || []; if (gl.length){ const f = 2 + Math.sin(this.time * 13) * .25 + Math.sin(this.time * 7.3 + 1) * .2 ; for (const m of gl) m.emissiveIntensity = f; }   // the stirring paddle never stops (faster while pouring)
     }
     Audio.sizzle(!!K.fryer || !!K.pan);
     // Dawid
@@ -1224,7 +1261,7 @@ export class Game {
     const pt = this.planCache?.target, tp = this.settings.hints ? this.targetPos(pt) : null;
     const onIt = pt && this.target && (pt.key ? this.target.key === pt.key : this.target.c === pt.cust);
     this.arrow.visible = !!tp && !onIt;
-    if (tp){ this.arrow.position.set(tp.x, tp.y + Math.abs(Math.sin(this.time * 3.5)) * .12, tp.z); this.arrow.rotation.y = this.time * 2; }
+    if (tp){ this.arrow.position.set(tp.x, tp.y + Math.sin(this.time * 2.4) * .035, tp.z); }
     // customers
     for (const c of this.customers){
       const ch = c.char, p = ch.group.position;
@@ -1241,23 +1278,23 @@ export class Game {
           if ((c.stuck || 0) < 2) for (const o of this.customers) if (o !== c){ const vx = p.x - o.char.group.position.x, vz = p.z - o.char.group.position.z, l = Math.hypot(vx, vz); if (l < .6 && l > 0){ steer.x += vx / l * (.6 - l) * 3; steer.z += vz / l * (.6 - l) * 3; } }
           if ((c.stuck || 0) < 3){ const P = this.player.pos, vx = p.x - P.x, vz = p.z - P.z, l = Math.hypot(vx, vz); if (l < .7 && l > 0){ steer.x += vx / l * (.7 - l) * 3; steer.z += vz / l * (.7 - l) * 3; } }
           steer.y = 0; steer.normalize();
-          const sp = c.state === 'leaving' ? 1.5 : 1.3;
+          c.v = Math.min(c.state === 'leaving' ? 1.5 : 1.3, (c.v || 0) + dt * 2.6); const sp = final ? Math.min(c.v, .3 + dist * 2.2) : c.v; ch.ty = null;   // speeds up and slows down like a real person
           p.addScaledVector(steer, Math.min(dist, sp * dt)); ch.walk = Math.min(1, ch.walk + dt * 4);
-          const yaw = Math.atan2(steer.x, steer.z); let dy = yaw - ch.group.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); ch.group.rotation.y += dy * Math.min(1, dt * 8);
+          const yaw = Math.atan2(steer.x, steer.z); let dy = yaw - ch.group.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); ch.group.rotation.y += THREE.MathUtils.clamp(dy * Math.min(1, dt * 8), -dt * 5, dt * 5);
         } else if (!final){ ch.walk = Math.min(1, ch.walk + dt * 4); p.addScaledVector(d.normalize(), .1);
         } else {
-          ch.walk = Math.max(0, ch.walk - dt * 5);
-          if (c.state === 'topay'){ c.walkPay = false; ch.group.rotation.y = Math.PI; c.char.lookTarget = new THREE.Vector3(2.55, 1.2, 1.4); }
+          ch.walk = Math.max(0, ch.walk - dt * 5); c.v = 0;
+          if (c.state === 'topay'){ c.walkPay = false; ch.turnTo(Math.PI); c.char.lookTarget = new THREE.Vector3(2.55, 1.2, 1.4); }
           if (c.state === 'walkin' && c.spot != null) this.arrive(c);
           else if (c.state === 'walkin') c.state = 'queue';
-          else if (c.state === 'queue'){ let dy = Math.PI - ch.group.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); ch.group.rotation.y += dy * .1; }
+          else if (c.state === 'queue'){ if (ch.ty == null && Math.abs(Math.atan2(Math.sin(Math.PI - ch.group.rotation.y), Math.cos(Math.PI - ch.group.rotation.y))) > .05) ch.turnTo(Math.PI); }
           if (c.state === 'leaving') c.gone = true;
         }
       }
       if (c.state === 'queue' && c.spot != null) c.state = 'walkin';
       this.selfPickup(c, dt);
       if (c.state === 'wait'){
-        c.waited = (c.waited || 0) + dt;
+        c.waited = (c.waited || 0) + dt; ch.bored = c.waited > 50;
         c.patience -= dt * (this.chatWith === c ? .5 : 1);
         if (c.changeAt && c.patience < c.changeAt){ c.changeAt = 0; const i = c.got.findIndex(g => !g); if (i >= 0){ const t = c.order[i].type; const vs = MENU[t].variants.filter(v => v !== c.order[i].v); if (vs.length){ c.order[i] = { type: t, v: pick(vs) }; const l = line('change', c.lang, { items: [c.order[i]] }); this.customerSay(c, l.text, l.tr); c.char.setEmote('think'); this.renderOrders(); this.app.toast('Změna objednávky!', 'gold'); } } }
         if (c.rudeAt && c.patience < c.rudeAt){ c.rudeAt = 0; if (c.kind === 'haggler') c.haggle = true; const l = line(c.kind === 'haggler' ? 'haggle' : 'rude', c.lang); this.customerSay(c, l.text, l.tr, 'angry'); c.char.setEmote(c.kind === 'haggler' ? 'think' : 'angry'); }
@@ -1273,17 +1310,18 @@ export class Game {
     const w = this.target?.kind === 'cust' ? this.target.c : null;
     
     const w2 = this.customers.find(c => c.state === 'wait');
-    this.dawid.lookTarget = w2 ? w2.char.group.position.clone().setY(1.6) : null;
+    // he watches his hands while he works and glances up at the people now and then
+    if (this.dawid.task && Math.sin(this.time * .55) < .72) this.dawid.lookTarget = this.dawid.task.p; else this.dawid.lookTarget = w2 ? w2.char.group.position.clone().setY(1.6) : null;
   }
   // dad cooks the orders on his own (co-op): picks an unserved order, works at the right station and leaves the dish at the pass
   dawidCooking(dt){
     const d = this.dawid, K = this.k;
-    if (this.restocking > 0 || K.jam > 0){ this.dadPress = null; this.dadTillStop(); if (this.job){ this.job = null; d.working = false; d.goal = d.home.clone(); } return; }
+    if (this.restocking > 0 || K.jam > 0){ this.dadPress = null; this.dadTillStop(); if (this.job){ this.job = null; this.dadCarry(null); d.working = false; d.goal = d.home.clone(); } return; }
     const prep = this.playerCooking(dt);
     if (this.dadTill && !prep && !this.dadTill.t) this.dadTillStop();   // you stopped cooking before he got to the till → it is yours again
     if (this.dadTill){ this.dawidTill(dt); return; }
     if (prep && !this.job?.out){ this.dadTillStart(); if (this.dadTill){ this.dadPress = null; return; } }   // his own cooking waits meanwhile
-    if (!this.dawidCook){ this.dadPress = null; if (this.job){ this.job = null; d.working = false; } this.dadIdle = (this.dadIdle || 0) + dt; if (this.dadIdle > 1.5) d.goal = d.home.clone(); return; }
+    if (!this.dawidCook){ this.dadPress = null; if (this.job){ this.job = null; this.dadCarry(null); d.working = false; } this.dadIdle = (this.dadIdle || 0) + dt; if (this.dadIdle > 1.5) d.goal = d.home.clone(); return; }
     if (!this.job){
       // between jobs: try the next order right away; only after a moment with nothing to do he walks back to his spot (away from the till)
       this.dadIdle = (this.dadIdle || 0) + dt; if (this.dadIdle > 1.5 && d.goal.distanceTo(d.home) > .01){ d.goal = d.home.clone(); d.working = false; }
@@ -1311,7 +1349,7 @@ export class Game {
       else this.dadPress = null;
       return;
     }
-    if (!j.out && j.t > j.dur * .8){ j.out = true; d.working = false; d.goal = new THREE.Vector3(-1.2, 0, .45); }
+    if (!j.out && j.t > j.dur * .8){ j.out = true; d.working = false; this.dadCarry(j.o); d.goal = new THREE.Vector3(-1.2, 0, .45); }
     if (j.t >= j.dur){
       const free = this.slots.findIndex(x => !x); if (free < 0) return;
       const o = j.o; if (o.type === 'apfelkrapfen'){ K.krapfen -= 3; this.updateKrapfen(); }
@@ -1321,6 +1359,7 @@ export class Game {
       else if (j.fromStock && K.stock){ q = K.stock.q; size = K.stock.size; if (--K.stock.n <= 0) K.stock = null; }
       else if (o.type === 'churros'){ if (K.stock) K.stock.n += 2; else K.stock = { n: 2, q, size }; }   // a batch is 3 portions: 1 to the pass, 2 stay in the sugar
       this.slots[free] = { type: o.type, v: o.v, sugar: true, cone: true, q, size, dad: true }; this.syncSlotMeshes();
+      { const from = d.hand.getWorldPosition(new THREE.Vector3()), sp = this.stall.slotPos[free]; this.dadCarry(null); d.reachTo(this.stall.group.localToWorld(new THREE.Vector3(...sp)), 'give', .7); this.landOn(free, from); }
       Audio.play('click'); this.app.toast(`👨 Táta dodal na výdej: ${MENU[o.type].icon} ${itemLabel(o).replace(/<[^>]+>/g, '')}`, 'good');
       this.job = null; this.jobT = .25; this.dadIdle = 0; d.working = false; this._sig = '';
     }
@@ -1346,9 +1385,9 @@ export class Game {
     if (c.state !== 'topay' || !this.customers.includes(c)){ this.dadTillStop(); return; }
     const near = Math.hypot(d.group.position.x - d.goal.x, d.group.position.z - d.goal.z) < .25; if (!near) return;
     const fx = !this.posC;   // the 3D till shows dad's work only while you are not at it
-    if (!T.t && fx){ this.stall.setPosText?.(f(c.price), c.card ? (c.pay?.kind === 'phone' ? 'PLATBA MOBILEM' : 'PLATBA KARTOU') : 'HOTOVĚ'); if (!c.card) this.animDrawer(true); else this.stall.setCard?.(f(c.price)); }
+    if (!T.t && fx){ this.stall.setPosText?.(f(c.price), c.card ? (c.pay?.kind === 'phone' ? 'PLATBA MOBILEM' : 'PLATBA KARTOU') : 'HOTOVĚ'); if (!c.card){ this.animDrawer(true); this.payReach(c, 'give', 1); } else this.stall.setCard?.(f(c.price)); }
     T.t += dt; d.working = true;
-    if (c.card && T.t > 1.2 && !T.read){ T.read = 1; if (fx) this.stall.setCard?.('read'); }
+    if (c.card && T.t > 1.2 && !T.read){ T.read = 1; this.payReach(c); if (fx) this.stall.setCard?.('read'); }
     if (c.card && T.t > 2.2 && !T.beep){ T.beep = 1; Audio.play('tapbeep'); if (c.pay?.kind === 'phone') setTimeout(() => Audio.play(c.pay.os === 'ios' ? 'applepay' : 'gpay'), 120); if (fx) this.stall.setCard?.('proc'); }
     if (T.t >= T.dur){
       if (fx){ if (c.card){ this.stall.setCard?.('ok'); setTimeout(() => !this.posC && this.stall.setCard?.('idle'), 1500); } else this.animDrawer(false); this.stall.setPosText?.(''); this.animReceipt(); }
@@ -1363,13 +1402,13 @@ export class Game {
     if (l > .05){
       const P = this.player.pos; let sx = dx / l, sz = dz / l; const px = p.x - P.x, pz = p.z - P.z, pl = Math.hypot(px, pz);
       if (pl < .75 && pl > 0){ sx += px / pl * 1.2; sz += pz / pl * 1.2; const n = Math.hypot(sx, sz) || 1; sx /= n; sz /= n; }
-      const s = Math.min(l, dt * 1.8); p.x += sx * s; p.z += sz * s; d.walk = Math.min(1, d.walk + dt * 4);
-      let dy = Math.atan2(sx, sz) - d.group.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); d.group.rotation.y += dy * Math.min(1, dt * 8);
+      this.dv = Math.min(1.8, (this.dv || 0) + dt * 5); const s = Math.min(l, dt * Math.min(this.dv, .35 + l * 3.2)); p.x += sx * s; p.z += sz * s; d.walk = Math.min(1, d.walk + dt * 4);
+      let dy = Math.atan2(sx, sz) - d.group.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); d.group.rotation.y += THREE.MathUtils.clamp(dy * Math.min(1, dt * 8), -dt * 6, dt * 6);
       p.z = THREE.MathUtils.clamp(p.z, -.55, .6); p.x = THREE.MathUtils.clamp(p.x, -2.9, 2.95);
     } else {
-      d.walk = Math.max(0, d.walk - dt * 5);
-      const face = g.z < 0 ? Math.PI : 0; let dy = face - d.group.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); d.group.rotation.y += dy * Math.min(1, dt * 5);
+      d.walk = Math.max(0, d.walk - dt * 5); this.dv = 0;
+      const face = g.z < 0 ? Math.PI : 0; let dy = face - d.group.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); d.group.rotation.y += THREE.MathUtils.clamp(dy * Math.min(1, dt * 6), -dt * 5, dt * 5);
     }
-    d.update(dt);
+    d.task = d.working ? this.dadTask() : null; d.update(dt);
   }
 }

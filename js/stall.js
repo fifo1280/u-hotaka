@@ -239,7 +239,8 @@ export function buildStall(scene, ctx){
     { x: -W / 2 - .3, z: D / 2 + .16, r: .4 }, { x: W / 2 + .3, z: D / 2 + .16, r: .4 },
   );
   const updateDoor = (dt, near) => {
-    const want = door.open ? 1.62 : 0; door.t += (want - door.t) * Math.min(1, dt * 5); door.pivot.rotation.y = door.t;
+    const want = door.open ? 1.62 : 0; door.v = ((door.v || 0) + (want - door.t) * 34 * dt) * Math.exp(-dt * 7.5); door.t = Math.max(0, door.t + door.v * dt); if (!door.t) door.v = 0;   // swings on its hinges and settles
+    door.pivot.rotation.y = door.t;
     door.solid.off = door.t > .6;
   };
   // v7.3: lift every station's static (already merged) meshes up to the stall, so mergeStatic can batch them with the rest

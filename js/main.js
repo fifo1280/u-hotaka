@@ -5,12 +5,13 @@ import { buildWorld, makeSnow, Bulbs, mergeStatic } from './world.js';
 import { buildStall } from './stall.js';
 import { loadModels } from './models.js';
 import { Tables } from './tables.js';
-import { Character, loadFaces, randomLook, makeHotak, makeDawid, makeFPArms, HOTAK_LOOK, LOD_CAM, LOD_CFG, CHAR_Q } from './characters.js';
+import { Character, loadFaces, randomLook, makeHotak, makeDawid, makeFPArms, HOTAK_LOOK, LOD_CAM, LOD_DIR, LOD_CFG, CHAR_Q } from './characters.js';
 import { Game, RECIPES } from './game.js';
 import { Player } from './player.js';
 import { DAYS, epilogue } from './story.js';
 import { FLAGS, MENU } from './dialogue.js';
 import { loadPhotos as T_loadPhotos, setTexScale as T_setTexScale, setPersistCanvases as T_setPersist } from './textures.js';
+import { FX } from './fx.js';
 import { Audio } from './audio.js';
 import { Auth } from './auth.js';
 import { RARES, RARITY, CATS } from './rares.js';
@@ -66,7 +67,6 @@ const hemi = new THREE.HemisphereLight('#7f93c8', '#2a2018', .8); scene.add(hemi
 const moon = new THREE.DirectionalLight('#a8b8ff', .9); moon.position.set(-10, 18, 12); moon.castShadow = true;
 Object.assign(moon.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, far: 50 }); moon.shadow.bias = -.0005; moon.shadow.normalBias = .03;
 scene.add(moon); scene.add(moon.target); moon.target.position.set(0, 0, 2);
-const treeLight = { visible: false, intensity: 0 };
 
 // first-person viewmodel (arms + held item) lives in its own scene, drawn on top with a cleared depth buffer
 const fpScene = new THREE.Scene(), fpCamera = new THREE.PerspectiveCamera(app.settings.fov, innerWidth / innerHeight, .02, 5);
@@ -85,7 +85,7 @@ function applyPR(){ const pr = Math.max(app.settings.quality === 'potato' ? .4 :
 let gfxJob = 0;
 async function applyGfx(){
   const s = app.settings, q = s.quality, job = ++gfxJob;
-  CHAR_Q.hairHi = hairHiFor(q);   // people built from now on
+  FX.quality(q, isPhone); CHAR_Q.hairHi = hairHiFor(q);   // people built from now on
   const pot = q === 'potato' || s.res < .7; lodPot = pot; LOD_CFG.half = pot ? 144 : 576; updLOD();
   camera.far = pot ? 80 : 900; camera.updateProjectionMatrix(); app.updDist = pot ? 400 : 900;
   const o = { res: s.res, shadows: s.shadows, ao: s.ao, ssr: s.ssr, bloom: s.bloom, aa: s.aa, grade: s.grade, lampShadows: s.lampShadows, aniso: s.aniso };
@@ -126,7 +126,7 @@ const peds = [];
 
 async function build(){
   setLoad(10, 'Dláždíme Untermarkt…'); await frame();
-  bulbs = ctx.bulbs = new Bulbs(scene, 6000);
+  bulbs = ctx.bulbs = new Bulbs(scene, 6000); FX.init(scene);
   await Promise.all([T_loadPhotos(), loadFaces(), loadModels()]);
   T_setTexScale(app.settings.quality === 'potato' ? .4 : isTouch ? .6 : app.settings.quality === 'low' ? .6 : 1); T_setPersist(isTouch);
   const W = buildWorld(scene, ctx);
@@ -183,7 +183,7 @@ function updatePeds(dt){
     }
     p.prev ??= new THREE.Vector3(); p.prev.copy(g);
     let want = 0;
-    if (p.pause > 0){ p.pause -= dt; }
+    if (p.pause > 0){ p.pause -= dt; if (p.v > .05 && p.dir){ p.v *= Math.exp(-dt * 6); g.addScaledVector(p.dir, dt * p.v); } else p.v = 0; }   // the last step instead of a dead stop
     else {
       const d = tmpV.copy(p.t).sub(g); d.y = 0; const dist = d.length();
       if (dist < .5){ pickTarget(p); p.pause = Math.random() < .45 ? 2 + Math.random() * 5 : 0; p.pt = 0; p.px = g.x; p.pz = g.z; }
@@ -198,11 +198,13 @@ function updatePeds(dt){
         for (const c of game?.customers || []){ const cp = c.char.group.position, ox = g.x - cp.x, oz = g.z - cp.z, l = Math.hypot(ox, oz); if (l < 1.2 && l > 0){ s.x += ox / l * 1.6; s.z += oz / l * 1.6; } }
         for (const sp of SPOT_XZ){ const ox = g.x - sp[0], oz = g.z - sp[1], l = Math.hypot(ox, oz); if (l < 1.1 && l > 0){ s.x += ox / l * 1.6; s.z += oz / l * 1.6; } }
         if (player){ const ox = g.x - player.pos.x, oz = g.z - player.pos.z, l = Math.hypot(ox, oz); if (l < .9 && l > 0){ s.x += ox / l * 1.6; s.z += oz / l * 1.6; } }
-        s.y = 0; s.normalize(); want = p.spd ??= .9 + Math.random() * .5; g.addScaledVector(s, dt * want);
-        const yaw = Math.atan2(s.x, s.z); let dy = yaw - p.c.group.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); p.c.group.rotation.y += dy * Math.min(1, dt * 7);
+        s.y = 0; s.normalize(); want = p.spd ??= .9 + Math.random() * .5; p.v = Math.min(want, (p.v || 0) + dt * 2.2); (p.dir ??= new THREE.Vector3()).copy(s); g.addScaledVector(s, dt * p.v);
+        const yaw = Math.atan2(s.x, s.z); let dy = yaw - p.c.group.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); p.c.group.rotation.y += THREE.MathUtils.clamp(dy * Math.min(1, dt * 7), -dt * 4, dt * 4);
       }
     }
-    p.want = want;
+    // people notice you when you pass close by
+    if ((p.seeT = (p.seeT ?? Math.random()) - dt) < 0){ p.seeT = .5; const P = player?.pos, d = P && app.view === 'game' ? Math.hypot(P.x - g.x, P.z - g.z) : 99; if (d < 3.2 && !p.saw){ p.saw = 5; p.c.lookTarget = (p.eye ??= new THREE.Vector3()); } else if (d > 5) p.saw = Math.min(p.saw || 0, 0); if (p.saw > 0){ p.saw -= .5; if (p.saw <= 0) p.saw = -1; } if (!(p.saw > 0)) p.c.lookTarget = null; if (p.saw === -1 && d > 5) p.saw = 0; }
+    if (p.saw > 0 && player) p.eye.set(player.pos.x, player.pos.y + 1.6, player.pos.z);
   });
   separatePeds(dt);
   // animate from the REAL displacement (so legs never "run on the spot" while being pushed back)
@@ -268,7 +270,6 @@ function applyTOD(mode){
   hemi.color.set(T.hemiS); hemi.groundColor.set(T.hemiG); hemi.intensity = T.hemi;
   moon.color.set(T.moon); moon.intensity = T.moonI; moon.position.set(...T.moonP);
   renderer.toneMappingExposure = T.exp; bloom.strength = T.bloom; if (bulbs) bulbs.uBright.value = T.bright;
-  treeLight.visible = !day; treeBase = T.tree;
   for (const g of ctx.glow) g.m.emissiveIntensity = day ? g.day : g.night;
   for (const g of ctx.glowSprites) g.s.material.opacity = day ? g.day : g.night;
   renderer.setClearColor(T.fog);
@@ -277,6 +278,7 @@ function applyTOD(mode){
   for (const g of ctx.glowSprites) g.s.userData.reg = true;
   if (ctx.sky){ const u = ctx.sky.material.uniforms; u.uDay.value = day ? 1 : 0; u.uFog.value.set(T.fog); }
   if (ctx.skyline) ctx.skyline.color.set(T.skyline);
+  FX.day(day);
   if (ctx.stallLight) ctx.stallLight.intensity = day ? 4 : 13;
   fpHemi.intensity = T.fpH; fpSun.intensity = T.fpS;
   renderer.shadowMap.needsUpdate = true;
@@ -284,7 +286,6 @@ function applyTOD(mode){
   if ($('sTod')) $('sTod').value = app.settings.tod;
 }
 app.setTOD = m => { applyTOD(m); localStorage.setItem(LS_SET, JSON.stringify(app.settings)); };
-let treeBase = 16;
 
 // ---------- camera ----------
 const VIEWS = {
@@ -708,16 +709,15 @@ const clock = new THREE.Clock(); let fpsT = 0, fpsN = 0, frameN = 0, perfT = 0, 
 function loop(){
   requestAnimationFrame(loop);
   const raw = clock.getDelta(), dt = Math.min(.05, raw), t = clock.elapsedTime;
-  for (const f of ctx.animated) f(t);
-  bulbs?.update(t); if (ctx.sky) ctx.sky.material.uniforms.uTime.value = t;
+  for (const f of ctx.animated) f(t, dt);
+  bulbs?.update(t); FX.update(t, renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360))); if (ctx.sky) ctx.sky.material.uniforms.uTime.value = t;
   if (snow) snow.userData.update(dt, t);
-  treeLight.intensity = treeBase + Math.sin(t * 3) * 1.5;
   if (game){
     if (app.view === 'game' && game.running) game.update(dt);
     else { hotak.update(dt); dawid.update(dt); for (const c of game.customers) c.char.update(dt); }
   }
   updatePeds(dt); ambientGreetings(dt);
-  updateCamera(dt, t); LOD_CAM.copy(camera.position);
+  updateCamera(dt, t); LOD_CAM.copy(camera.position); camera.getWorldDirection(LOD_DIR);
   if (player?.fp){ const on = app.view === 'game' && player.mode === 'fp'; player.fp.group.visible = on; if (on) player.animateArms(dt, !!game.held); }
   if (renderer.shadowMap.enabled && (frameN++ % 3) === 0) renderer.shadowMap.needsUpdate = true;
   if ((frameN & 7) === 0){ document.body.classList.toggle('in-game', app.view === 'game'); syncLockHint(); }

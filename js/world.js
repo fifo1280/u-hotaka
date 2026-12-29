@@ -3,6 +3,7 @@ import { makeSky } from './sky.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { FX } from './fx.js';
 import * as T from './textures.js';
 import { model, modelPart, swapMats, MODELS } from './models.js';
 const MODELS_OK = () => !!MODELS.facade;
@@ -338,12 +339,33 @@ export function marketHut(ctx, o){
   return g;
 }
 
+// v10.50.1: a living flame drawn on the GPU – tongues of fire rise, narrow and break off; always turned to the camera around the vertical axis
+export function flame(ctx, w = .6, h = .9){
+  const uT = { value: 0 }, m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ uniforms: { uT, uS: { value: Math.random() * 50 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `varying vec2 vU; void main(){ vU = uv; vec3 c = modelMatrix[3].xyz, r = normalize(cross(vec3(0., 1., 0.), cameraPosition - c)); gl_Position = projectionMatrix * viewMatrix * vec4(c + r * position.x + vec3(0., position.y, 0.), 1.); }`,
+    fragmentShader: `uniform float uT, uS; varying vec2 vU;
+      float h2(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+      float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + 1.), f.x), f.y); }
+      void main(){ float y = vU.y, t = uT + uS; vec2 p = vec2((vU.x - .5) * 2., y);
+        p.x += (n2(vec2(y * 2.5 - t * 1.7, t * .6)) - .5) * .75 * y;
+        float n = n2(vec2(p.x * 3.5, y * 3. - t * 2.6)) * .6 + n2(vec2(p.x * 7., y * 6. - t * 4.4)) * .4;
+        float body = 1. - abs(p.x) / (.78 * (1. - y * .82) * smoothstep(-.12, .16, y) + .02); float f = smoothstep(0., .75, body + (n - .52) * (.5 + y * 1.7)) * (1. - smoothstep(.62, 1., y)) * smoothstep(0., .06, y);
+        vec3 c = mix(vec3(1.4, .22, .02), vec3(2.2, 1.05, .22), smoothstep(.15, .65, f)); c = mix(c, vec3(2.6, 2.1, 1.1), smoothstep(.7, 1., f) * (1. - y));
+        gl_FragColor = vec4(c, f * .95);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` }));
+  m.userData.dynamic = true; ctx.animated.push(t => { uT.value = t; }); return m;
+}
+
 // Waving flag/banner
 export function banner(ctx, tex, w = 1, h = 2){
-  const geo = new THREE.PlaneGeometry(w, h, 12, 12);
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: .8 }));
-  const base = geo.attributes.position.array.slice();
-  ctx.animated.push(t => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++){ const x = base[i * 3], y = base[i * 3 + 1]; const k = (x + w / 2) / w; p.setZ(i, Math.sin(t * 2.4 + x * 3 + y * .8) * .09 * k); } p.needsUpdate = true; geo.computeVertexNormals(); });
+  // v10.50.1: the cloth waves on the GPU (it used to be recomputed on the processor every frame)
+  const geo = new THREE.PlaneGeometry(w, h, 14, 10), uT = { value: 0 }, mt = new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: .8 });
+  mt.onBeforeCompile = sh => { sh.uniforms.uT = uT; sh.uniforms.uW = { value: w };
+    const f = 'float bk = (position.x + uW * .5) / uW, ba = uT * 2.6 - position.x * 5. + position.y * .9, bb = uT * 1.1 + position.y * 2.;\n';
+    sh.vertexShader = 'uniform float uT, uW;\n' + sh.vertexShader.replace('#include <beginnormal_vertex>', f + 'vec3 objectNormal = normalize(vec3((cos(ba) * 5. * .06 + .03) * bk, -cos(bb) * .06 * bk, 1.));').replace('#include <begin_vertex>', 'vec3 transformed = position; transformed.z += (sin(ba) * .06 + sin(bb) * .045) * bk;'); };
+  const m = new THREE.Mesh(geo, mt); ctx.animated.push(t => { uT.value = t; });
   m.castShadow = true; m.userData.dynamic = true; return m;
 }
 
@@ -547,7 +569,7 @@ export function buildWorld(scene, ctx){
       const sp = new THREE.Mesh(new THREE.ConeGeometry(.12, .45, 4), m); sp.position.copy(v.clone().multiplyScalar(.42)); sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v); g.add(sp); }
     return mergeLocal(g); };
   const hs = [[0, 6.8, 1], [-8, 6.8, 9], [8, 6.8, 9], [0, 6.8, 17], [-8, 6.8, -5], [8, 6.8, -5], [0, 6.8, 9]];
-  hs.forEach(([x, y, z], i) => { const s = makeHerrnhut(i % 3 === 1 ? redStar : starMat); s.userData.dynamic = true; s.position.set(x, y, z); scene.add(s); ctx.animated.push(t => s.rotation.y = t * .2 + i);
+  hs.forEach(([x, y, z], i) => { const s = makeHerrnhut(i % 3 === 1 ? redStar : starMat); s.userData.dynamic = true; s.position.set(x, y, z); scene.add(s); ctx.animated.push(t => { s.rotation.set(Math.sin(t * .9 + i * 2) * .05, i + Math.sin(t * .23 + i) * .5, Math.sin(t * .7 + i) * .06); });   // hangs and sways in the wind
     const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctx.glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .6 })); gl.scale.set(3, 3, 1); gl.position.set(x, y, z); scene.add(gl); });
 
   // snow piles along facades
@@ -647,9 +669,9 @@ function decorate(scene, ctx){
     if (BR){ BR.position.set(x, 0, z); BR.traverse(o => { if (o.isMesh && o.material.name === 'Ember'){ o.material.emissiveIntensity = 3; o.material.toneMapped = false; o.material.side = THREE.DoubleSide; } }); scene.add(swapMats(BR, { Drum: bm })); }
     else { cyl(.36, .32, .85, bm, 14, x, .42, z, scene);
     for (const yy of [.2, .65]) cyl(.37, .37, .04, mat('#1b1d22', { metalness: .7 }), 14, x, yy, z, scene); }
-    const fmap = T.firePhoto([1, 1]); const fl = new THREE.Mesh(new THREE.ConeGeometry(.2, .5, 7), new THREE.MeshBasicMaterial({ map: fmap, color: new THREE.Color(fmap ? '#ffc890' : '#ff8a2a').multiplyScalar(fmap ? 1.6 : 2.2), toneMapped: false, transparent: true, opacity: .92 })); fl.position.set(x, 1.05, z); fl.userData.dynamic = true; scene.add(fl);
+    const fl = flame(ctx, .62, .95); fl.position.set(x, 1.2, z); scene.add(fl);
     const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctx.glowTex, color: '#ff8a40', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .8 })); gl.scale.set(4, 4, 1); gl.position.set(x, 1.2, z); scene.add(gl); ctx.glowSprites?.push({ s: gl, night: .8, day: .15 });
-    ctx.animated.push(t => { fl.scale.set(1 + Math.sin(t * 13 + x) * .12, 1 + Math.sin(t * 9 + z) * .2, 1); if (fmap){ fmap.offset.y = -t * .35; fmap.offset.x = Math.sin(t + x) * .05; } });
+    ctx.animated.push((t, dt) => { gl.scale.setScalar(4 + Math.sin(t * 7 + x) * .16 + Math.sin(t * 11.3 + z) * .1); FX.sparks(dt, x, 1.15, z, 5); FX.steam(dt, x, 1.6, z, { n: 1.5, c: .35, a: .12, s1: .5, v: 2.4 }); });
     ctx.solids.push({ x, z, r: .45 }); ctx.colliders.push({ x, z, r: .9 });
   }
   // --- lit fir trees in front of the north buildings and at the corners
@@ -667,6 +689,7 @@ function decorate(scene, ctx){
   // --- striped awnings + snow caps on the market huts
   const aw = new THREE.MeshStandardMaterial({ map: T.awningPhoto([2, .4]) || T.stripeTexture('#c8202f', '#f6f0e4', 10), roughness: .9, side: THREE.DoubleSide });
   const cv = T.canvasPhoto([3, 1]); const aw2 = cv ? new THREE.MeshStandardMaterial({ map: cv, roughness: .9, side: THREE.DoubleSide }) : aw; let hi = 0;
+  if (ctx.huts) ctx.animated.push((t, dt) => { const h = ctx.huts[Math.floor(Math.random() * ctx.huts.length)]; if (h) FX.steam(dt, h.x + Math.sin(h.ry) * 1.15 + (Math.random() - .5) * 1.4 * Math.cos(h.ry), 1.35, h.z + Math.cos(h.ry) * 1.15 - (Math.random() - .5) * 1.4 * Math.sin(h.ry), { n: 9, r: .1, s1: .4, a: .1 }); });   // steam from the punch and food
   for (const h of ctx.huts || []){
     const w = h.w || 3.6, a = new THREE.Mesh(new THREE.PlaneGeometry(w + .2, .75), hi++ % 3 === 1 ? aw2 : aw); a.position.set(0, 2.02, 1.55); a.rotation.x = -.62; const g = new THREE.Group(); g.add(a);
     g.position.set(h.x, 0, h.z); g.rotation.y = h.ry; scene.add(g);

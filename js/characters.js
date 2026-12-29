@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { PH } from './textures.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MODELS } from './models.js';
+import { Motion } from './motion.js';
 import { part, hasPart, warp, clip, clipY, keep, inflate, normals, toGeo, Relief, Tube, onBody, sheet, decal, strap } from './sculpt.js';
 import { cutWarp, shapeOf, isLong, isBig, newStyle, fluffyStyle, seniorStyle, NEW_STYLES } from './hairstyles.js';
 // v10.19: Blender body parts (hands with fingers, mittens, sneakers, winter boots) – [geometry, material name] lists
@@ -279,6 +280,7 @@ const LOD_SWAP = new Map([
 const _sv = new THREE.Vector3();
 const lodGeo = (geo, m, k = 1) => { const t = LOD_SWAP.get(geo); if (!t || !m) return geo; _sv.setFromMatrixScale(m); const sc = (geo === G.cap || geo === G.cyl ? Math.max(_sv.x, _sv.z) : Math.max(_sv.x, _sv.y, _sv.z))  * k;   /* capsules/cylinders by radius */ for (const [lim, g] of t) if (sc < lim) return g; return geo; };
 export const LOD_CAM = new THREE.Vector3(0, 1.6, 10);
+export const LOD_DIR = new THREE.Vector3(0, 0, -1);
 export const LOD_CFG = { near: 64, out: 49, half: 576 };
 // v10.20: character detail by graphics quality – on Vysoká and up the hair gets ~4× the strand geometry (set by main.js)
 export const CHAR_Q = { hairHi: true };   // squared distances; the 'Minimální' quality pulls them in
@@ -825,6 +827,7 @@ function hat(B, L, both, logo){
 
 // ---------- runtime character ----------
 const tv = new THREE.Vector3();
+const REACH = new Set(['take', 'give', 'pay']);
 export class Character {
   constructor(L, opts = {}){
     this.look = L; this.name = opts.name || '';
@@ -832,75 +835,39 @@ export class Character {
     const { mesh, bones, child, lo } = buildPerson(L, opts);
     this.mesh = mesh; this.b = Object.fromEntries(BONES.map((n, i) => [n, bones[i]]));
     this.rest = Object.fromEntries(BONES.map((n, i) => [n, bones[i].position.clone()]));
-    const g = this.group = new THREE.Group(); const root = this.root = new THREE.Group(); g.add(root); root.add(mesh);
+    const g = this.group = new THREE.Group(); const root = this.root = new THREE.Group(); g.add(root); root.add(mesh); root.add(bones[0]);   // bones outside the mesh: food in the hand stays visible on the far model too
+   
     this.lo = lo; this.far = false; this._acc = 0; this._odd = Math.random() < .5; if (lo) root.add(lo);
     if (mesh.userData.face) root.add(mesh.userData.face);   // the photo face stays on the far LOD too
     root.scale.setScalar(L.height);
     if (child) this.b.head.scale.setScalar(1.18); else if (L.young != null) this.b.head.scale.setScalar(1.13 - (L.young - 10) * .015);
-    this.t = Math.random() * 10; this.ph = Math.random() * 6; this.walk = 0; this.speaking = 0; this.emote = null; this.emoteT = 0; this.blink = 2 + Math.random() * 3;
+    this.walk = 0; this.ty = null; this.task = null; this.emoteD = 1; this.speaking = 0; this.emote = null; this.emoteT = 0; this.blink = 2 + Math.random() * 3;
     this.hand = new THREE.Group(); this.hand.position.set(0, -.07, .02); this.b.handR.add(this.hand);
     this.handL = new THREE.Group(); this.handL.position.set(0, -.07, .02); this.b.handL.add(this.handL);
-    this.lookTarget = null; this.eatT = 4 + Math.random() * 4;
+    this.lookTarget = null;
     if (!opts.noBlob){ const bl = new THREE.Mesh(G.plane, blobMat()); bl.rotation.x = -Math.PI / 2; bl.position.y = .012; bl.scale.set(.62, .5, 1); bl.renderOrder = 2; bl.userData.blob = true; g.add(bl); this.blob = bl; }
     g.traverse(o => { o.userData.char = this; });
+    this.motion = new Motion(this);
   }
   dispose(){ for (const m of [this.mesh, this.lo, this.mesh.userData.face]) m?.geometry.dispose(); this.mesh.skeleton.dispose(); }
   shadows(on){ this.mesh.castShadow = on; if (this.lo) this.lo.castShadow = on; }
   say(d = 2){ this.speaking = Math.max(this.speaking, d); }
-  setEmote(e, d = 2.5){ this.emote = e; this.emoteT = d; }
+  // a hand that is just taking or passing something finishes first; the next gesture waits for it
+  setEmote(e, d = 2.5){ if (REACH.has(this.emote) && this.emoteT > .2 && !REACH.has(e)){ this.next = [e, d]; return; } this.emote = e; this.emoteT = this.emoteD = d; }
+  reachTo(p, how = 'take', d = .8){ (this.reachAt ||= new THREE.Vector3()).copy(p); this.setEmote(how, d); }   // stretch the hand to a point in the world
+  turnTo(y){ this.ty = y; }   // turn on the spot (with small steps) instead of snapping round
   update(dt){
+    let near = true;
     // distance LOD (camera position from the last frame): low-poly mesh past ~8 m, half-rate animation past ~24 m
-    if (this.lo){ const e = this.group.matrixWorld.elements, dx = e[12] - LOD_CAM.x, dz = e[14] - LOD_CAM.z, d2 = dx * dx + dz * dz;
+    if (this.lo){ const e = this.group.matrixWorld.elements, dx = e[12] - LOD_CAM.x, dz = e[14] - LOD_CAM.z, d2 = dx * dx + dz * dz; near = d2 < 90;
       const far = this.far ? d2 > LOD_CFG.out : d2 > LOD_CFG.near; if (far !== this.far){ this.far = far; this.mesh.visible = !far; this.lo.visible = far; }
-      if (d2 > LOD_CFG.half){ this._acc += dt; this._odd = !this._odd; if (this._odd) return; dt = this._acc; this._acc = 0; } else this._acc = 0; }
-    this.t += dt; const t = this.t, w = Math.min(1.3, this.walk), b = this.b;
-    if (w > .02) this.ph += dt * (2.2 + w * 6.2);
-    const p = this.ph, s = Math.sin(p);
-    const swing = .5 * w;
-    b.thighL.rotation.x = -s * swing; b.thighR.rotation.x = s * swing;
-    b.shinL.rotation.x = w * (.1 + .75 * Math.max(0, Math.sin(p - .9))); b.shinR.rotation.x = w * (.1 + .75 * Math.max(0, Math.sin(p + Math.PI - .9)));
-    b.footL.rotation.x = -b.thighL.rotation.x * .4 - b.shinL.rotation.x * .5; b.footR.rotation.x = -b.thighR.rotation.x * .4 - b.shinR.rotation.x * .5;
-    b.hips.position.y = this.rest.hips.y - Math.abs(Math.cos(p)) * .03 * w + .012 * w;
-    b.hips.rotation.y = s * .12 * w; b.chest.rotation.y = -s * .16 * w; b.spine.rotation.x = .04 * w;
-    const br = Math.sin(t * 1.7) * .012 * (1 - Math.min(1, w)); b.chest.rotation.x = -br;
-    b.hips.rotation.z = Math.sin(t * .5) * .015 * (1 - Math.min(1, w)); b.spine.rotation.z = -b.hips.rotation.z;
-    const puff = this.look.top.type === 'puffer' || this.look.top.type === 'ski' ? .06 : 0;
-    let aL = [s * .35 * w + .02, 0, .15 + puff], aR = [-s * .35 * w + .02, 0, -.15 - puff];
-    let fL = -.12 - .2 * w, fR = -.12 - .2 * w;
-    if (this.working){ const k = Math.sin(t * 8); aR = [-.75 + k * .12, .1, -.15]; aL = [-.65 - k * .1, -.1, .15]; fR = -.9; fL = -.95; }
-    else if (this.holding){ aR = [-.25 - (w > .3 ? s * .1 : 0), 0, -.12]; fR = -1.15; }
-    if (this.link === 1){ aL = [.02 + s * .05 * w, 0, .24]; fL = -.06; } else if (this.link === -1){ aR = [.02 + s * .05 * w, 0, -.24]; fR = -.06; }   // hand in hand
-    let mo = .25 + Math.sin(t * 1.3) * .05;
-    if (this.speaking > 0){ this.speaking -= dt; mo = .8 + Math.abs(Math.sin(t * 14)) * 2.2 * (.6 + .4 * Math.sin(t * 3.1)); b.head.rotation.x = Math.sin(t * 4.5) * .05; b.head.rotation.z = Math.sin(t * 2.3) * .03; }
-    else { b.head.rotation.x *= .92; b.head.rotation.z *= .92; }
-    this.blink -= dt; if (this.blink < -.13) this.blink = 1.8 + Math.random() * 4;
-    const lid = this.blink < 0 ? 1.25 : 0;
-    let brow = 0, browY = 0, mw = 1;
-    if (this.emoteT > 0){
-      this.emoteT -= dt; const e = this.emote;
-      if (e === 'angry'){ brow = -.45; browY = -.004; aR = [-1.3 + Math.sin(t * 15) * .25, 0, -.35]; fR = -1.4; mo = Math.max(mo, .9); mw = .8; }
-      else if (e === 'happy'){ brow = .3; browY = .004; b.hips.position.y += Math.abs(Math.sin(t * 9)) * .025; mw = 1.35; mo = Math.max(mo, 1.2); aL = [-.3, 0, .9 + Math.abs(Math.sin(t * 8)) * .3]; }
-      else if (e === 'wave'){ aR = [-.2, 0, -2.7]; fR = -.4 + Math.sin(t * 11) * .45; brow = .2; browY = .003; mw = 1.2; }
-      else if (e === 'think'){ aR = [-1.4, .3, -.3]; fR = -2.2; b.head.rotation.z = .1; brow = .25; }
-      else if (e === 'shock'){ brow = .35; browY = .006; mo = 2.8; mw = .7; aL = [-.6, 0, .4]; aR = [-.6, 0, -.4]; fL = fR = -1.4; }
-      else if (e === 'eat'){ aR = [-1.1, .35, -.2]; fR = -2.3; mo = 1.4; }
-      if (this.emoteT <= 0) this.emote = null;
-    }
-    if (this.holding && !this.working && this.isCustomer && this.emote == null){ this.eatT -= dt; if (this.eatT < 0){ this.eatT = 5 + Math.random() * 6; this.setEmote('eat', 1.1); } }
-    const k = Math.min(1, dt * 10);
-    const lerpR = (bn, x, y, z) => { bn.rotation.x += (x - bn.rotation.x) * k; bn.rotation.y += (y - bn.rotation.y) * k; bn.rotation.z += (z - bn.rotation.z) * k; };
-    lerpR(b.armL, ...aL); lerpR(b.armR, ...aR);
-    b.foreL.rotation.x += (fL - b.foreL.rotation.x) * k; b.foreR.rotation.x += (fR - b.foreR.rotation.x) * k;
-    b.mouth.scale.set(mw, 1 + (mo - .25) * 1.6, 1);
-    b.lidL.rotation.x = b.lidR.rotation.x = lid;
-    b.browL.rotation.z = brow; b.browR.rotation.z = -brow; b.browL.position.y = this.rest.browL.y + browY; b.browR.position.y = this.rest.browR.y + browY;
-    if (this.lookTarget){
-      b.head.getWorldPosition(tv); const yaw = Math.atan2(this.lookTarget.x - tv.x, this.lookTarget.z - tv.z) - this.group.rotation.y;
-      const want = THREE.MathUtils.clamp(Math.atan2(Math.sin(yaw), Math.cos(yaw)), -1, 1);
-      b.neck.rotation.y += (want * .4 - b.neck.rotation.y) * .1; b.head.rotation.y += (want * .6 - b.head.rotation.y) * .1;
-      const dy = this.lookTarget.y - tv.y, dh = Math.hypot(this.lookTarget.x - tv.x, this.lookTarget.z - tv.z);
-      b.neck.rotation.x += (THREE.MathUtils.clamp(-Math.atan2(dy, dh), -.4, .4) * .7 - b.neck.rotation.x) * .1;
-    } else { b.neck.rotation.y *= .94; b.head.rotation.y *= .94; b.neck.rotation.x *= .94; }
+      // v10.50.1 perf: nobody sees the people behind the camera – they keep walking, but their joints are not computed (unless they cast a shadow)
+      const back = !this.mesh.castShadow && dx * LOD_DIR.x + dz * LOD_DIR.z < -1.5;
+      if (back) this.motion.px = null;
+      if (back || d2 > LOD_CFG.half){ this._acc = Math.min(.25, this._acc + dt); this._odd = !this._odd; if (back || this._odd) return; dt = this._acc; this._acc = 0; } else { dt += this._acc; this._acc = 0; } }
+    if (dt <= 0) return;
+    if (this.ty != null){ const g = this.group.rotation, d = Math.atan2(Math.sin(this.ty - g.y), Math.cos(this.ty - g.y)), st = Math.min(Math.abs(d), dt * Math.min(4.2, .5 + Math.abs(d) * 5)); g.y += Math.sign(d) * st; if (Math.abs(d) < .01) this.ty = null; }
+    this.motion.update(dt, near);
   }
 }
 
