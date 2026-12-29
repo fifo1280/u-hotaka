@@ -54,6 +54,7 @@ Klíč se ukládá jen do localStorage tvého prohlížeče a posílá se přím
 - `js/world.js` – náměstí (fasády, radniční věž, Neptunova kašna, strom, stánky, řetězy světel, Herrnhutské hvězdy, sníh)
 - `js/stall.js` – stánek podle fotky + stroje (lis na churros, fritéza, pánev na poffertjes, vitrína…)
 - `js/characters.js` – procedurální postavy (16 účesů, 10 čepic, 7 typů zimních bund, emoce)
+- `js/motion.js` – pohyb postav (chůze, gesta, ruce), `js/fx.js` – pára, kouř, dech a jiskry
 - `js/game.js` – vaření, zákazníci, objednávky, chat, nadávky
 - `js/story.js` – příběh (5 večerů s úkoly), `js/dad.js` – povídání s tátou, `js/dialogue.js` – fráze ve 4 jazycích, `js/ai.js` – AI zákazníci
 - `js/progress.js` – recenze zákazníků a odznaky

@@ -2,6 +2,17 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.50.1 – nové animace
+- **Chůze úplně znovu:** nohy došlapují přesně na zem a krok se řídí skutečnou rychlostí, takže nikdo neklouže. Lidé se plynule rozcházejí, zastavují a otáčejí na místě, přenášejí váhu a dýchají.
+- **Nová gesta:** mávání, tleskání, přemýšlení, zlobení, leknutí i jídlo mají nové pohyby a plynule na sebe navazují. Při mluvení lidé gestikulují.
+- **Zákazníci v zimě** si mnou a zahřívají ruce, přešlapují, rozhlížejí se nebo koukají na hodinky. Kolemjdoucí se na tebe podívají, když jdou blízko.
+- **Jídlo putuje z ruky do ruky:** zákazník si pro něj sáhne na pult, nese ho rovně a při placení natáhne ruku k terminálu.
+- **Táta pracuje rukama** tam, kde opravdu něco dělá: točí klikou, smaží, obaluje, ťuká do kasy. Hotové jídlo donese v ruce a položí na pult.
+- Věc v ruce se lehce houpe při otáčení a chůzi, koš fritézy pruží a otřepe olej, klika lisu dobíhá, dveře se zhoupnou.
+- **Pára, kouř, dech v mrazu a jiskry.** Ohně v sudech mají opravdové plameny, hvězdy nad náměstím se houpou ve větru, vlajky se vlní.
+- **Pryč jsou zbytečné animace:** točící se šipka s kroužkem, poskakování, točení hvězd dokola, náhodné cinkání nářadí a houpání kamery u stroje.
+- Výkon: vlajky i všechny částice počítá grafika a lidem za tvými zády se nepočítají klouby.
+
 ## v10.50 – táta u kasy
 - **Táta obsluhuje kasu jen ve chvíli, kdy ty připravuješ objednávku** (něco držíš, pracuješ u stanice nebo se ti něco smaží či peče). Když nic nepřipravuješ, kasa je tvoje.
 - Jakmile začneš připravovat a někdo chce platit, táta jde ke kase hned a svoje rozdělané jídlo dodělá potom.

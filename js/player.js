@@ -124,14 +124,19 @@ export class Player {
     A.work += ((this.working ? 1 : 0) - A.work) * Math.min(1, dt * 8);
     const bx = Math.sin(this.bob * .5) * .012 * sp, by = Math.abs(Math.sin(this.bob)) * .016 * sp, idle = Math.sin(t * 1.4) * .004;
     const hold = held ? 1 : 0;
+    // the hand lags a little behind the head when you look around, and a new thing comes up from below
+    const dY = Math.atan2(Math.sin(this.camYaw - (this._cy ?? this.camYaw)), Math.cos(this.camYaw - (this._cy ?? this.camYaw))), dP = this.camPitch - (this._cp ?? this.camPitch); this._cy = this.camYaw; this._cp = this.camPitch;
+    const ks = 1 - Math.exp(-dt * 12), id = 1 / Math.max(dt, .004), cq = (x, m) => Math.max(-m, Math.min(m, x));
+    A.sx = (A.sx || 0) + (cq(dY * id * .012, .05) - (A.sx || 0)) * ks; A.sy = (A.sy || 0) + (cq(dP * id * .01, .04) - (A.sy || 0)) * ks;
+    if (A.pick){ A.pick = 0; f.R.pivot.position.y -= .2; f.R.pivot.rotation.x -= .35; }
     // right arm
-    let rx = .9 + hold * .15, ry = .22, rz = 0, px = .2 + bx, py = -.02 + by + idle, pz = -.3;
+    let rx = .9 + hold * .15 - A.sy * 1.5, ry = .22 + A.sx * 1.6, rz = A.sx * -1.8 + bx * 1.2, px = .2 + bx + A.sx, py = -.02 - by + idle + A.sy, pz = -.3;
     let lx = .85, ly = -.22, lz = 0, lpx = -.2 - bx, lpy = -.02 + by + idle, lpz = -.3;
     if (A.crank != null){ // right hand turns the crank: circle in the view plane
       const a = A.crank; rx = 1.25 + Math.sin(a) * .22; ry = .2 + Math.cos(a) * .28; px = .13 + Math.cos(a) * .05; py = -.2 + Math.sin(a) * .06; pz = -.28;
       lx = 1.2; ly = -.35; lpx = -.15; lpy = -.28; lpz = -.25;
     } else if (A.work > .01){ const w = A.work, k = Math.sin(t * 9) * .06; rx += w * (.35 + k); lx += w * (.3 - k); px -= w * .04; lpx += w * .04; }
-    const R_ = f.R.pivot, L_ = f.L.pivot, kk = Math.min(1, dt * 14);
+    const R_ = f.R.pivot, L_ = f.L.pivot, kk = 1 - Math.exp(-dt * 13);
     const s = (o, x, y, z, ax, ay, az) => { o.position.x += (x - o.position.x) * kk; o.position.y += (y - o.position.y) * kk; o.position.z += (z - o.position.z) * kk; o.rotation.x += (ax - o.rotation.x) * kk; o.rotation.y += (ay - o.rotation.y) * kk; o.rotation.z += (az - o.rotation.z) * kk; };
     s(R_, px, py, pz, rx, ry, rz); s(L_, lpx, lpy, lpz, lx, ly, lz);
   }
@@ -163,7 +168,7 @@ export class Player {
     if (this.focus) this.lastFocus = this.focus;
     this.fb += ((this.focus ? 1 : 0) - this.fb) * Math.min(1, dt * 4.5);
     const F = this.lastFocus;
-    if (F && this.fb > .002){ const s = this.fb * this.fb * (3 - 2 * this.fb); cp.lerp(F.pos, s); cl.lerp(F.look, s); cp.y += Math.sin(performance.now() / 900) * .003 * s; }
+    if (F && this.fb > .002){ const s = this.fb * this.fb * (3 - 2 * this.fb); cp.lerp(F.pos, s); cl.lerp(F.look, s); }
     if (this.mode !== 'fp') this.char.group.visible = this.fb < .4;
     camera.position.copy(cp); camera.lookAt(cl);
   }
