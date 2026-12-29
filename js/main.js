@@ -13,6 +13,7 @@ import { FLAGS, MENU } from './dialogue.js';
 import { loadPhotos as T_loadPhotos, setTexScale as T_setTexScale, setPersistCanvases as T_setPersist } from './textures.js';
 import { FX } from './fx.js';
 import { Audio } from './audio.js';
+import { createPhotoMode } from './photomode.js';
 import { Auth } from './auth.js';
 import { noEmo } from './text.js';
 import { flagIco } from './till.js';
@@ -108,12 +109,12 @@ const recommend = () => gfx.recommend(isTouch, app.gpu);
 let lodPot = false;
 function updLOD(){
   const H = renderer.domElement.height || innerHeight, d0 = lodPot ? Math.sqrt(20) : 8;
-  const d = Math.min(d0, Math.max(3.5, 1.7 * H / (2 * Math.tan(camera.fov * Math.PI / 360) * 170)));
+  const d = Math.min(app.photo?.active && !lodPot ? 40 : d0, Math.max(3.5, 1.7 * H / (2 * Math.tan(camera.fov * Math.PI / 360) * 170)));   // photo mode zooms in: keep detailed people further away
   LOD_CFG.near = d * d; LOD_CFG.out = (d * .875) ** 2;
 }
 function resize(){
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); gfx.setSize(w, h, renderer.getPixelRatio());
-  camera.aspect = w / h; camera.fov = Math.min(100, app.settings.fov * (w / h < 1 ? 1.35 : 1)); camera.updateProjectionMatrix();
+  camera.aspect = w / h; camera.fov = Math.min(100, app.settings.fov * (w / h < 1 ? 1.35 : 1)); if (app.photo?.active) camera.fov = app.photo.fov; camera.updateProjectionMatrix();
   updLOD();
   fpCamera.aspect = camera.aspect; fpCamera.fov = camera.fov; fpCamera.updateProjectionMatrix();
 }
@@ -294,12 +295,12 @@ const VIEWS = {
   menu: { pos: new THREE.Vector3(.4, 2.5, 11.8), look: new THREE.Vector3(-.4, 2.6, -2) },
   front: { pos: new THREE.Vector3(.3, 2.2, 9), look: new THREE.Vector3(0, 1.6, 0) },
 };
-const cam = { pos: VIEWS.menu.pos.clone(), look: VIEWS.menu.look.clone(), orbit: { az: .3, el: .35, r: 16 } };
+const cam = { pos: VIEWS.menu.pos.clone(), look: VIEWS.menu.look.clone() };
 function updateCamera(dt, t){
+  if (app.view === 'photo') return;   // js/photomode.js drives the camera
   if (app.view === 'game'){ player.updateCamera(camera, dt); cam.pos.copy(camera.position); cam.look.copy(player.camLook); return; }
   let tp, tl;
   if (app.view === 'menu'){ tp = VIEWS.menu.pos.clone().add(new THREE.Vector3(Math.sin(t * .08) * 1.6, Math.sin(t * .11) * .3, Math.cos(t * .08) * .6)); tl = VIEWS.menu.look; if (app.layout === 'pp') tl = tl.clone().setY(-2.6); }
-  else if (app.view === 'photo'){ const o = cam.orbit; tl = new THREE.Vector3(0, 2, 2); tp = new THREE.Vector3(Math.sin(o.az) * Math.cos(o.el) * o.r, Math.sin(o.el) * o.r + 1, Math.cos(o.az) * Math.cos(o.el) * o.r + 2); }
   else { tp = cam.storyPos || VIEWS.front.pos; tl = cam.storyLook || VIEWS.front.look; }
   const k = 1 - Math.pow(.03, dt);
   cam.pos.lerp(tp, k); cam.look.lerp(tl, k);
@@ -344,10 +345,8 @@ canvas.addEventListener('pointermove', e => {
     knob.style.transform = `translate(${dx}px,${dy}px)`; player.joy.set(dx / max, dy / max); return;
   }
   const p = ptrs.get(e.pointerId); if (!p) return;
-  if (ptrs.size === 2 && app.view === 'photo'){ const [a, b] = [...ptrs.values()]; const d0 = Math.hypot(a.lx - b.lx, a.ly - b.ly); p.lx = e.clientX; p.ly = e.clientY; const [c, d] = [...ptrs.values()]; const d1 = Math.hypot(c.lx - d.lx, c.ly - d.ly); cam.orbit.r = THREE.MathUtils.clamp(cam.orbit.r * d0 / (d1 || 1), 4, 34); return; }
   const mx = e.clientX - p.lx, my = e.clientY - p.ly; p.lx = e.clientX; p.ly = e.clientY; p.moved += Math.abs(mx) + Math.abs(my);
-  if (app.view === 'photo'){ cam.orbit.az -= mx * .005; cam.orbit.el = THREE.MathUtils.clamp(cam.orbit.el + my * .004, .05, 1.3); }
-  else if (inGame()){ const s = app.settings.sens * (e.pointerType === 'touch' ? 1.3 : 1); player.look(mx * s, my * s); }
+  if (inGame()){ const s = app.settings.sens * (e.pointerType === 'touch' ? 1.3 : 1); player.look(mx * s, my * s); }
 });
 const endPtr = e => {
   if (e.pointerType !== 'touch' && locked()){ game.releaseHold(); return; }
@@ -365,8 +364,8 @@ const endPtr = e => {
   else { const c = custs.find(c => c.char.group === o); if (c.state === 'topay') game.openPOS(c); else if (game.target?.c === c) game.openChat(c); else game.walkToCustomer(c); }
 };
 canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
-canvas.addEventListener('wheel', e => { if (app.view === 'photo') cam.orbit.r = THREE.MathUtils.clamp(cam.orbit.r + e.deltaY * .01, 4, 34); else if (inGame()) player.zoom(e.deltaY * .003); }, { passive: true });
-addEventListener('contextmenu', e => e.preventDefault(), true);
+canvas.addEventListener('wheel', e => { if (inGame()) player.zoom(e.deltaY * .003); }, { passive: true });
+addEventListener('contextmenu', e => { if (e.target.id !== 'pmImg') e.preventDefault(); }, true);   // the finished photo can be saved by a long press / right click
 addEventListener('auxclick', e => e.preventDefault(), true);
 canvas.addEventListener('mousedown', e => { if (e.button !== 0) e.preventDefault(); });
 
@@ -375,7 +374,6 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') lastEsc = performance.now();
   if (!$('fameScr').classList.contains('hidden')){ if (e.key === 'Escape'){ e.preventDefault(); closeFame(); } return; }
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT'){ if (e.key === 'Escape'){ e.target.blur(); game?.closeChat(); } return; }
-  if (app.view === 'photo' && e.key === 'Escape') return exitPhoto?.();
   if (app.view !== 'game') return;
   if (!$('tour').classList.contains('hidden')){ if (e.key === 'Escape') tour.end(); else if (e.code === 'Enter' || e.code === 'Space'){ e.preventDefault(); tour.step(1); } return; }
   if (!$('book').classList.contains('hidden')){ if (e.key === 'Escape' || e.code === 'KeyR' || e.code === 'KeyH' || e.key === 'F1'){ e.preventDefault(); toggleBook(false); } return; }
@@ -575,12 +573,13 @@ function pause(){
   game.running = false; player.keys.clear(); game.releaseHold(); game.endCrank(); unlockPtr();
   $('modalBody').className = 'panel narrow pause';
   $('modalBody').innerHTML = `<h2>Pauza</h2><button class="btn primary" id="pRes">${ic('play')}Pokračovat</button>
-    <div class="p-grid"><button class="btn" id="pBook">${ic('help')}Nápověda</button><button class="btn" id="pSet">${ic('sliders')}Nastavení</button><button class="btn" id="pFame">${ic('medal')}Odznaky</button><button class="btn" id="pCam">${ic('view')}<span>${player.mode === 'tp' ? 'Vidět očima Hoťáka' : 'Vidět Hoťáka zezadu'}</span></button></div>
+    <div class="p-grid"><button class="btn" id="pPhoto">${ic('camera')}Fotomód</button><button class="btn" id="pBook">${ic('help')}Nápověda</button><button class="btn" id="pSet">${ic('sliders')}Nastavení</button><button class="btn" id="pFame">${ic('medal')}Odznaky</button><button class="btn" id="pCam">${ic('view')}<span>${player.mode === 'tp' ? 'Vidět očima Hoťáka' : 'Vidět Hoťáka zezadu'}</span></button></div>
     ${game.mode === 'sandbox' ? `<label class="p-rate">Zákazníků<input type="range" id="pRate" min=".3" max="3" step=".1" value="${app.sandboxRate || 1}"></label>` : ''}
     <div class="p-end"><button class="btn ghost" id="pEnd">${game.mode === 'sandbox' ? 'Ukončit směnu' : 'Přeskočit večer'}</button><button class="btn ghost" id="pMenu">Odejít do menu</button></div>`;
   show('modal');
   $('pRes').onclick = () => { show(null); game.running = true; if (!isTouch) lockPtr(); };
   $('pBook').onclick = () => { show(null); toggleBook(true, 'now'); };
+  $('pPhoto').onclick = () => openPhoto('pause');
   $('pFame').onclick = () => openFame();
   $('pCam').onclick = () => { toggleCam(); $('pRes').click(); };
   $('pSet').onclick = () => openSettings(() => pause());
@@ -665,14 +664,20 @@ async function afterLogin(){ app.save = Auth.adoptGuest(await Auth.load()) || { 
 // ---------- menu buttons ----------
 $('btnStory').onclick = () => { Audio.init(); Audio.resume(); Audio.setVolumes(app.settings); startStory(); };
 $('btnSandbox').onclick = () => { Audio.init(); Audio.resume(); Audio.setVolumes(app.settings); beginPlay('sandbox', { title: 'Sandbox', menu: ['churros', 'apfelkrapfen', 'kakao', 'poffertjes'], spawn: 1.1, special: [] }); };
-let exitPhoto = null;
-$('btnPhoto').onclick = () => {
-  app.view = 'photo'; show(null); app.toast('Táhni = otáčet, kolečko/pinch = zoom, Esc = zpět');
-  const back = document.createElement('button'); back.className = 'icon'; back.id = 'photoBack'; back.innerHTML = ic('close') + 'Zpět'; back.style.cssText = 'position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));z-index:60;width:auto;height:48px;padding:0 16px;font-size:17px;font-weight:800;touch-action:manipulation'; document.body.appendChild(back);
-  exitPhoto = () => { if (!exitPhoto) return; back.remove(); exitPhoto = null; enterMenu(); };
-  back.addEventListener('pointerup', e => { e.stopPropagation(); exitPhoto?.(); }); back.addEventListener('click', () => exitPhoto?.());
-  for (const ev of ['pointerdown', 'touchstart']) back.addEventListener(ev, e => e.stopPropagation(), { passive: true });
-};
+// ---------- photo mode (js/photomode.js) ----------
+const canPhoto = () => inGame() && !game.posC && !game.chatWith && !game.dadTalk?.isOpen && ['book', 'tour', 'fameScr'].every(id => $(id).classList.contains('hidden')) && !$('modal').classList.contains('show');
+const photo = app.photo = createPhotoMode({
+  app, renderer, scene, camera, gfx, applyTOD, fill: v => { hemi.intensity = (TOD[app.settings.tod] || TOD.night).hemi * (1 + v * 3); }, resize, applyPR, updLOD, snow: () => snow, time: () => simT,
+  actors: () => ({ hotak, dawid, people: [...peds.map(p => p.c), ...game.customers.flatMap(c => [c.char, c.mate].filter(Boolean))] }),
+  fx: () => fxUpdate(simT), canOpen: canPhoto, open: openPhoto,
+  onExit(from){ if (from === 'menu') return enterMenu(); app.view = 'game'; $('hud').classList.remove('hidden'); if (from === 'pause') return pause(); game.running = true; if (!isTouch) lockPtr(); },
+});
+function openPhoto(from){
+  if (from !== 'menu'){ game.running = false; player.keys.clear(); player.joy.set(0, 0); joyId = null; joyEl.classList.remove('on'); game.releaseHold(); game.endCrank(); game.arrow.visible = false; app.persist(true); }
+  show(null); $('hud').classList.add('hidden'); unlockPtr(); photo.enter(from); syncLockHint();
+}
+$('btnPhoto').onclick = () => openPhoto('menu');
+$('hudPhoto').onclick = () => { if (canPhoto()) openPhoto('game'); };
 $('btnSettings').onclick = () => openSettings();
 $('btnHelp').onclick = () => toggleBook(true, 'now');
 // ---- update button: bypass every cache and load the newest build ----
@@ -721,19 +726,22 @@ $('puterSign').onclick = async () => { try { const ok = await puterSignIn(); set
 document.querySelectorAll('[data-tod]').forEach(b => b.onclick = () => app.setTOD(b.dataset.tod));
 
 // ---------- loop ----------
+let simT = 0;   // game time: stands still while photo mode freezes the scene
+const fxUpdate = t => FX.update(t, renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)));
 const clock = new THREE.Clock(); let fpsT = 0, fpsN = 0, frameN = 0, perfT = 0, perfN = 0, settle = 2;
 function loop(){
   requestAnimationFrame(loop);
-  const raw = clock.getDelta(), dt = Math.min(.05, raw), t = clock.elapsedTime;
+  const raw = clock.getDelta(), real = Math.min(.05, raw), dt = photo.frozen ? 0 : real, t = photo.frozen ? simT : (simT += raw);
   for (const f of ctx.animated) f(t, dt);
-  bulbs?.update(t); FX.update(t, renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360))); if (ctx.sky) ctx.sky.material.uniforms.uTime.value = t;
+  bulbs?.update(t); fxUpdate(t); if (ctx.sky) ctx.sky.material.uniforms.uTime.value = t;
   if (snow) snow.userData.update(dt, t);
   if (game){
     if (app.view === 'game' && game.running) game.update(dt);
-    else { hotak.update(dt); dawid.update(dt); for (const c of game.customers) c.char.update(dt); }
+    else { hotak.update(dt); dawid.update(dt); for (const c of game.customers){ c.char.update(dt); if (photo.active) c.mate?.update(dt); } }
   }
-  updatePeds(dt); ambientGreetings(dt);
-  updateCamera(dt, t); LOD_CAM.copy(camera.position); camera.getWorldDirection(LOD_DIR);
+  if (photo.frozen){ for (const p of peds) if (p.c.group.visible && !p.claimed) p.c.update(0); } else updatePeds(dt);
+  ambientGreetings(dt);
+  updateCamera(dt, t); if (photo.active) photo.update(real); LOD_CAM.copy(camera.position); camera.getWorldDirection(LOD_DIR);
   if (player?.fp){ const on = app.view === 'game' && player.mode === 'fp'; player.fp.group.visible = on; if (on) player.animateArms(dt, !!game.held); }
   if (renderer.shadowMap.enabled && (frameN++ % 3) === 0) renderer.shadowMap.needsUpdate = true;
   if ((frameN & 7) === 0){ document.body.classList.toggle('in-game', app.view === 'game'); syncLockHint(); }

@@ -289,6 +289,7 @@ export class Helper {
           ${row('chat', '', 'Bublina', 'Promluvit si s tátou')}
           ${row('refresh', '', 'Lis', 'Krouž prstem v kroužku vpravo')}
           ${row('help', '', 'Otazník nahoře', 'Tahle nápověda')}
+          ${row('camera', '', 'Foťák nahoře', 'Fotomód – hra se zastaví a ty fotíš')}
           ${row('pause', '', 'Pauza', 'Nastavení a odchod do menu')}</div>` :
         `<div class="ctrl-grid">
           ${row('', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>', 'Chůze', 'Shift = běh')}
@@ -301,6 +302,7 @@ export class Helper {
           ${row('', '<kbd>R</kbd>', 'Recepty', '')}
           ${row('', '<kbd>G</kbd>', 'Doveď mě', 'Hoťák sám dojde, kam má')}
           ${row('', '<kbd>V</kbd>', 'Kamera', '1. / 3. osoba')}
+          ${row('', '<kbd>P</kbd>', 'Fotomód', 'Hra se zastaví a ty fotíš')}
           ${row('', '<kbd>Esc</kbd>', 'Pauza', '')}
           ${row('refresh', '', 'Lis', 'Klikni a krouž myší dokola')}</div>`;
     } else {
@@ -326,6 +328,7 @@ const FAQ = [
   { q: 'Kde je táta a co umí?', tags: 'tata dawid', a: 'Táta Dawid stojí vpravo ve stánku. Když se na něj podíváš, můžeš mu říct, ať vaří s tebou, nebo ať doplní vitrínu. Kasu obsluhuje jen ve chvíli, kdy <b>ty připravuješ objednávku</b>. Jinak zákazníky kasíruješ ty.' },
   { q: 'Hra se seká', tags: 'lag fps pomale grafika', a: 'Otevři <b>Nastavení → Grafika</b> a zmáčkni <b>Vybrat za mě</b>, nebo vyber nižší možnost (třeba Vyvážená nebo Nízká).', act: ['Otevřít nastavení grafiky', h => { h.closeCenter(); h.app.hooks.openSettings?.('gfx'); }] },
   { q: 'Jak zapnu nejlepší grafiku?', tags: 'raytracing extreme ultra grafika', a: 'V <b>Nastavení → Grafika</b> vyber <b>Extrémní</b> nebo <b>Extrémní + odrazy</b>. Odrazy na mokré dlažbě fungují jako ray tracing přímo v prohlížeči (screen-space). Potřebuješ silné herní PC.', act: ['Otevřít nastavení grafiky', h => { h.closeCenter(); h.app.hooks.openSettings?.('gfx'); }] },
+  { q: 'Jak si vyfotím stánek?', tags: 'fotka foto fotomod fotoaparat screenshot selfie filtr instagram', a: 'Klikni na <b>foťák</b> nahoře, na PC stačí klávesa <b>P</b>. Hra se zastaví, kamerou si zaletíš, kam chceš, vybereš filtr, pózu a rámeček a fotku si uložíš nebo pošleš. Fotomód je i v menu a v pauze.' },
   { q: 'Tlačítka jsou moc malá / velká', tags: 'velikost ui', a: 'V <b>Nastavení → Ovládání</b> posuň <b>Velikost rozhraní</b>.', act: ['Otevřít nastavení', h => { h.closeCenter(); h.app.hooks.openSettings?.('controls'); }] },
   { q: 'Nechci, aby mi hra radila', tags: 'napoveda vypnout', a: 'V <b>Nastavení → Hra</b> přepni Nápovědu na <b>Vypnutá</b>.' },
   { q: 'Jak se uloží můj postup?', tags: 'ulozit ucet', a: 'Hra ukládá sama. S účtem v cloudu se postup přenáší mezi zařízeními, bez účtu zůstává v tomhle prohlížeči. Kód uložení najdeš v <b>Nastavení → Účet</b>.' },

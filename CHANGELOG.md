@@ -2,6 +2,14 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.50.3 – fotomód
+- **Fotomód:** ve hře klikni na foťák nahoře nebo zmáčkni P, najdeš ho i v menu a v pauze. Hra se zastaví, kamerou si zaletíš, kam chceš, a po návratu pokračuješ přesně tam, kde jsi skončil. V menu nahradil Prohlídku trhu.
+- **Kamera:** zoom, náklon, rozostření pozadí s ostřením na místo, kam klikneš, přisvětlení, mřížka, den a noc, sníh.
+- **8 filtrů** (Svařák, Mráz, Zlatá hodinka, Kino, Retro, Barvy, Černobílá, Sépie) a vlastní jas, kontrast, sytost, teplota a vinětace.
+- **Hoťák a táta pózují:** 10 póz, postavíš je před kameru, otočíš je, selfie na jedno klepnutí. Všichni na trhu se můžou podívat do foťáku.
+- **Rámečky** Polaroid, Pohlednice, Film a Vánoční, k tomu tvar 1 : 1, 4 : 5, 9 : 16 a 16 : 9.
+- Fotka se uloží ve vyšším rozlišení, než v jakém hra běží, a na mobilu ji jde rovnou poslat.
+
 ## v10.50.2 – nové rozhraní
 - **Jeden vzhled pro celou hru:** tmavě zelené tabule, papírové lístky a pruhovaná markýza ze stánku. Menu, nastavení, nápověda, pauza, kasa i povídání s tátou k sobě konečně patří.
 - **Méně věcí na obrazovce:** ve hře vidíš peníze, jeden pokyn, co dělat teď, a lístky. Panel s věcí v ruce je vidět, jen když něco držíš, tlačítko Podat, jen když je jídlo hotové. Recepty jsou v nápovědě a pohled kamery v pauze (nebo klávesa V).

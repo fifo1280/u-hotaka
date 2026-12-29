@@ -8,43 +8,45 @@
 <meta name="claude:search" content="A 3D cooking and story game set at a churros stall on a snowy Christmas market square at dusk. You fry churros, poffertjes and apple fritters, coat them in sugar, add dips and serve multilingual customers with subtitles, chat with them or scold rude ones. Warm string lights, a big Christmas tree and old town facades; story mode plus a sandbox.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400..900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=10.50.2">
+<link rel="stylesheet" href="css/style.css?v=10.50.3">
+<link rel="stylesheet" href="css/photo.css?v=10.50.3">
 <script type="importmap">
 {
  "imports": {
   "three": "./lib/three.module.js",
   "three/addons/": "./lib/addons/",
-  "./js/ai.js": "./js/ai.js?v=10.50.2",
-  "./js/audio.js": "./js/audio.js?v=10.50.2",
-  "./js/auth.js": "./js/auth.js?v=10.50.2",
-  "./js/characters.js": "./js/characters.js?v=10.50.2",
-  "./js/dad.js": "./js/dad.js?v=10.50.2",
-  "./js/dialogue.js": "./js/dialogue.js?v=10.50.2",
-  "./js/equipment.js": "./js/equipment.js?v=10.50.2",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=10.50.2",
-  "./js/fx.js": "./js/fx.js?v=10.50.2",
-  "./js/motion.js": "./js/motion.js?v=10.50.2",
-  "./js/game.js": "./js/game.js?v=10.50.2",
-  "./js/models.js": "./js/models.js?v=10.50.2",
-  "./js/sculpt.js": "./js/sculpt.js?v=10.50.2",
-  "./js/hairstyles.js": "./js/hairstyles.js?v=10.50.2",
-  "./js/term3d.js": "./js/term3d.js?v=10.50.2",
-  "./js/hlasky.js": "./js/hlasky.js?v=10.50.2",
-  "./js/gfx.js": "./js/gfx.js?v=10.50.2",
-  "./js/main.js": "./js/main.js?v=10.50.2",
-  "./js/player.js": "./js/player.js?v=10.50.2",
-  "./js/progress.js": "./js/progress.js?v=10.50.2",
-  "./js/rares.js": "./js/rares.js?v=10.50.2",
-  "./js/sky.js": "./js/sky.js?v=10.50.2",
-  "./js/stall.js": "./js/stall.js?v=10.50.2",
-  "./js/story.js": "./js/story.js?v=10.50.2",
-  "./js/tables.js": "./js/tables.js?v=10.50.2",
-  "./js/text.js": "./js/text.js?v=10.50.2",
-  "./js/textures.js": "./js/textures.js?v=10.50.2",
-  "./js/till.js": "./js/till.js?v=10.50.2",
-  "./js/ui.js": "./js/ui.js?v=10.50.2",
-  "./js/world.js": "./js/world.js?v=10.50.2",
-  "./js/world2.js": "./js/world2.js?v=10.50.2"
+  "./js/ai.js": "./js/ai.js?v=10.50.3",
+  "./js/audio.js": "./js/audio.js?v=10.50.3",
+  "./js/auth.js": "./js/auth.js?v=10.50.3",
+  "./js/characters.js": "./js/characters.js?v=10.50.3",
+  "./js/dad.js": "./js/dad.js?v=10.50.3",
+  "./js/dialogue.js": "./js/dialogue.js?v=10.50.3",
+  "./js/equipment.js": "./js/equipment.js?v=10.50.3",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=10.50.3",
+  "./js/fx.js": "./js/fx.js?v=10.50.3",
+  "./js/motion.js": "./js/motion.js?v=10.50.3",
+  "./js/game.js": "./js/game.js?v=10.50.3",
+  "./js/models.js": "./js/models.js?v=10.50.3",
+  "./js/sculpt.js": "./js/sculpt.js?v=10.50.3",
+  "./js/hairstyles.js": "./js/hairstyles.js?v=10.50.3",
+  "./js/term3d.js": "./js/term3d.js?v=10.50.3",
+  "./js/hlasky.js": "./js/hlasky.js?v=10.50.3",
+  "./js/gfx.js": "./js/gfx.js?v=10.50.3",
+  "./js/main.js": "./js/main.js?v=10.50.3",
+  "./js/photomode.js": "./js/photomode.js?v=10.50.3",
+  "./js/player.js": "./js/player.js?v=10.50.3",
+  "./js/progress.js": "./js/progress.js?v=10.50.3",
+  "./js/rares.js": "./js/rares.js?v=10.50.3",
+  "./js/sky.js": "./js/sky.js?v=10.50.3",
+  "./js/stall.js": "./js/stall.js?v=10.50.3",
+  "./js/story.js": "./js/story.js?v=10.50.3",
+  "./js/tables.js": "./js/tables.js?v=10.50.3",
+  "./js/text.js": "./js/text.js?v=10.50.3",
+  "./js/textures.js": "./js/textures.js?v=10.50.3",
+  "./js/till.js": "./js/till.js?v=10.50.3",
+  "./js/ui.js": "./js/ui.js?v=10.50.3",
+  "./js/world.js": "./js/world.js?v=10.50.3",
+  "./js/world2.js": "./js/world2.js?v=10.50.3"
  }
 }
 </script>
@@ -153,7 +155,7 @@
     <button class="mm-item primary" id="btnStory"><svg class="ic"><use href="#i-play"/></svg><span class="mm-txt"><b>Příběh</b><small id="mmStoryInfo">Večery u stánku s tátou</small></span></button>
     <div class="mm-grid">
     <button class="mm-item" id="btnSandbox"><svg class="ic"><use href="#i-stall"/></svg><span class="mm-txt"><b>Volná hra</b><small>Bez úkolů</small></span></button>
-    <button class="mm-item" id="btnPhoto"><svg class="ic"><use href="#i-camera"/></svg><span class="mm-txt"><b>Prohlídka trhu</b><small>Volná kamera</small></span></button>
+    <button class="mm-item" id="btnPhoto"><svg class="ic"><use href="#i-camera"/></svg><span class="mm-txt"><b>Fotomód</b><small>Filtry a pózy</small></span></button>
     <button class="mm-item" id="btnIndex"><svg class="ic"><use href="#i-cards"/></svg><span class="mm-txt"><b>Index lidí</b><small id="mmIndexInfo">Vzácní zákazníci</small></span></button>
     <button class="mm-item" id="btnFame"><svg class="ic"><use href="#i-medal"/></svg><span class="mm-txt"><b>Odznaky</b><small id="mmFameInfo">A recenze stánku</small></span></button>
     </div>
@@ -162,7 +164,7 @@
     <button class="mm-link" id="btnHelp"><svg class="ic"><use href="#i-help"/></svg><span>Jak se hraje</span></button>
     </div>
     <footer class="mm-foot"><div id="menuUser" class="mm-user"></div><button class="mm-link" id="btnLogout"><span>Odhlásit</span></button></footer>
-    <div class="mm-ver" data-c="mm-ver"><span data-c="mm-ver">v<b>10.50.2</b></span><button id="btnLog">Co je nového</button><button id="btnUpdate"><span id="mmUpdInfo">Načíst novou verzi</span></button></div>
+    <div class="mm-ver" data-c="mm-ver"><span data-c="mm-ver">v<b>10.50.3</b></span><button id="btnLog">Co je nového</button><button id="btnUpdate"><span id="mmUpdInfo">Načíst novou verzi</span></button></div>
   </div></aside>
 </div>
 
@@ -193,6 +195,7 @@
   </div>
   <div id="topBtns">
     <button class="icon" id="hudHelp" title="Nápověda a recepty (H)" aria-label="Nápověda a recepty"><svg class="ic"><use href="#i-help"/></svg></button>
+    <button class="icon" id="hudPhoto" title="Fotomód (P)" aria-label="Fotomód"><svg class="ic"><use href="#i-camera"/></svg></button>
     <button class="icon" id="hudMenu" title="Pauza (Esc)" aria-label="Pauza"><svg class="ic"><use href="#i-pause"/></svg></button>
   </div>
   <div id="held" class="glass"><div class="held-ico" id="heldIco"></div><div id="heldTxt"></div><button id="heldTrash" title="Vyhodit (X)"><svg class="ic"><use href="#i-trash"/></svg></button></div>
@@ -281,6 +284,6 @@
 <div id="toast"><div id="revPop" class="hidden" aria-live="polite"></div></div>
 <div id="fps" class="hidden"></div>
 
-<script type="module" src="js/main.js?v=10.50.2"></script>
+<script type="module" src="js/main.js?v=10.50.3"></script>
 </body>
 </html>

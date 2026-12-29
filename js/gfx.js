@@ -58,12 +58,13 @@ export function createGfx({ renderer, scene, camera, fpScene, fpCamera, bloomRes
   const output = new OutputPass();
   const grade = new ShaderPass(GradeShader);
   let gtao = null, ssr = null, smaa = null, loading = null;
-  const state = { opts: null, needsComposer: false, reflect: [], pr: 1 };
+  const state = { opts: null, needsComposer: false, reflect: [], pr: 1, built: null, extra: null };
   // AO / reflection G-buffers must only see solid geometry: glow sprites, snow, light halos and other
   // see-through things would otherwise turn into black squares
   const hidden = [];
   const isFx = o => o.isSprite || o.isPoints || o.isLine || (o.material && !Array.isArray(o.material) && (o.material.transparent || o.material.depthWrite === false || o.material.blending === THREE.AdditiveBlending));
-  const solidOnly = (pass, ...methods) => { for (const m of methods){ const f = pass[m].bind(pass); pass[m] = (...a) => { scene.traverse(o => { if (o.visible && isFx(o)){ o.visible = false; hidden.push(o); } }); try { return f(...a); } finally { for (const o of hidden) o.visible = true; hidden.length = 0; } }; } };
+  const hideFx = fn => { scene.traverse(o => { if (o.visible && isFx(o)){ o.visible = false; hidden.push(o); } }); try { return fn(); } finally { for (const o of hidden) o.visible = true; hidden.length = 0; } };
+  const solidOnly = (pass, ...methods) => { for (const m of methods){ const f = pass[m].bind(pass); pass[m] = (...a) => hideFx(() => f(...a)); } };
 
   // v10 perf: with supersampling (pixel ratio ≥ 1.5) the ambient occlusion is computed at half the render resolution –
   // that is still about the screen's own resolution, AO is soft anyway, and it saves ~3/4 of its (big) cost
@@ -87,21 +88,26 @@ export function createGfx({ renderer, scene, camera, fpScene, fpCamera, bloomRes
     if (jobs.length) await Promise.all(jobs);
   }
   function rebuild(o){
+    const X = state.extra; state.built = o;
     while (composer.passes.length) composer.removePass(composer.passes[0]);
     composer.addPass(o.ssr && ssr ? ssr : renderPass);
     if (o.ao && gtao) composer.addPass(gtao);
     composer.addPass(fpPass);
+    for (const p of X?.pre || []) composer.addPass(p);
     bloom.enabled = !!o.bloom; if (o.bloom) composer.addPass(bloom);
     composer.addPass(output);
     if (o.grade) composer.addPass(grade);
     if (o.aa === 'smaa' && smaa) composer.addPass(smaa);
-    const n = webgl2 && o.aa === 'msaa' ? 4 : 0;
+    for (const p of X?.post || []) composer.addPass(p);
+    const n = webgl2 && (o.aa === 'msaa' || (X && o.aa === 'off')) ? 4 : 0;   // without the composer the canvas smooths edges itself
     for (const t of [composer.renderTarget1, composer.renderTarget2]) if (t.samples !== n){ t.samples = n; t.dispose(); }
-    state.needsComposer = !!(o.bloom || o.ao || o.ssr || o.grade || o.aa === 'smaa' || o.aa === 'msaa');
+    state.needsComposer = !!(o.bloom || o.ao || o.ssr || o.grade || o.aa === 'smaa' || o.aa === 'msaa' || X);
   }
   const api = {
     composer, bloom, maxAniso, maxTex,
-    get opts(){ return state.opts; },
+    get opts(){ return state.opts; }, hideFx,
+    // photo mode: extra passes { pre: before tone mapping, post: on the finished picture }, null = off
+    setExtra(x){ state.extra = x; if (state.built) rebuild(state.built); },
     // meshes that may show screen-space reflections (wet cobblestones, ice)
     setReflective(list){ state.reflect.length = 0; state.reflect.push(...list); if (ssr) ssr.selects = state.reflect; },
     async apply(o, { moon, stallLight } = {}){
