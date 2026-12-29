@@ -2,6 +2,14 @@
 
 Kompletní historie hry. Nejnovější verze nahoře.
 
+## v10.50.4 – nové modely, nalévání a filmová grafika
+- **Nové modely z Blenderu:** celá kuchyň (lis, fritéza, pánev, zásobník čokolády, vitrína, kasa, konvičky, kornouty, nůžky), všechno jídlo, prkenný stánek s policí plnou zboží, pultem, dveřmi a cedulemi, vánoční pyramida, zboží a markýzy v budkách, stromeček, smrky, kašna s delfíny, lavičky, stolky, sudy s ohněm, hvězdy, věž, vikýře a komíny. Lidé zůstali stejní.
+- **Nalévání:** kamera se nakloní blíž, konvička se zvedne a nakloní, lesklý pramínek polevy putuje po churros a poleva po nich pomalu stéká. Oreo se dosype drobky.
+- **Animace dostaly i** nutella, jahody a cukr na lívanečky, nalévání těsta do důlků, čepování horké čokolády, obalování v cukru, sypání Apfelkrapfen a skládání churros do kornoutu.
+- **Grafika jako z filmu:** tlumenější barvy, odlesky na kovu a skle, měkké stíny v koutech, kresba dřeva podle směru prken a teplé světlo v budkách.
+- **Nic nelevituje a nic není zapíchnuté v domech:** lampy, budky a stromky stojí volně, žárovky a hvězdy visí na drátech, ozdoby sedí na větvičkách. Zákazníci už nevycházejí ze zdi.
+- **Výkon:** telefony dostávají lehčí verze modelů a materiály se kreslí po větších dávkách.
+
 ## v10.50.3 – fotomód
 - **Fotomód:** ve hře klikni na foťák nahoře nebo zmáčkni P, najdeš ho i v menu a v pauze. Hra se zastaví, kamerou si zaletíš, kam chceš, a po návratu pokračuješ přesně tam, kde jsi skončil. V menu nahradil Prohlídku trhu.
 - **Kamera:** zoom, náklon, rozostření pozadí s ostřením na místo, kam klikneš, přisvětlení, mřížka, den a noc, sníh.

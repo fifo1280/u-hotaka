@@ -1,10 +1,13 @@
 // v10.9: equipment modelled in Blender (assets/models/*.glb), preloaded before the stall is built
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 export const MODELS = {};
-const LIST = ['pan', 'stall', 'fryer', 'kakao', 'krapfen', 'counter', 'hut', 'lamp', 'props', 'neptune', 'trees', 'facade', 'body', 'people', 'hair', 'hair2'];
-export async function loadModels(){
+const LIST = ['kitchen', 'shop', 'stall', 'hut', 'lamp', 'neptune', 'nature', 'square', 'facade', 'body', 'people', 'hair', 'hair2'];
+// phones and tablets get the same models with roughly half the triangles (tools/blender/lite.mjs)
+const LITE = ['kitchen', 'shop', 'nature', 'square'];
+export async function loadModels(lite = false){
   const L = new GLTFLoader();
-  await Promise.all(LIST.map(n => L.loadAsync(`./assets/models/${n}.glb?v=10.27`).then(g => {
+  const get = n => L.loadAsync(`./assets/models/${n}${lite && LITE.includes(n) ? '.lite' : ''}.glb?v=10.50.4`);
+  await Promise.all(LIST.map(n => get(n).catch(() => new Promise(r => setTimeout(r, 1200)).then(() => get(n))).then(g => {
     g.scene.traverse(o => { if (o.isMesh){ o.castShadow = o.receiveShadow = true; } }); MODELS[n] = g.scene;
   }).catch(e => console.warn('model', n, e))));
 }
